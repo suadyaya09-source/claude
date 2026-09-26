@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@500;600&family=Reem+Kufi:wght@500;600;700&display=swap">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+const P = new URLSearchParams(location.search);
+const W = +P.get('w') || 1080, H = +P.get('h') || 1920;
+const c = document.getElementById('c'); c.width = W; c.height = H;
+const x = c.getContext('2d');
+const U = Math.min(W, H) / 1080;
+const PORTRAIT = H > W;
+const LOGO_SRC = "data:image/png;base64,__LOGO__";
+
+/* ---------- utils ---------- */
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const win = (t, a, b) => clamp((t - a) / (b - a));
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const ss = p => p * p * (3 - 2 * p);
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const COL = { forge: '#0C0A07', bone: '#F1E8D5', dull: '#C4BAA6', ash: '#A69C8A', gold: '#D6A834', hi: '#FBE3A0', deep: '#8A661A', ink: '#1B1306' };
+const K = '"Reem Kufi", "Noto Kufi Arabic", sans-serif', RQ = '"Aref Ruqaa", serif', PX = '"IBM Plex Sans Arabic", sans-serif';
+
+/* ---------- layout ---------- */
+const Lg = {};
+Lg.cx = W / 2;
+Lg.bladeCY = PORTRAIT ? H * 0.5 : H * 0.58;
+Lg.textY = PORTRAIT ? H * 0.28 : H * 0.2;
+Lg.gap = 132 * U;
+Lg.maxW = PORTRAIT ? W * 0.86 : W * 0.72;
+Lg.bladeL = PORTRAIT ? W * 0.64 : W * 0.56;
+Lg.bh = (PORTRAIT ? 92 : 72) * U; Lg.handle = Lg.bh * 2.9;
+Lg.tipX = (W - (Lg.bladeL + Lg.handle)) / 2; Lg.guardX = Lg.tipX + Lg.bladeL;
+Lg.spineY = Lg.bladeCY - Lg.bh / 2; Lg.edgeY = Lg.spineY + Lg.bh;
+Lg.sw = (PORTRAIT ? 170 : 150) * U; Lg.sh = (PORTRAIT ? 76 : 64) * U;
+Lg.logoS = Math.round((PORTRAIT ? 560 : 430) * U);
+Lg.logoCY = H * (PORTRAIT ? 0.34 : 0.32);
+
+/* ---------- strokes timeline (shared with audio) ---------- */
+const STROKES = [];
+[[8.6, -1], [9.8, 1], [11.0, -1]].forEach(([ts, dir]) => STROKES.push({ ts, d: 0.55, dir, a: 0.13, kind: 'main' }));
+const FAST = [12.0, 12.5, 12.9, 13.25, 13.55, 13.8, 14.05, 14.25, 14.45, 14.6, 14.75, 14.9, 15.05, 15.2];
+const DAYS = [1, 3, 5, 7, 9, 11, 13, 15, 18, 21, 24, 27, 29, 30];
+FAST.forEach((ts, i) => { const next = FAST[i + 1] || ts + 0.2; STROKES.push({ ts, d: Math.min(0.4, (next - ts) * 0.85), dir: i % 2 ? -1 : 1, a: 0.04, kind: 'fast', day: DAYS[i] }); });
+STROKES.push({ ts: 17.5, d: 1.1, dir: 1, a: 0.12, kind: 'slow' });
+STROKES.forEach(s => s.te = s.ts + s.d);
+const uA = (Lg.sw / 2) / Lg.bladeL + 0.02, uB = 1 - (Lg.sw / 2) / Lg.bladeL - 0.02;
+function strokeU(s, t) { const q = eio(win(t, s.ts, s.te)); return s.dir > 0 ? lerp(uA, uB, q) : lerp(uB, uA, q); }
+function stoneU(t) {
+  let last = null;
+  for (const s of STROKES) if (s.ts <= t) last = s;
+  if (!last) return STROKES[0].dir > 0 ? uA : uB;
+  return strokeU(last, t);
+}
+
+/* ---------- deterministic particles ---------- */
+const SPARKS = [];
+(function () {
+  const r = rng(42);
+  // cold open glint head sparks
+  for (let i = 0; i < 90; i++) {
+    const ts = 0.45 + r() * 1.2;
+    SPARKS.push({ ts, x0: headX(ts), y0: Lg.edgeY, vx: (200 + r() * 520) * U, vy: -(90 + r() * 480) * U, life: 0.3 + r() * 0.5, w: (1 + r() * 1.6) * U });
+  }
+  for (const s of STROKES) {
+    const n = s.kind === 'main' ? 110 : s.kind === 'slow' ? 90 : 44;
+    for (let i = 0; i < n; i++) {
+      const ts = s.ts + r() * s.d;
+      const u = strokeU(s, ts);
+      SPARKS.push({ ts, x0: Lg.tipX + u * Lg.bladeL + (r() - .5) * Lg.sw * 0.6, y0: Lg.edgeY, vx: (-s.dir * (240 + r() * 720) + (r() - .5) * 220) * U, vy: -(140 + r() * 680) * U, life: 0.3 + r() * 0.6, w: (1.4 + r() * 2.2) * U, cam: true });
+    }
+  }
+})();
+const EMBERS = [];
+(function () {
+  const r = rng(9);
+  for (let i = 0; i < 150; i++) {
+    const life = 6 + r() * 4;
+    EMBERS.push({ ts: -8 + r() * 38, life, x0: r() * W, sp: (40 + r() * 80) * U, amp: (18 + r() * 40) * U, f: 0.4 + r() * 0.8, ph: r() * 6.28, size: (1.1 + r() * 2.1) * U });
+  }
+})();
+const RUST = [];
+(function () { const r = rng(7); for (let i = 0; i < 300; i++) RUST.push({ u: r(), v: r(), rad: (0.8 + r() * 3.2) * U, a: 0.25 + r() * 0.55 }); })();
+const STONE_DOTS = [];
+(function () { const r = rng(5); for (let i = 0; i < 160; i++) STONE_DOTS.push({ u: r(), v: r(), c: r() < .5 ? 'rgba(0,0,0,.38)' : 'rgba(255,230,190,.2)' }); })();
+
+function headX(t) { return lerp(W * 0.96, W * 0.04, eio(win(t, 0.4, 1.7))); }
+
+/* ---------- pre-rendered layers ---------- */
+let vign, grains = [], logoImg, logoC, logoX, logoPts = [];
+function prep() {
+  vign = document.createElement('canvas'); vign.width = W; vign.height = H;
+  const v = vign.getContext('2d');
+  const g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+  v.fillStyle = g; v.fillRect(0, 0, W, H);
+  const r = rng(3);
+  for (let k = 0; k < 4; k++) {
+    const gc = document.createElement('canvas'); gc.width = gc.height = 256;
+    const gx = gc.getContext('2d'), id = gx.createImageData(256, 256);
+    for (let i = 0; i < id.data.length; i += 4) { const n = 128 + (r() - .5) * 150; id.data[i] = id.data[i + 1] = id.data[i + 2] = n; id.data[i + 3] = 255; }
+    gx.putImageData(id, 0, 0); grains.push(gc);
+  }
+  logoC = document.createElement('canvas'); logoC.width = logoC.height = Lg.logoS; logoX = logoC.getContext('2d');
+  logoX.drawImage(logoImg, 0, 0, Lg.logoS, Lg.logoS);
+  const d = logoX.getImageData(0, 0, Lg.logoS, Lg.logoS).data;
+  const step = Math.max(5, Math.round(7 * U)); const rr = rng(21);
+  for (let py = 0; py < Lg.logoS; py += step) for (let px = 0; px < Lg.logoS; px += step) {
+    if (d[(py * Lg.logoS + px) * 4 + 3] > 140) {
+      const fromBottom = rr() < 0.65;
+      logoPts.push({ tx: Lg.cx - Lg.logoS / 2 + px, ty: Lg.logoCY - Lg.logoS / 2 + py,
+        sx: fromBottom ? rr() * W : (rr() < .5 ? -0.05 * W : 1.05 * W), sy: fromBottom ? H * (0.8 + rr() * 0.35) : H * (0.2 + rr() * 0.8),
+        ts: 24.55 + rr() * 0.75, ta: 26.18 + rr() * 0.14, wob: (rr() - .5) * 260 * U });
+    }
+  }
+}
+
+/* ---------- paint helpers ---------- */
+function goldPaint(left, right, glint, base) {
+  base = base || COL.gold;
+  if (glint == null || glint <= 0 || glint >= 1) return base;
+  const g = x.createLinearGradient(left, 0, right, 0);
+  const f = 1 - glint;
+  const st = (o, col) => g.addColorStop(clamp(o), col);
+  st(0, base); st(f - 0.16, base); st(f - 0.06, COL.hi); st(f, '#FFF8E6'); st(f + 0.06, COL.hi); st(f + 0.16, base); st(1, base);
+  return g;
+}
+function segText(segs, cx, cy, size, fam, weight, o = {}) {
+  const alpha = o.alpha == null ? 1 : o.alpha; if (alpha <= 0.002) return;
+  x.save();
+  x.direction = 'rtl'; x.textAlign = 'right'; x.textBaseline = 'middle';
+  let fs = size; const setF = () => x.font = `${weight} ${fs}px ${fam}`; setF();
+  let ws = segs.map(s => x.measureText(s.t).width), tot = ws.reduce((a, b) => a + b, 0);
+  const maxW = o.maxW || Lg.maxW;
+  if (tot > maxW) { fs *= maxW / tot; setF(); ws = segs.map(s => x.measureText(s.t).width); tot = ws.reduce((a, b) => a + b, 0); }
+  const sc = o.scale || 1;
+  cy += o.dy || 0;
+  if (sc !== 1) { x.translate(cx, cy); x.scale(sc, sc); x.translate(-cx, -cy); }
+  x.globalAlpha = alpha;
+  const right = cx + tot / 2, left = cx - tot / 2;
+  const rv = o.reveal == null ? 1 : o.reveal, pad = fs * 0.25, edge = right + pad - rv * (tot + pad * 2);
+  if (rv < 1) { x.beginPath(); x.rect(edge, cy - fs * 1.3, right + pad - edge, fs * 2.6); x.clip(); }
+  if (o.glow) { x.shadowColor = o.glow; x.shadowBlur = 30 * U; }
+  let xr = right;
+  segs.forEach((s, i) => {
+    x.fillStyle = s.c === 'gold' ? goldPaint(left, right, o.glint) : (COL[s.c] || s.c);
+    x.fillText(s.t, xr, cy); xr -= ws[i];
+  });
+  x.restore();
+  if (rv > 0 && rv < 1) {
+    x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = alpha * Math.sin(rv * Math.PI);
+    const g = x.createLinearGradient(0, cy - fs * 0.85, 0, cy + fs * 0.6);
+    g.addColorStop(0, 'rgba(251,227,160,0)'); g.addColorStop(.5, 'rgba(255,246,222,1)'); g.addColorStop(1, 'rgba(251,227,160,0)');
+    x.fillStyle = g; x.shadowColor = 'rgba(246,200,90,1)'; x.shadowBlur = 26 * U;
+    x.fillRect(edge - 1.6 * U, cy - fs * 0.85, 3.2 * U, fs * 1.45);
+    x.restore();
+  }
+  return { tot, fs };
+}
+function rrect(X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.lineTo(X + w - r, Y); x.quadraticCurveTo(X + w, Y, X + w, Y + r); x.lineTo(X + w, Y + h - r); x.quadraticCurveTo(X + w, Y + h, X + w - r, Y + h); x.lineTo(X + r, Y + h); x.quadraticCurveTo(X, Y + h, X, Y + h - r); x.lineTo(X, Y + r); x.quadraticCurveTo(X, Y, X + r, Y); x.closePath(); }
+
+/* ---------- blade ---------- */
+const NSEG = 48;
+function polishAt(u, t) {
+  let p = 0;
+  for (const s of STROKES) {
+    if (t < s.ts) continue;
+    const su = strokeU(s, t), w = Lg.sw / Lg.bladeL;
+    const pass = s.dir > 0 ? clamp((su - u + w) / (2 * w)) : clamp((u - su + w) / (2 * w));
+    p += s.a * pass;
+  }
+  return clamp(p * 1.05 + win(t, 19.1, 19.45));
+}
+function bladePath() { const g = Lg; x.beginPath(); x.moveTo(g.guardX, g.spineY); x.lineTo(g.tipX + g.bh * 1.9, g.spineY); x.quadraticCurveTo(g.tipX + g.bh * 0.5, g.spineY + g.bh * 0.15, g.tipX, g.edgeY); x.lineTo(g.guardX, g.edgeY); x.closePath(); }
+function hGrad(fn) { const g = x.createLinearGradient(Lg.tipX, 0, Lg.guardX, 0); for (let i = 0; i <= NSEG; i++) g.addColorStop(i / NSEG, fn(i / NSEG)); return g; }
+function drawStone(t, alpha) {
+  if (alpha <= 0) return;
+  const g = Lg, sx = g.tipX + stoneU(t) * g.bladeL, X = sx - g.sw / 2, Y = g.edgeY, w = g.sw, h = g.sh;
+  x.save(); x.globalAlpha = alpha;
+  x.fillStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.ellipse(sx, Y + h + 12 * U, w * 0.6, 9 * U, 0, 0, 6.2832); x.fill();
+  const gr = x.createLinearGradient(0, Y, 0, Y + h); gr.addColorStop(0, '#8e785a'); gr.addColorStop(.2, '#6f5b42'); gr.addColorStop(1, '#342a1e');
+  x.fillStyle = gr; rrect(X, Y, w, h, 6 * U); x.fill();
+  for (const d of STONE_DOTS) { x.fillStyle = d.c; x.fillRect(X + 5 * U + d.u * (w - 10 * U), Y + 6 * U + d.v * (h - 10 * U), 1.6 * U, 1.6 * U); }
+  x.fillStyle = 'rgba(255,236,200,.26)'; x.fillRect(X + 4 * U, Y, w - 8 * U, 2.5 * U);
+  x.restore();
+}
+function drawHilt() {
+  const g = Lg, gx = g.guardX, cy = (g.spineY + g.edgeY) / 2, gw = g.bh * 0.3, gh = g.bh * 2.2;
+  const gold = x.createLinearGradient(0, cy - gh / 2, 0, cy + gh / 2);
+  gold.addColorStop(0, '#FBE3A0'); gold.addColorStop(.45, '#D6A834'); gold.addColorStop(1, '#7a5a16');
+  const gripL = g.handle - gw - g.bh * 1.0, gy = cy - g.bh * 0.3, ghh = g.bh * 0.6;
+  x.fillStyle = '#2a2016'; rrect(gx + gw, gy, gripL, ghh, 4 * U); x.fill();
+  x.save(); rrect(gx + gw, gy, gripL, ghh, 4 * U); x.clip();
+  x.strokeStyle = 'rgba(214,168,52,.75)'; x.lineWidth = 3 * U;
+  for (let X = gx + gw - ghh; X < gx + gw + gripL + ghh; X += g.bh * 0.26) { x.beginPath(); x.moveTo(X, gy); x.lineTo(X + ghh * 0.6, gy + ghh); x.stroke(); }
+  x.restore();
+  x.fillStyle = gold; rrect(gx, cy - gh / 2, gw, gh, 3 * U); x.fill();
+  const pr = g.bh * 0.46, pcx = gx + gw + gripL + pr;
+  x.beginPath(); x.arc(pcx, cy, pr, 0, 6.2832); x.fill();
+  x.fillStyle = COL.forge; x.beginPath(); x.arc(pcx, cy, pr * 0.42, 0, 6.2832); x.fill();
+}
+function drawBlade(t, alpha, light) {
+  if (alpha <= 0) return;
+  const g = Lg, P = [];
+  for (let i = 0; i <= NSEG; i++) P.push(polishAt(i / NSEG, t));
+  const pAt = u => P[Math.min(NSEG, Math.round(u * NSEG))];
+  x.save(); x.globalAlpha = alpha;
+  // soft light pool under the blade
+  const pool = x.createRadialGradient(W / 2, g.bladeCY, 0, W / 2, g.bladeCY, g.bladeL * 0.7);
+  const avg = P.reduce((a, b) => a + b, 0) / P.length;
+  pool.addColorStop(0, `rgba(214,168,52,${0.05 + avg * 0.1})`); pool.addColorStop(1, 'rgba(214,168,52,0)');
+  x.fillStyle = pool; x.fillRect(0, g.bladeCY - g.bladeL * 0.7, W, g.bladeL * 1.4);
+  bladePath();
+  const steel = x.createLinearGradient(0, g.spineY, 0, g.edgeY);
+  steel.addColorStop(0, '#5d5952'); steel.addColorStop(.52, '#948f85'); steel.addColorStop(.7, '#6b665d'); steel.addColorStop(1, '#d3cdc0');
+  x.fillStyle = steel; x.fill();
+  x.save(); bladePath(); x.clip();
+  x.fillStyle = 'rgba(20,17,12,.38)'; x.fillRect(g.tipX + g.bladeL * 0.26, g.spineY + g.bh * 0.3, g.bladeL * 0.74, g.bh * 0.1);
+  x.fillStyle = hGrad(u => `rgba(52,40,26,${((1 - pAt(u)) * 0.86).toFixed(3)})`); x.fillRect(g.tipX, g.spineY, g.bladeL, g.bh);
+  x.fillStyle = hGrad(u => `rgba(214,168,52,${(pAt(u) * 0.14).toFixed(3)})`); x.fillRect(g.tipX, g.spineY, g.bladeL, g.bh * 0.45);
+  const bev = g.bh * 0.34;
+  [[0, 0.3], [1, 0.6], [2, 1]].forEach(([k, m]) => {
+    x.fillStyle = hGrad(u => `rgba(255,245,218,${(pAt(u) * 0.9 * m).toFixed(3)})`);
+    x.fillRect(g.tipX, g.edgeY - bev + k * bev / 3, g.bladeL, bev / 3 + 0.5);
+  });
+  for (const s of RUST) {
+    const p = pAt(s.u); if (p >= 1) continue;
+    x.fillStyle = `rgba(124,62,26,${(s.a * (1 - p)).toFixed(3)})`;
+    x.beginPath(); x.arc(g.tipX + s.u * g.bladeL, g.spineY + s.v * g.bh, s.rad, 0, 6.2832); x.fill();
+  }
+  x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(g.tipX, g.spineY, g.bladeL, 2 * U);
+  // glint bands
+  [[win(t, 19.2, 20.1), 1], [win(t, 21.2, 22.0), 0.55], [win(t, 5.9, 7.2), 0.25]].forEach(([q, m]) => {
+    if (q <= 0 || q >= 1) return;
+    const bx = g.guardX + 80 * U - q * (g.bladeL + 160 * U);
+    const sg = x.createLinearGradient(bx - 90 * U, 0, bx + 90 * U, 0);
+    sg.addColorStop(0, 'rgba(255,250,235,0)'); sg.addColorStop(.5, `rgba(255,250,235,${0.92 * m})`); sg.addColorStop(1, 'rgba(255,250,235,0)');
+    x.fillStyle = sg; x.fillRect(bx - 90 * U, g.spineY, 180 * U, g.bh);
+  });
+  if (light < 1) { x.fillStyle = `rgba(0,0,0,${((1 - light) * 0.6).toFixed(3)})`; x.fillRect(g.tipX, g.spineY, g.bladeL, g.bh); }
+  x.restore();
+  // edge glow
+  const boost = 1 + (t >= 19.2 ? (1 - win(t, 19.2, 20)) * 1.4 : 0);
+  x.save(); x.globalCompositeOperation = 'lighter';
+  x.strokeStyle = hGrad(u => `rgba(251,227,160,${clamp(pAt(u) * 0.9 * light * boost).toFixed(3)})`);
+  x.lineWidth = 2.4 * U; x.shadowColor = 'rgba(246,200,90,.95)'; x.shadowBlur = 16 * U * Math.max(avg, 0.2) * boost;
+  x.beginPath(); x.moveTo(g.tipX + 2 * U, g.edgeY - 1.2 * U); x.lineTo(g.guardX, g.edgeY - 1.2 * U); x.stroke();
+  x.restore();
+  drawHilt();
+  if (light < 1) { x.fillStyle = `rgba(0,0,0,${((1 - light) * 0.5).toFixed(3)})`; x.fillRect(g.guardX, g.spineY - g.bh, g.handle, g.bh * 3); }
+  x.restore();
+}
+function drawSparks(t, camOnly) {
+  x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  const G = 1800 * U;
+  for (const s of SPARKS) {
+    if (!!s.cam !== camOnly) continue;
+    const a = t - s.ts; if (a < 0 || a > s.life) continue;
+    const k = 1 - a / s.life, a0 = Math.max(0, a - 0.022);
+    const X1 = s.x0 + s.vx * a, Y1 = s.y0 + s.vy * a + 0.5 * G * a * a;
+    const X0 = s.x0 + s.vx * a0, Y0 = s.y0 + s.vy * a0 + 0.5 * G * a0 * a0;
+    x.strokeStyle = `rgba(255,${Math.round(150 + 95 * k)},${Math.round(50 + 150 * k)},${Math.min(1, k * 1.6).toFixed(3)})`;
+    x.lineWidth = s.w; x.beginPath(); x.moveTo(X0, Y0); x.lineTo(X1, Y1); x.stroke();
+  }
+  x.restore();
+}
+
+/* ---------- logo ---------- */
+function drawLogo(t, alpha, glint, scale) {
+  if (alpha <= 0) return;
+  const S = Lg.logoS;
+  logoX.globalCompositeOperation = 'copy'; logoX.drawImage(logoImg, 0, 0, S, S);
+  logoX.globalCompositeOperation = 'source-in';
+  const g = logoX.createLinearGradient(0, S * 0.2, S, S * 0.8);
+  const f = glint > 0 && glint < 1 ? glint : -1;
+  g.addColorStop(0, COL.gold);
+  if (f >= 0) { g.addColorStop(clamp(f - 0.14), COL.gold); g.addColorStop(clamp(f - 0.05), COL.hi); g.addColorStop(clamp(f), '#FFF8E6'); g.addColorStop(clamp(f + 0.05), COL.hi); g.addColorStop(clamp(f + 0.14), COL.gold); }
+  g.addColorStop(1, COL.gold);
+  logoX.fillStyle = g; logoX.fillRect(0, 0, S, S);
+  logoX.globalCompositeOperation = 'source-over';
+  x.save(); x.globalAlpha = alpha;
+  x.translate(Lg.cx, Lg.logoCY); x.scale(scale, scale);
+  x.shadowColor = 'rgba(214,168,52,.45)'; x.shadowBlur = 50 * U;
+  x.drawImage(logoC, -S / 2, -S / 2);
+  x.restore();
+}
+function drawButton(label, cy, alpha) {
+  if (alpha <= 0) return;
+  x.save(); x.globalAlpha = alpha;
+  x.font = `600 ${44 * U}px ${K}`; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const w = x.measureText(label).width + 110 * U, h = 96 * U, X = Lg.cx - w / 2, Y = cy - h / 2, ch = 18 * U;
+  x.fillStyle = COL.gold;
+  x.beginPath(); x.moveTo(X + ch, Y); x.lineTo(X + w, Y); x.lineTo(X + w, Y + h - ch); x.lineTo(X + w - ch, Y + h); x.lineTo(X, Y + h); x.lineTo(X, Y + ch); x.closePath(); x.fill();
+  x.fillStyle = COL.ink; x.fillText(label, Lg.cx, cy + 2 * U);
+  x.restore();
+}
+function lockup(cy, alpha) {
+  if (alpha <= 0) return;
+  const s = 64 * U;
+  x.save(); x.globalAlpha = alpha;
+  x.font = `700 ${46 * U}px ${K}`; x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'right';
+  const tw = x.measureText('صقل').width, tot = s + 14 * U + tw, right = Lg.cx + tot / 2;
+  // mark on the right (RTL start), word to its left
+  logoX.globalCompositeOperation = 'copy'; logoX.drawImage(logoImg, 0, 0, Lg.logoS, Lg.logoS);
+  logoX.globalCompositeOperation = 'source-in'; logoX.fillStyle = COL.gold; logoX.fillRect(0, 0, Lg.logoS, Lg.logoS); logoX.globalCompositeOperation = 'source-over';
+  x.drawImage(logoC, right - s, cy - s / 2, s, s);
+  x.fillStyle = COL.gold; x.fillText('صقل', right - s - 14 * U, cy + 3 * U);
+  x.restore();
+}
+
+/* ---------- frame ---------- */
+function renderAt(t, opt = {}) {
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0;
+  x.fillStyle = COL.forge; x.fillRect(0, 0, W, H);
+
+  // ember glow from below
+  let glow = 0.1 + 0.14 * win(t, 8.4, 15.3) - 0.2 * win(t, 15.3, 15.8) + 0.08 * win(t, 19.2, 20) - 0.1 * win(t, 22.4, 22.9) + 0.06 * win(t, 26.2, 27);
+  glow = clamp(glow, 0.02, 0.3);
+  if (opt.glow != null) glow = opt.glow;
+  const eg = x.createRadialGradient(W * 0.5, H * 1.08, 0, W * 0.5, H * 1.08, Math.max(W, H) * 0.75);
+  eg.addColorStop(0, `rgba(227,107,44,${glow})`); eg.addColorStop(1, 'rgba(227,107,44,0)');
+  x.fillStyle = eg; x.fillRect(0, 0, W, H);
+
+  // embers
+  const ef = opt.embers != null ? opt.embers : (1 - 0.7 * Math.min(win(t, 22.4, 22.9), 1 - win(t, 24.4, 25)));
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (const e of EMBERS) {
+    const a = t - e.ts; if (a < 0 || a > e.life) continue;
+    const k = a / e.life, ey = H + 30 * U - e.sp * a, ex = e.x0 + Math.sin(a * e.f + e.ph) * e.amp;
+    x.fillStyle = `rgba(246,190,100,${(Math.sin(k * Math.PI) * 0.5 * ef).toFixed(3)})`;
+    x.beginPath(); x.arc(ex, ey, e.size, 0, 6.2832); x.fill();
+  }
+  x.restore();
+
+  // S1 cold open: an edge catches the light
+  if (t < 2.6) {
+    const hx = headX(t), fa = 1 - win(t, 1.8, 2.5), on = win(t, 0.4, 0.5);
+    if (on > 0 && fa > 0) {
+      x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = on * fa;
+      const tr = x.createLinearGradient(hx, 0, W, 0);
+      tr.addColorStop(0, 'rgba(255,246,222,.95)'); tr.addColorStop(.35, 'rgba(214,168,52,.35)'); tr.addColorStop(1, 'rgba(214,168,52,0)');
+      x.fillStyle = tr; x.shadowColor = 'rgba(246,200,90,1)'; x.shadowBlur = 18 * U;
+      x.fillRect(hx, Lg.edgeY - 1.5 * U, W - hx, 3 * U);
+      if (t < 1.75) { const hg = x.createRadialGradient(hx, Lg.edgeY, 0, hx, Lg.edgeY, 60 * U); hg.addColorStop(0, 'rgba(255,248,230,1)'); hg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = hg; x.fillRect(hx - 60 * U, Lg.edgeY - 60 * U, 120 * U, 120 * U); }
+      x.restore();
+    }
+    drawSparks(t, false);
+  }
+
+  // S2 title
+  if (t >= 2.5 && t < 5.6) {
+    const out = 1 - win(t, 5.0, 5.45), y1 = PORTRAIT ? H * 0.44 : H * 0.42, y2 = y1 + (PORTRAIT ? 200 : 175) * U;
+    segText([{ t: 'السيف', c: 'dull' }], Lg.cx, y1, (PORTRAIT ? 250 : 220) * U, K, 700, { reveal: eo(win(t, 2.6, 3.15)), alpha: out });
+    segText([{ t: 'ما ينولد حاد.', c: 'dull' }], Lg.cx, y2, (PORTRAIT ? 120 : 110) * U, K, 600, { reveal: eo(win(t, 3.3, 3.95)), alpha: out });
+  }
+
+  // blade world S3–S7
+  const bladeA = opt.bladeA != null ? opt.bladeA : eo(win(t, 5.6, 6.6)) * (1 - win(t, 22.4, 22.9));
+  if (bladeA > 0) {
+    const light = opt.light != null ? opt.light : 1 - 0.38 * Math.min(win(t, 15.4, 15.9), 1 - win(t, 18.9, 19.2));
+    let sc = 1 + (PORTRAIT ? 0.08 : 0.05) * eio(win(t, 5.6, 22.4)), sh = 0;
+    for (const s of STROKES) if (s.kind !== 'fast' && t > s.ts && t < s.ts + 0.4) sh += 6 * U * Math.exp(-(t - s.ts) * 12) * Math.sin((t - s.ts) * 95);
+    x.save();
+    x.translate(W / 2, Lg.bladeCY + sh); x.scale(sc, sc); x.translate(-W / 2, -Lg.bladeCY);
+    drawStone(t, bladeA * (opt.stoneA != null ? opt.stoneA : win(t, 8.0, 8.5)));
+    drawBlade(t, bladeA, light);
+    drawSparks(t, true);
+    x.restore();
+  }
+
+  // S3 text
+  if (t >= 5.9 && t < 8.5) {
+    const out = 1 - win(t, 8.1, 8.45);
+    segText([{ t: 'ينولد حديد خام.', c: 'bone' }], Lg.cx, Lg.textY, 104 * U, K, 700, { reveal: eo(win(t, 6.0, 6.6)), alpha: out });
+    segText([{ t: 'ثقيل. باهت. ما يقطع شي.', c: 'ash' }], Lg.cx, Lg.textY + 128 * U, 62 * U, K, 500, { alpha: win(t, 6.9, 7.4) * out, dy: (1 - eo(win(t, 6.9, 7.5))) * 22 * U });
+  }
+
+  // S4 lines
+  const LINES = [
+    [8.6, 9.62, [{ t: 'سحبة ', c: 'gold' }, { t: 'تشيل الكسل.', c: 'bone' }]],
+    [9.8, 10.82, [{ t: 'سحبة ', c: 'gold' }, { t: 'تشيل العذر.', c: 'bone' }]],
+    [11.0, 11.84, [{ t: 'و', c: 'bone' }, { t: 'سحبة ', c: 'gold' }, { t: 'تشيل «بكرة أبدأ».', c: 'bone' }]]
+  ];
+  if (opt.allLines) {
+    LINES.forEach((l, i) => segText(l[2], Lg.cx, Lg.textY + (i - 1) * 140 * U, 100 * U, K, 700, { glint: opt.glint }));
+  } else {
+    for (const [a, b, segs] of LINES) if (t >= a && t < b + 0.2)
+      segText(segs, Lg.cx, Lg.textY, 108 * U, K, 700, { reveal: eo(win(t, a + 0.02, a + 0.4)), alpha: 1 - win(t, b, b + 0.18), glint: win(t, a + 0.25, a + 0.8) });
+  }
+
+  // day counter
+  if (t >= 11.9 && t < 15.8 && !opt.allLines) {
+    let cur = null; for (const s of STROKES) if (s.kind === 'fast' && s.ts <= t) cur = s;
+    if (cur) {
+      const al = win(t, 11.95, 12.1) * (1 - win(t, 15.45, 15.7)), pop = 1 + 0.14 * (1 - eo(win(t, cur.ts, cur.ts + 0.15)));
+      segText([{ t: 'اليوم', c: 'ash' }], Lg.cx, Lg.textY - 92 * U, 48 * U, PX, 600, { alpha: al });
+      segText([{ t: AR(cur.day), c: 'gold' }], Lg.cx, Lg.textY + 52 * U, 220 * U, K, 700, { alpha: al, scale: pop, glint: cur.day === 30 ? win(t, 15.2, 15.6) : null });
+    }
+  }
+
+  // S5
+  if (t >= 15.8 && t < 19.3) {
+    const out = 1 - win(t, 18.85, 19.15);
+    segText([{ t: 'فيه أيام ما لك خلق…', c: 'bone' }], Lg.cx, Lg.textY, 94 * U, K, 600, { reveal: eo(win(t, 15.9, 16.6)), alpha: out });
+    segText([{ t: '…وتسحب.', c: 'gold' }], Lg.cx, Lg.textY + 136 * U, 110 * U, K, 700, { reveal: eo(win(t, 17.8, 18.2)), alpha: out, glint: win(t, 18.1, 18.8) });
+  }
+
+  // S6
+  if ((t >= 19.5 && t < 22.7) || opt.s6) {
+    const out = opt.s6 ? 1 : 1 - win(t, 22.25, 22.55);
+    segText([{ t: 'الناس تشوف اللمعة.', c: 'bone' }], Lg.cx, Lg.textY, 104 * U, K, 700, { reveal: opt.s6 ? 1 : eo(win(t, 19.6, 20.2)), alpha: out });
+    segText([{ t: 'ما تشوف المسن.', c: 'ash' }], Lg.cx, Lg.textY + 136 * U, 86 * U, K, 600, { reveal: opt.s6 ? 1 : eo(win(t, 20.8, 21.3)), alpha: out });
+  }
+
+  // S7
+  if (t >= 22.8 && t < 24.8) {
+    const al = win(t, 22.9, 23.6) * (1 - win(t, 24.3, 24.7));
+    segText([{ t: 'بس أنت تعرف.', c: 'gold' }], Lg.cx, H * (PORTRAIT ? 0.46 : 0.48), 190 * U, RQ, 700, { alpha: al, scale: 0.965 + 0.035 * eo(win(t, 22.9, 24.3)), glint: win(t, 23.3, 24.2), glow: 'rgba(214,168,52,.35)' });
+  }
+
+  // S8 logo
+  if (t >= 24.5) {
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const pf = 1 - win(t, 26.3, 26.7);
+    if (pf > 0) for (const p of logoPts) {
+      if (t < p.ts) continue;
+      const q = eio(win(t, p.ts, p.ta)), wob = Math.sin(q * Math.PI) * p.wob;
+      const dx = p.tx - p.sx, dy = p.ty - p.sy, len = Math.hypot(dx, dy) || 1;
+      const X = lerp(p.sx, p.tx, q) + (-dy / len) * wob, Y = lerp(p.sy, p.ty, q) + (dx / len) * wob;
+      x.fillStyle = `rgba(255,${Math.round(200 + 40 * q)},${Math.round(120 + 60 * q)},${(Math.min(1, (t - p.ts) / 0.2) * pf * 0.95).toFixed(3)})`;
+      x.fillRect(X - 1.8 * U, Y - 1.8 * U, 3.6 * U, 3.6 * U);
+    }
+    if (t >= 26.3) {
+      const fl = Math.pow(1 - win(t, 26.3, 27.0), 2);
+      if (fl > 0) { const fg = x.createRadialGradient(Lg.cx, Lg.logoCY, 0, Lg.cx, Lg.logoCY, Lg.logoS); fg.addColorStop(0, `rgba(255,244,214,${0.75 * fl})`); fg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = fg; x.fillRect(0, 0, W, H); }
+    }
+    x.restore();
+    const la = opt.final ? 1 : eo(win(t, 26.22, 26.6));
+    const gl = opt.final ? null : (t < 28 ? win(t, 26.5, 27.5) : win(t, 28.8, 29.7));
+    drawLogo(t, la, gl, opt.final ? 1 : 1.04 - 0.04 * eo(win(t, 26.3, 26.9)));
+    const base = Lg.logoCY + Lg.logoS / 2;
+    const yW = base + (PORTRAIT ? 70 : 50) * U, yT = yW + (PORTRAIT ? 138 : 110) * U, yB = yT + (PORTRAIT ? 150 : 118) * U, yU = yB + (PORTRAIT ? 96 : 82) * U;
+    const f = opt.final ? 1 : null;
+    segText([{ t: 'صقل', c: 'gold' }], Lg.cx, yW, (PORTRAIT ? 124 : 100) * U, K, 700, { alpha: f || win(t, 26.8, 27.2), dy: f ? 0 : (1 - eo(win(t, 26.8, 27.3))) * 24 * U });
+    segText([{ t: 'كل يوم.. ', c: 'bone' }, { t: 'أحدّ من أمس.', c: 'gold' }], Lg.cx, yT, (PORTRAIT ? 80 : 68) * U, K, 700, { reveal: f || eo(win(t, 27.3, 27.9)), glint: f ? null : win(t, 27.8, 28.6) });
+    drawButton('ابدأ مع صقل', yB, f || eo(win(t, 28.0, 28.4)));
+    segText([{ t: 'saqal.app', c: 'ash' }], Lg.cx, yU, 40 * U, PX, 500, { alpha: f || win(t, 28.2, 28.6) });
+  }
+
+  if (opt.lockup) lockup(opt.lockup, 1);
+
+  // finishing: vignette + grain
+  x.drawImage(vign, 0, 0);
+  const fr = Math.round(t * 30), r = rng(fr + 1), gcan = grains[fr % grains.length];
+  x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.085;
+  const ox = -Math.floor(r() * 256), oy = -Math.floor(r() * 256);
+  for (let yy = oy; yy < H; yy += 256) for (let xx = ox; xx < W; xx += 256) x.drawImage(gcan, xx, yy);
+  x.restore();
+}
+
+window.ready = (async () => {
+  logoImg = new Image(); logoImg.src = LOGO_SRC; await logoImg.decode();
+  await Promise.all([
+    document.fonts.load(`700 100px "Reem Kufi"`, 'السيف'), document.fonts.load(`600 100px "Reem Kufi"`, 'السيف'), document.fonts.load(`500 100px "Reem Kufi"`, 'السيف'),
+    document.fonts.load(`700 100px "Aref Ruqaa"`, 'بس أنت'), document.fonts.load(`600 40px "IBM Plex Sans Arabic"`, 'اليوم'), document.fonts.load(`500 40px "IBM Plex Sans Arabic"`, 'saqal')
+  ]);
+  prep();
+  window.renderAt = renderAt;
+  window.FONTS_OK = document.fonts.check(`700 100px "Reem Kufi"`, 'السيف') && document.fonts.check(`700 100px "Aref Ruqaa"`, 'بس');
+  return true;
+})();
+</script>
+</body></html>

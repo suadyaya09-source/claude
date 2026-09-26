@@ -67,6 +67,16 @@ a{color:inherit}
 .lede{font-size:clamp(18px,2vw,22px);color:var(--ash);max-width:30em;margin-block:clamp(22px,3vw,32px) clamp(30px,4vw,44px)}
 .lede b{color:var(--bone);font-weight:600}
 
+.film{padding-block:clamp(72px,10vw,120px);border-top:1px solid var(--line);background:var(--iron)}
+.film-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:center}
+.film-frame{width:min(360px,100%);aspect-ratio:9/16;max-width:100%;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;background:#000;box-shadow:0 40px 90px -40px rgba(214,168,52,.3)}
+.film-frame video{display:block;width:100%;height:100%;object-fit:cover}
+.film-copy{display:grid;gap:16px;max-width:30em;justify-items:start}
+.film-copy h2{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.6vw,54px);line-height:1.25;text-wrap:balance}
+.film-copy p:not(.eyebrow){color:var(--ash);font-size:18px}
+.film-copy .btn{margin-top:8px}
+@media (max-width:760px){.film-grid{grid-template-columns:1fr;justify-items:center}}
+
 /* ---------- manifesto ---------- */
 .manifesto{padding-block:clamp(88px,14vw,168px);border-top:1px solid var(--line)}
 .lines{display:grid;gap:clamp(6px,1.2vw,14px);margin-top:clamp(28px,4vw,44px)}
@@ -155,10 +165,24 @@ a{color:inherit}
       <p class="lede"><b>وأنت بعد.</b> كل يوم سحبة على المسن، لين تصير أحدّ من أمس.</p>
       <div class="actions">
         <a class="btn" href="https://saqal.app" target="_blank" rel="noopener">ابدأ مع صقل</a>
-        <a class="btn ghost" href="#hone">جرّب أول سحبة</a>
+        <a class="btn ghost" href="#film">شوف الإعلان</a>
       </div>
     </div>
   </header>
+
+  <section class="film" id="film" aria-labelledby="film-h">
+    <div class="wrap film-grid">
+      <div class="film-frame">
+        <video id="filmv" src="media/saqal-9x16.mp4" poster="media/poster-9x16.jpg" controls playsinline preload="metadata" aria-label="إعلان صقل، ٣٠ ثانية"></video>
+      </div>
+      <div class="film-copy">
+        <p class="eyebrow">الإعلان · ٣٠ ثانية</p>
+        <h2 id="film-h">شغّله بالصوت.</h2>
+        <p>صوت الحديد على المسن هو إيقاع الإعلان. كل سحبة تشيل شي، لين يلمع السيف ويتكوّن شعار صقل من الشرار.</p>
+        <button class="btn" id="play" type="button">شغّل الإعلان</button>
+      </div>
+    </div>
+  </section>
 
   <section class="manifesto" id="story" aria-label="الحكاية">
     <div class="wrap">
@@ -358,6 +382,16 @@ a{color:inherit}
       eKick();
     });
   }
+
+  /* ================= film ================= */
+  var film = document.getElementById('filmv'), playBtn = document.getElementById('play');
+  playBtn.addEventListener('click', function(){
+    film.muted = false;
+    if (film.paused){ film.play().catch(function(){}); } else { film.pause(); }
+  });
+  film.addEventListener('play', function(){ playBtn.textContent = 'إيقاف'; });
+  film.addEventListener('pause', function(){ playBtn.textContent = 'شغّل الإعلان'; });
+  film.addEventListener('ended', function(){ playBtn.textContent = 'شغّله مرة ثانية'; });
 
   /* ================= hone bench ================= */
   var bench = document.getElementById('bench'), bx = bench.getContext('2d');

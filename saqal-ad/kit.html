@@ -80,8 +80,18 @@ h3.sub{font-family:var(--display);font-weight:600;font-size:21px;color:var(--gol
 .copy-b{white-space:pre-line;padding:16px 18px 18px;font-size:17px;line-height:1.9}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 
+/* films */
+.films{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
+.fv{margin:0;display:grid;gap:10px}
+.fv video{display:block;width:100%;max-width:100%;background:#000;border:1px solid var(--line);border-radius:4px}
+.tall video{aspect-ratio:9/16}
+.wide video{aspect-ratio:16/9}
+.fv figcaption{color:var(--ash);font-size:14.5px}
+.fv figcaption b{color:var(--bone);font-weight:600;margin-inline-end:8px}
+
 /* slides */
 .slides{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.slides img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:3px}
 .slide{aspect-ratio:4/5;max-width:100%;background:radial-gradient(80% 70% at 50% 40%,#1f1911,#0c0a07);border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;padding:12px;text-align:center;position:relative}
 .slide p{font-family:var(--display);font-weight:600;font-size:15px;line-height:1.55;color:var(--gold);text-wrap:balance}
 .slide .n{position:absolute;top:8px;right:10px;font-size:12px;color:var(--ash);font-family:var(--body)}
@@ -98,8 +108,10 @@ h3.sub{font-family:var(--display);font-weight:600;font-size:21px;color:var(--gol
 
 @media (max-width:760px){
   .two{grid-template-columns:1fr}
-  .slides{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .slides li:last-child{grid-column:1 / -1;aspect-ratio:auto;min-height:170px}
+  .films{grid-template-columns:1fr}
+  .tall{max-width:340px}
+  .slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+  .slides li{flex:0 0 62%;scroll-snap-align:start}
 }
 @media (max-width:620px){
   .scene{grid-template-columns:1fr}
@@ -118,12 +130,13 @@ h3.sub{font-family:var(--display);font-weight:600;font-size:21px;color:var(--gol
       <span class="brand-sub">عدة الحملة</span>
     </div>
     <h1>السيف ما ينولد حاد</h1>
-    <p>كل النصوص اللي تحتاجها عشان تنزل الحملة: الفكرة، سكربت الفيديو بأربع مدد، وبوستات جاهزة لإنستقرام وتيك توك وإكس وسناب. كل صندوق فيه زر نسخ.</p>
+    <p>الفيديو جاهز بمقاسين، وصور الكاروسيل جاهزة، ومعها سكربت الفيديو بأربع مدد وبوستات لإنستقرام وتيك توك وإكس وسناب. كل صندوق نص فيه زر نسخ.</p>
     <a class="see" href="https://claude.ai/artifact/SnM4CBx28tJTvgNEaQphNX" target="_blank" rel="noopener">شوف الإعلان التفاعلي ←</a>
   </header>
 
   <nav class="chips" aria-label="أقسام العدة">
     <div class="wrap chips-in">
+      <a href="#film">الفيديو الجاهز</a>
       <a href="#idea">الفكرة</a>
       <a href="#v60">فيديو ٦٠ ث</a>
       <a href="#v30">٣٠ ث</a>
@@ -136,6 +149,22 @@ h3.sub{font-family:var(--display);font-weight:600;font-size:21px;color:var(--gol
       <a href="#snap">سناب</a>
     </div>
   </nav>
+
+  <section class="sec" id="film" aria-labelledby="film-h">
+    <div class="wrap group">
+      <div class="sec-h"><h2 id="film-h">الفيديو الجاهز</h2><span class="meta">٣٠ ثانية · بالصوت · جاهز للنشر</span></div>
+      <div class="films">
+        <figure class="fv tall">
+          <video src="media/saqal-9x16.mp4" poster="media/poster-9x16.jpg" controls playsinline preload="metadata" aria-label="إعلان صقل العمودي"></video>
+          <figcaption><b>عمودي ٩:١٦</b>تيك توك · ريلز · سناب · شورتس</figcaption>
+        </figure>
+        <figure class="fv wide">
+          <video src="media/saqal-16x9.mp4" poster="media/poster-16x9.jpg" controls playsinline preload="metadata" aria-label="إعلان صقل العرضي"></video>
+          <figcaption><b>عرضي ١٦:٩</b>يوتيوب · إكس · الشاشات</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
 
   <section class="sec" id="idea" aria-labelledby="idea-h">
     <div class="wrap">
@@ -300,13 +329,13 @@ h3.sub{font-family:var(--display);font-weight:600;font-size:21px;color:var(--gol
   <section class="sec" id="ig" aria-labelledby="ig-h">
     <div class="wrap group">
       <div class="sec-h"><h2 id="ig-h">إنستقرام</h2><span class="meta">كاروسيل ٥ صور + كابشن + ريلز</span></div>
-      <p class="lead">خلفية سوداء دافية، ونص ذهبي بخط كوفي عريض. ولا شي غيره.</p>
+      <p class="lead">الصور جاهزة بمقاس ١٠٨٠×١٣٥٠. ارفعها بنفس الترتيب.</p>
       <ol class="slides" aria-label="صور الكاروسيل">
-        <li class="slide"><span class="n">١</span><p>السيف ما ينولد حاد.</p></li>
-        <li class="slide"><span class="n">٢</span><p>ينولد حديد خام. ثقيل. باهت. ما يقطع شي.</p></li>
-        <li class="slide"><span class="n">٣</span><p>سحبة تشيل الكسل. سحبة تشيل العذر. وسحبة تشيل «بكرة أبدأ».</p></li>
-        <li class="slide"><span class="n">٤</span><p>الناس تشوف اللمعة. ما تشوف المسن.</p></li>
-        <li class="slide"><span class="n">٥</span><div class="last"><span class="mark" aria-hidden="true"></span><p>كل يوم أحدّ من أمس.</p></div></li>
+        <li><img src="media/ig-1.jpg" alt="السيف ما ينولد حاد." width="1080" height="1350" loading="lazy"></li>
+        <li><img src="media/ig-2.jpg" alt="ينولد حديد خام. ثقيل. باهت. ما يقطع شي." width="1080" height="1350" loading="lazy"></li>
+        <li><img src="media/ig-3.jpg" alt="سحبة تشيل الكسل. سحبة تشيل العذر. وسحبة تشيل «بكرة أبدأ»." width="1080" height="1350" loading="lazy"></li>
+        <li><img src="media/ig-4.jpg" alt="الناس تشوف اللمعة. ما تشوف المسن." width="1080" height="1350" loading="lazy"></li>
+        <li><img src="media/ig-5.jpg" alt="شعار صقل: كل يوم أحدّ من أمس." width="1080" height="1350" loading="lazy"></li>
       </ol>
       <div class="two">
         <div class="copy">
