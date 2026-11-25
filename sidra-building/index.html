@@ -1,0 +1,716 @@
+<title>عمارة سدرة السكنية</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>document.documentElement.lang="ar";document.documentElement.dir="rtl";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a scroll story. The 3D model stays pinned on one side while chapters scroll on the other; below it, a drawing set of sheets (plans, elevation, section) on a drafting-table ground. Single deliberate light "drawing paper" look. */
+:root{
+  --paper:#eeede7;
+  --sheet:#fbfaf6;
+  --ink:#1c1e21;
+  --ink-2:#5d6166;
+  --line:#cdcbc2;
+  --blue:#1d4ed0;
+  --blue-soft:#dfe6f8;
+  --kufi:"Reem Kufi","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --gl:max(16px, env(safe-area-inset-left, 0px));
+  --gr:max(16px, env(safe-area-inset-right, 0px));
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;direction:rtl}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.7;overflow-x:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* header */
+.top{position:fixed;inset:0 0 auto;z-index:30;padding-top:env(safe-area-inset-top,0px);pointer-events:none}
+.top .in{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px var(--gr) 0 var(--gl);padding-inline:max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-left,0px))}
+.brand{font-family:var(--kufi);font-weight:700;font-size:18px;text-decoration:none;pointer-events:auto;background:var(--sheet);padding:6px 14px;border-radius:999px;border:1px solid var(--line)}
+.brand small{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--ink-2);margin-inline-start:8px}
+.top nav{display:flex;gap:6px;pointer-events:auto;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:4px}
+.top nav a{text-decoration:none;font-size:13px;padding:5px 12px;border-radius:999px}
+.top nav a:hover{background:var(--paper)}
+
+/* story */
+.story{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);position:relative}
+.chapters{position:relative;z-index:2;padding-inline-start:max(16px,env(safe-area-inset-right,0px));padding-inline-end:24px}
+.viewer{position:sticky;top:0;height:100svh;z-index:1}
+.viewer canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.viewer canvas:active{cursor:grabbing}
+.hud{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:end;gap:12px;padding:0 24px calc(20px + env(safe-area-inset-bottom,0px));padding-inline-end:max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.hud .lvl{font-family:var(--mono);font-size:11px;color:var(--ink-2);direction:ltr;display:grid;gap:2px;text-align:left}
+.hud .lvl b{font-weight:500;color:var(--ink);font-size:13px}
+.hud .hint{font-size:12px;color:var(--ink-2);background:color-mix(in srgb,var(--sheet) 80%,transparent);padding:4px 10px;border-radius:999px}
+.prog{position:absolute;top:50%;inset-inline-end:max(16px,env(safe-area-inset-left,0px));transform:translateY(-50%);display:grid;gap:10px;pointer-events:auto}
+.prog a{display:flex;align-items:center;gap:8px;text-decoration:none;font-family:var(--mono);font-size:10px;color:var(--ink-2);direction:ltr;justify-content:flex-end}
+.prog a i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink-2);transition:.3s}
+.prog a.on{color:var(--ink)}
+.prog a.on i{background:var(--blue);border-color:var(--blue);transform:scale(1.3)}
+.prog a span{opacity:0;transition:.3s}
+.prog a.on span,.prog:hover a span{opacity:1}
+
+.ch{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-block:120px 80px;max-width:560px}
+.ch .n{font-family:var(--mono);font-size:12px;color:var(--blue);direction:ltr;display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.ch .n::after{content:"";width:40px;height:1px;background:var(--blue)}
+.ch h1,.ch h2{font-family:var(--kufi);font-weight:700;line-height:1.05;margin:18px 0 0;letter-spacing:0;text-wrap:balance}
+.ch h1{font-size:clamp(52px,7.4vw,112px)}
+.ch h2{font-size:clamp(40px,5.2vw,80px)}
+.ch h1 em,.ch h2 em{font-style:normal;color:var(--blue);display:block;font-weight:500}
+.ch p{font-size:17px;color:var(--ink-2);max-width:44ch;margin:22px 0 0}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 28px;margin:30px 0 0;padding:0}
+.facts div{display:grid}
+.facts dt{font-size:12px;color:var(--ink-2)}
+.facts dd{margin:0;font-family:var(--mono);font-size:20px;font-weight:500;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--sheet);border:0;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.floorpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:26px}
+.floorpick button{border:1px solid var(--line);background:var(--sheet);border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+.floorpick button[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px;font-size:13px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+
+/* drawings */
+.sheets{padding-block:100px 60px;padding-inline:max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line)}
+.sheets .head{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.sheets h2{font-family:var(--kufi);font-size:clamp(38px,5vw,72px);line-height:1.05;margin:12px 0 0}
+.sheets .head p{max-width:46ch;color:var(--ink-2);margin:0}
+.tabs{max-width:1280px;margin:36px auto 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--sheet);border-radius:8px;padding:8px 14px;cursor:pointer;display:grid;text-align:right;gap:0;line-height:1.3}
+.tabs button small{font-family:var(--mono);font-size:10px;color:var(--ink-2);direction:ltr;text-align:right}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.tabs button[aria-selected="true"] small{color:#b9bcc0}
+.board{max-width:1280px;margin:14px auto 0;background:var(--sheet);border:1px solid var(--line);border-radius:4px;box-shadow:0 30px 60px -40px rgba(28,30,33,.4);overflow-x:auto}
+.board svg{display:block;width:100%;min-width:760px;height:auto}
+.board-tools{max-width:1280px;margin:12px auto 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+
+/* areas table */
+.areas{max-width:1280px;margin:80px auto 0}
+.areas h3{font-family:var(--kufi);font-size:32px;margin:0 0 18px}
+.tablewrap{overflow-x:auto;background:var(--sheet);border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:12px 16px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:12px;color:var(--ink-2);background:var(--paper)}
+td.num,th.num{font-family:var(--mono);direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.note{max-width:1280px;margin:40px auto 0;font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:860px){
+  .story{display:flex;flex-direction:column}
+  .viewer{order:-1}
+  .viewer{position:sticky;top:0;height:54svh;border-bottom:1px solid var(--line);background:var(--paper)}
+  .chapters{padding-inline:max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .ch{min-height:auto;padding-block:48px 60svh;max-width:none}
+  .ch:last-child{padding-bottom:80px}
+  .ch h1{font-size:clamp(40px,12vw,64px)}
+  .ch h2{font-size:clamp(32px,10vw,48px)}
+  .prog{display:none}
+  .top nav{display:none}
+  .hud{padding-inline:16px}
+  .facts{grid-template-columns:repeat(3,auto);gap:8px 18px}
+  .facts dd{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#ch0">سدرة <small>SIDRA · RES-24</small></a>
+    <nav aria-label="الأقسام"><a href="#ch0">المجسم</a><a href="#drawings">المخططات</a><a href="#areas">المساحات</a></nav>
+  </div>
+</header>
+
+<section class="story" aria-label="جولة في المبنى">
+  <div class="chapters">
+    <article class="ch" id="ch0" data-stage="0">
+      <span class="n">00 / المشروع</span>
+      <h1>عمارة سدرة <em>السكنية</em></h1>
+      <p>مبنى سكني من أرضي وثلاثة أدوار متكررة وملحق علوي. شقتان في كل دور حول نواة خدمات واحدة، وواجهات زجاجية تحميها زعانف رأسية من شمس الظهيرة.</p>
+      <dl class="facts">
+        <div><dt>الأدوار</dt><dd>G+3+R</dd></div>
+        <div><dt>مسطح البناء</dt><dd id="fTotal">— m²</dd></div>
+        <div><dt>الارتفاع</dt><dd>16.40 m</dd></div>
+      </dl>
+      <div class="btns"><a class="btn" href="#ch1">ابدأ الجولة ↓</a><a class="btn ghost" href="#drawings">المخططات التنفيذية</a></div>
+    </article>
+
+    <article class="ch" id="ch1" data-stage="1">
+      <span class="n">01 / الموقع</span>
+      <h2>الأرض <em>والارتداد</em></h2>
+      <p>قطعة 24 × 32 م على شارع بعرض 20 م من الجهة الجنوبية. المبنى يأخذ 18 × 14 م، ويترك ارتداداً 3 م من الجانبين و6 م من الأمام للمواقف والمدخل.</p>
+      <dl class="facts">
+        <div><dt>مساحة الأرض</dt><dd>768 m²</dd></div>
+        <div><dt>نسبة التغطية</dt><dd>32.8%</dd></div>
+        <div><dt>الشارع</dt><dd>20 m</dd></div>
+      </dl>
+    </article>
+
+    <article class="ch" id="ch2" data-stage="2">
+      <span class="n">02 / الهيكل الإنشائي</span>
+      <h2>أعمدة وبلاطات <em>على شبكة واحدة</em></h2>
+      <p>هيكل خرساني على شبكة محاور 1 إلى 6 وأ إلى د. البحور بين 3.5 و4.5 م، والأعمدة 40 × 40 سم، والبلاطات 30 سم. نفس الشبكة تتكرر من الأرضي إلى السطح.</p>
+      <div class="legend"><span><i style="background:#cfc9bd"></i>بلاطات</span><span><i style="background:#9e968a"></i>أعمدة</span></div>
+    </article>
+
+    <article class="ch" id="ch3" data-stage="3">
+      <span class="n">03 / الأدوار</span>
+      <h2>خمسة مستويات <em>مفصولة</em></h2>
+      <p>الأرضي للمدخل والمواقف والخدمات. الأول والثاني والثالث متكررة بشقتين متماثلتين. السطح فيه غرفة الدرج والمصعد والملحق والخزانات.</p>
+      <dl class="facts">
+        <div><dt>ارتفاع الدور</dt><dd>3.30 m</dd></div>
+        <div><dt>الشقق</dt><dd>6</dd></div>
+        <div><dt>مصعد</dt><dd>1</dd></div>
+      </dl>
+    </article>
+
+    <article class="ch" id="ch4" data-stage="4">
+      <span class="n">04 / من الداخل</span>
+      <h2>افتح <em>أي دور</em></h2>
+      <p>اختر الدور وشوف توزيع الغرف من فوق. الأدوار اللي فوقه ترتفع، والواجهات تنقص لمستوى قطع المخطط.</p>
+      <div class="floorpick" role="group" aria-label="اختيار الدور" id="floorpick"></div>
+      <div class="btns"><a class="btn" href="#drawings" id="openSheet">افتح المخطط التنفيذي لهذا الدور</a></div>
+    </article>
+
+    <article class="ch" id="ch5" data-stage="5">
+      <span class="n">05 / مكتمل</span>
+      <h2>جاهز <em>للتنفيذ</em></h2>
+      <p>كل دور له لوحة تنفيذية بأبعاده ومحاوره وأبوابه وشبابيكه ومساحات غرفه، ومعها واجهة أمامية ومقطع رأسي بالمناسيب.</p>
+      <div class="btns"><a class="btn" href="#drawings">اعرض اللوحات ↓</a></div>
+    </article>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <canvas id="scene" aria-label="مجسم ثلاثي الأبعاد للمبنى، اسحب لتدويره"></canvas>
+    <nav class="prog" id="prog" aria-label="مراحل الجولة"></nav>
+    <div class="hud">
+      <div class="lvl"><span id="hudStage">STAGE 00</span><b id="hudLevel">FFL ±0.00 → +16.40</b></div>
+      <span class="hint">اسحب لتدوير المجسم</span>
+    </div>
+  </div>
+</section>
+
+<section class="sheets" id="drawings">
+  <div class="head">
+    <div><span class="eyebrow">DRAWING SET · A-100 → A-301</span><h2>المخططات التنفيذية</h2></div>
+    <p>لوحات معمارية بمقياس 1:100. الأبعاد بالمتر، والمناسيب من منسوب التشطيب للأرضي ±0.00.</p>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="board" id="board" role="tabpanel"></div>
+  <div class="board-tools"><span id="sheetNote"></span><span>مرّر أفقياً على الجوال لرؤية اللوحة كاملة</span></div>
+
+  <div class="areas" id="areas">
+    <h3>جدول المساحات</h3>
+    <div class="tablewrap"><table id="areaTable"></table></div>
+  </div>
+  <div class="note"><span>مشروع نموذجي للعرض. الأرقام والتوزيع أمثلة، وتُستبدل بمخططات المشروع الفعلية.</span><span class="mono">SIDRA RES-24 · REV 02 · 2026-11-25</span></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+/* ============ DATA ============ */
+const FH = 3.3, W = 18, D = 14;
+const XS = [0, 3.5, 7, 11, 14.5, 18], YS = [0, 5, 9.5, 14];
+const XL = ['1','2','3','4','5','6'], YL = ['A','B','C','D'];
+
+const core = [
+  {n:'شفت خدمات', x:7, y:0, w:2, h:2, type:'shaft'},
+  {n:'مصعد', x:7, y:2, w:2, h:2.5, type:'lift', doors:[['b',1,0.9]]},
+  {n:'الدرج', x:9, y:0, w:2, h:4.5, type:'stair', doors:[['b',1,0.9]]},
+];
+const aptA = [
+  {n:'نوم رئيسية', x:0, y:0, w:4.2, h:5, doors:[['b',2.6,0.9]]},
+  {n:'حمام', x:4.2, y:0, w:2.8, h:2.4, doors:[['b',1.4,0.8]]},
+  {n:'ملابس', x:4.2, y:2.4, w:2.8, h:2.6, doors:[['l',1.3,0.8]]},
+  {n:'معيشة ومطبخ', x:0, y:5, w:7, h:4.5},
+  {n:'مجلس', x:0, y:9.5, w:4, h:4.5, doors:[['r',1.3,0.9]]},
+  {n:'مدخل', x:4, y:9.5, w:3, h:2.5, doors:[['t',1.6,0.9],['r',1.3,1.0]]},
+  {n:'د.م ضيوف', x:4, y:12, w:3, h:2, doors:[['t',1.5,0.8]]},
+];
+const mirror = r => ({...r, x: W - r.x - r.w, doors: (r.doors||[]).map(([s,a,w]) =>
+  s==='l' ? ['r',a,w] : s==='r' ? ['l',a,w] : [s, r.w - a, w])});
+const typical = [...aptA.map(r => ({...r, apt:'A'})), ...core, {n:'ردهة الدور', x:7, y:4.5, w:4, h:9.5}, ...aptA.map(mirror).map(r => ({...r, apt:'B'}))];
+
+const floors = [
+  {key:'G', name:'الدور الأرضي', short:'الأرضي', sheet:'A-101', ffl:0, rooms:[
+    {n:'مواقف مظللة', x:0, y:0, w:7, h:14, type:'open'},
+    ...core,
+    {n:'ردهة المدخل', x:7, y:4.5, w:4, h:9.5, doors:[['b',2,1.6]]},
+    {n:'صالة متعددة', x:11, y:0, w:7, h:5, doors:[['t',3.5,1.2]]},
+    {n:'مخزن', x:11, y:5, w:3.5, h:4.5, doors:[['l',2.4,0.9]]},
+    {n:'كهرباء', x:14.5, y:5, w:3.5, h:4.5, doors:[['r',2.2,1.0]]},
+    {n:'غرفة الحارس', x:11, y:9.5, w:4, h:4.5, doors:[['l',2.2,0.9]]},
+    {n:'د.م', x:15, y:9.5, w:3, h:4.5, doors:[['l',1.2,0.8]]},
+  ]},
+  {key:'1', name:'الدور الأول', short:'الأول', sheet:'A-102', ffl:3.3, rooms:typical},
+  {key:'2', name:'الدور الثاني', short:'الثاني', sheet:'A-103', ffl:6.6, rooms:typical},
+  {key:'3', name:'الدور الثالث', short:'الثالث', sheet:'A-104', ffl:9.9, rooms:typical},
+  {key:'R', name:'السطح والملحق', short:'السطح', sheet:'A-105', ffl:13.2, rooms:[
+    {n:'خزانات', x:0, y:0, w:4, h:4, type:'tank'},
+    {n:'غرفة المصعد', x:7, y:0, w:2, h:4.5, type:'lift'},
+    {n:'الدرج', x:9, y:0, w:2, h:4.5, type:'stair', doors:[['b',1,0.9]]},
+    {n:'ملحق علوي', x:11, y:0, w:7, h:6, doors:[['b',2,0.9]]},
+  ]},
+];
+const area = r => r.w * r.h;
+const builtArea = f => f.key === 'R' ? f.rooms.reduce((s,r) => s + area(r), 0) : W * D;
+const total = floors.reduce((s,f) => s + builtArea(f), 0);
+document.getElementById('fTotal').textContent = total.toFixed(0) + ' m²';
+const fmt = (n, d = 2) => (n >= 0 ? '+' : '') + n.toFixed(d);
+
+/* ============ 3D ============ */
+const canvas = document.getElementById('scene');
+const viewer = document.getElementById('viewer');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer, scene, camera, root, fl = [];
+const STAGES = [
+  {name:'PROJECT',   build:1, skin:1, walls:1, explode:0,   focus:-1, r:64, elev:.30, th:.75, ty:6.5, auto:true},
+  {name:'SITE',      build:-.15, skin:0, walls:0, explode:0,   focus:-1, r:66, elev:.95, th:.35, ty:0},
+  {name:'STRUCTURE', build:1, skin:0, walls:0, explode:0,   focus:-1, r:60, elev:.42, th:-.55, ty:6.5},
+  {name:'LEVELS',    build:1, skin:1, walls:1, explode:2.4, focus:-1, r:76, elev:.26, th:.95, ty:9.5},
+  {name:'INSIDE',    build:1, skin:1, walls:1, explode:0,   focus:1,  r:38, elev:1.12, th:.12, ty:0},
+  {name:'COMPLETE',  build:1, skin:1, walls:1, explode:0,   focus:-1, r:58, elev:.16, th:-.85, ty:6, auto:true},
+];
+let stage = 0, focusFloor = 1;
+
+function initScene(){
+  try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); } catch(e){ viewer.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:40% 10%;text-align:center;color:#5d6166">المتصفح لا يدعم WebGL، المخططات بالأسفل تعمل.</p>'); return false; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeeede7);
+  scene.fog = new THREE.Fog(0xeeede7, 70, 150);
+  camera = new THREE.PerspectiveCamera(35, 1, 0.5, 400);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9ae99, 0.5));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 0.85);
+  sun.position.set(-22, 38, 26);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left:-30, right:30, top:30, bottom:-30, near:1, far:120});
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  const M = {
+    ground: new THREE.MeshStandardMaterial({color:0xcfc9bc, roughness:1}),
+    plot:   new THREE.MeshStandardMaterial({color:0xd6cfc0, roughness:1}),
+    street: new THREE.MeshStandardMaterial({color:0x55524d, roughness:.95}),
+    walk:   new THREE.MeshStandardMaterial({color:0xc9c2b3, roughness:1}),
+    slab:   new THREE.MeshStandardMaterial({color:0xd3cdc1, roughness:.9}),
+    col:    new THREE.MeshStandardMaterial({color:0x9e968a, roughness:.85}),
+    wall:   new THREE.MeshStandardMaterial({color:0xf4f1ea, roughness:.9}),
+    fin:    new THREE.MeshStandardMaterial({color:0x3b3934, roughness:.6, metalness:.2}),
+    band:   new THREE.MeshStandardMaterial({color:0xece7dc, roughness:.85}),
+    glass:  new THREE.MeshStandardMaterial({color:0x7d97ab, roughness:.08, metalness:.3, transparent:true, opacity:.42}),
+    tree:   new THREE.MeshStandardMaterial({color:0x8e9b74, roughness:1}),
+    trunk:  new THREE.MeshStandardMaterial({color:0x6f6152, roughness:1}),
+    tank:   new THREE.MeshStandardMaterial({color:0xbfc5c9, roughness:.6}),
+  };
+  const box = (parent, w, h, d, mat, x, y, z, shadow = true) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x + w/2, y + h/2, z + d/2);
+    m.castShadow = shadow; m.receiveShadow = true;
+    parent.add(m); return m;
+  };
+
+  // site
+  const site = new THREE.Group(); scene.add(site);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M.ground);
+  g.rotation.x = -Math.PI/2; g.position.y = -0.31; g.receiveShadow = true; site.add(g);
+  box(site, 24, 0.06, 32, M.plot, -12, -0.3, -16 - 2, false).castShadow = false;
+  box(site, 120, 0.05, 20, M.street, -60, -0.3, 14, false);
+  box(site, 120, 0.12, 3, M.walk, -60, -0.3, 11, false);
+  [-8, 0, 8, 16, -16].forEach(x => {
+    const t = new THREE.Group(); t.position.set(x, -0.3, 12.5); site.add(t);
+    box(t, .25, 2.2, .25, M.trunk, -.125, 0, -.125);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), M.tree); c.position.y = 3.2; c.castShadow = true; t.add(c);
+  });
+  const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-9,-7],[9,-7],[9,7],[-9,7]].map(([x,z]) => new THREE.Vector3(x, -0.2, z))), new THREE.LineDashedMaterial({color:0x1d4ed0, dashSize:.6, gapSize:.4}));
+  outline.computeLineDistances(); site.add(outline);
+  const plotLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-12,-18],[12,-18],[12,14],[-12,14]].map(([x,z]) => new THREE.Vector3(x, -0.2, z))), new THREE.LineBasicMaterial({color:0x5d6166}));
+  site.add(plotLine);
+
+  // building
+  root = new THREE.Group(); root.position.set(-W/2, 0, -D/2); scene.add(root);
+  const onPerim = (a, b, horiz) => horiz ? (a === 0 || a === D) : (a === 0 || a === W);
+
+  floors.forEach((f, i) => {
+    const grp = new THREE.Group(); root.add(grp);
+    const struct = new THREE.Group(), walls = new THREE.Group(), skin = new THREE.Group(), labels = new THREE.Group();
+    grp.add(struct, walls, skin, labels);
+    const isRoof = f.key === 'R';
+    const wh = isRoof ? 3.0 : FH - 0.3;
+    box(struct, W + 0.4, 0.3, D + 0.4, M.slab, -0.2, -0.3, -0.2);
+    if (!isRoof) XS.forEach(x => YS.forEach(y => box(struct, .4, FH - .3, .4, M.col, x - .2, 0, y - .2)));
+
+    // partitions
+    f.rooms.forEach(r => {
+      if (r.type === 'open') return;
+      if (r.type === 'tank') { [[0.4,0.4],[2.1,0.4],[0.4,2.1],[2.1,2.1]].forEach(([a,b]) => box(walls, 1.5, 1.8, 1.5, M.tank, r.x + a, 0, r.y + b)); return; }
+      const t = .15;
+      const edges = [[r.x, r.y, r.w, 'h'], [r.x, r.y + r.h, r.w, 'h'], [r.x, r.y, r.h, 'v'], [r.x + r.w, r.y, r.h, 'v']];
+      edges.forEach(([x, y, len, o]) => {
+        if (!isRoof && (o === 'h' ? onPerim(y, 0, true) : onPerim(x, 0, false))) return;
+        if (o === 'h') box(walls, len, wh, t, M.wall, x, 0, y - t/2); else box(walls, t, wh, len, M.wall, x - t/2, 0, y);
+      });
+    });
+    if (isRoof) {
+      box(walls, 11.3, 0.25, 6.3, M.slab, 6.85, 3.0, -0.15);
+    }
+
+    // facade skin
+    if (!isRoof) {
+      const gh = FH - 0.9;
+      const span = (ax, bx, along, fixed, out) => {
+        // along: 'x' facade at y=fixed, 'y' facade at x=fixed
+        if (f.key === 'G' && ((along === 'x' && bx <= 7) || (along === 'y' && fixed === 0))) return;
+        const len = bx - ax;
+        if (along === 'x') {
+          box(skin, len - .2, gh, .06, M.glass, ax + .1, 0, fixed - .03, false);
+          box(skin, len + .2, .6, .3, M.band, ax - .1, gh, fixed - .15);
+        } else {
+          box(skin, .06, gh, len - .2, M.glass, fixed - .03, 0, ax + .1, false);
+          box(skin, .3, .6, len + .2, M.band, fixed - .15, gh, ax - .1);
+        }
+      };
+      for (let k = 0; k < XS.length - 1; k++) { span(XS[k], XS[k+1], 'x', 0); span(XS[k], XS[k+1], 'x', D); }
+      for (let k = 0; k < YS.length - 1; k++) { span(YS[k], YS[k+1], 'y', 0); span(YS[k], YS[k+1], 'y', W); }
+      // vertical fins on front and back
+      for (let x = 0.5; x < W; x += 1.0) {
+        if (f.key === 'G' && x < 7) continue;
+        box(skin, .08, gh, .5, M.fin, x - .04, 0, D);
+        box(skin, .08, gh, .5, M.fin, x - .04, 0, -.5);
+      }
+    } else {
+      box(skin, W, 1.2, .25, M.band, 0, 0, 0); box(skin, W, 1.2, .25, M.band, 0, 0, D - .25);
+      box(skin, .25, 1.2, D, M.band, 0, 0, 0); box(skin, .25, 1.2, D, M.band, W - .25, 0, 0);
+    }
+
+    fl.push({grp, struct, walls, skin, labels, cur:{y:i*FH, b:1, w:1, s:1, l:0}});
+  });
+  return true;
+}
+
+function makeLabels(){
+  if (!renderer) return;
+  floors.forEach((f, i) => {
+    const L = fl[i].labels;
+    while (L.children.length) L.remove(L.children[0]);
+    f.rooms.forEach(r => {
+      if (area(r) < 3.5) return;
+      const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+      const x = c.getContext('2d');
+      x.direction = 'rtl'; x.textAlign = 'center';
+      x.fillStyle = 'rgba(251,250,246,.92)'; roundRect(x, 16, 24, 480, 112, 56); x.fill();
+      x.fillStyle = '#1c1e21'; x.font = '600 52px "IBM Plex Sans Arabic", Tahoma, sans-serif'; x.fillText(r.n, 256, 82);
+      x.fillStyle = '#1d4ed0'; x.font = '500 30px "IBM Plex Mono", monospace'; x.direction = 'ltr'; x.fillText(area(r).toFixed(1) + ' m²', 256, 120);
+      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthTest:false}));
+      s.renderOrder = 10;
+      const sc = Math.min(3.2, r.w * 0.85);
+      s.scale.set(sc, sc * 160/512, 1);
+      s.position.set(r.x + r.w/2, 2.2, r.y + r.h/2);
+      L.add(s);
+    });
+  });
+}
+function roundRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+
+const cam = {r:64, elev:.3, th:.75, ty:6.5, build:1, explode:0};
+let yaw = 0, pitch = 0, last = performance.now();
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const S = STAGES[stage];
+  const k = reduce ? 1 : 1 - Math.pow(0.04, dt);
+  const focus = S.focus >= 0 ? focusFloor : -1;
+  const tTy = S.focus >= 0 ? focusFloor * FH : S.ty;
+  for (const key of ['r','elev','ty']) cam[key] += ((key === 'ty' ? tTy : S[key]) - cam[key]) * k;
+  cam.th += (S.th - cam.th) * k;
+  cam.build += (S.build - cam.build) * k * 0.8;
+  cam.explode += (S.explode - cam.explode) * k;
+  if (S.auto && !reduce && !dragging) yaw += dt * 0.07;
+  if (S.focus >= 0) yaw += (0 - yaw) * k * .6;
+
+  const N = floors.length;
+  fl.forEach((F, i) => {
+    const c = F.cur;
+    const tY = i * FH + i * cam.explode + (focus >= 0 && i > focus ? 45 : 0);
+    c.y += (tY - c.y) * k;
+    const b = ease(cam.build * (N + 0.5) - i);
+    const tW = S.walls, tS = S.skin * (focus === i ? (i === N - 1 ? 1 : 0.22) : 1);
+    c.w += (tW - c.w) * k; c.s += (tS - c.s) * k;
+    c.l += ((focus === i ? 1 : 0) - c.l) * k;
+    F.grp.position.y = c.y;
+    F.grp.scale.y = Math.max(.001, b);
+    F.grp.visible = b > .002;
+    F.walls.scale.y = Math.max(.001, c.w); F.walls.visible = c.w > .01;
+    F.skin.scale.y = Math.max(.001, c.s); F.skin.visible = c.s > .01;
+    F.labels.visible = c.l > .01;
+    F.labels.children.forEach(s => s.material.opacity = c.l);
+  });
+
+  const th = cam.th + yaw, el = Math.max(.05, Math.min(1.35, cam.elev + pitch));
+  camera.position.set(Math.sin(th) * Math.cos(el) * cam.r, cam.ty + Math.sin(el) * cam.r, Math.cos(th) * Math.cos(el) * cam.r);
+  camera.lookAt(0, cam.ty, 0);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function resize(){
+  if (!renderer) return;
+  const w = viewer.clientWidth, h = viewer.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 600 ? 44 : 35;
+  camera.updateProjectionMatrix();
+}
+let dragging = false, px = 0, py = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!dragging) return; yaw -= (e.clientX - px) * .008; pitch += (e.clientY - py) * .004; pitch = Math.max(-.3, Math.min(.6, pitch)); px = e.clientX; py = e.clientY; });
+['pointerup','pointercancel'].forEach(t => canvas.addEventListener(t, () => dragging = false));
+
+if (initScene()) {
+  new ResizeObserver(resize).observe(viewer); resize();
+  makeLabels();
+  document.fonts && document.fonts.ready.then(makeLabels);
+  requestAnimationFrame(frame);
+}
+
+/* ============ STAGES / SCROLL ============ */
+const chs = [...document.querySelectorAll('.ch')];
+const prog = document.getElementById('prog');
+const labelsAr = ['المشروع','الموقع','الهيكل','الأدوار','من الداخل','مكتمل'];
+chs.forEach((c, i) => prog.insertAdjacentHTML('beforeend', `<a href="#${c.id}"><span>${String(i).padStart(2,'0')} ${labelsAr[i]}</span><i></i></a>`));
+const hudStage = document.getElementById('hudStage'), hudLevel = document.getElementById('hudLevel');
+function setStage(i){
+  stage = i;
+  [...prog.children].forEach((a, j) => a.classList.toggle('on', j === i));
+  hudStage.textContent = 'STAGE ' + String(i).padStart(2,'0') + ' · ' + STAGES[i].name;
+  hudLevel.textContent = STAGES[i].focus >= 0 ? `${floors[focusFloor].sheet} · FFL ${fmt(floors[focusFloor].ffl)}` : (i === 1 ? 'PLOT 24.00 × 32.00 m' : 'FFL ±0.00 → +16.40');
+}
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setStage(+e.target.dataset.stage); }), {rootMargin:'-45% 0px -45% 0px'});
+chs.forEach(c => io.observe(c));
+setStage(0);
+
+const pick = document.getElementById('floorpick');
+floors.forEach((f, i) => pick.insertAdjacentHTML('beforeend', `<button type="button" data-f="${i}" aria-pressed="${i === focusFloor}">${f.short}</button>`));
+pick.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  focusFloor = +b.dataset.f;
+  [...pick.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  setStage(stage);
+});
+document.getElementById('openSheet').addEventListener('click', () => showSheet(focusFloor));
+
+/* ============ DRAWINGS (SVG) ============ */
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const VBW = 1200, VBH = 820;
+
+function titleBlock(title, sheet, scale, extra){
+  const x = 930, y = 40, w = 240, h = 740;
+  const rows = [['المشروع','عمارة سدرة السكنية'],['الموقع','الرياض · حي النرجس'],['اللوحة',title],['المقياس',scale],['التاريخ','2026-11-25'],['الإصدار','REV 02 · للتنفيذ'],...(extra||[])];
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#1c1e21" stroke-width="1.5"/>`;
+  s += `<text x="${x+w-16}" y="${y+40}" font-family="Reem Kufi, Tahoma" font-size="26" font-weight="700" text-anchor="end" fill="#1c1e21">سدرة</text>`;
+  s += `<text x="${x+16}" y="${y+40}" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5d6166" direction="ltr">RES-24</text>`;
+  let yy = y + 70;
+  rows.forEach(([k, v]) => {
+    s += `<line x1="${x}" x2="${x+w}" y1="${yy}" y2="${yy}" stroke="#cdcbc2"/>`;
+    s += `<text x="${x+w-16}" y="${yy+20}" font-size="11" fill="#5d6166" text-anchor="end" font-family="IBM Plex Sans Arabic, Tahoma">${esc(k)}</text>`;
+    s += `<text x="${x+w-16}" y="${yy+42}" font-size="15" fill="#1c1e21" text-anchor="end" font-weight="600" font-family="IBM Plex Sans Arabic, Tahoma">${esc(v)}</text>`;
+    yy += 56;
+  });
+  s += `<line x1="${x}" x2="${x+w}" y1="${y+h-110}" y2="${y+h-110}" stroke="#1c1e21" stroke-width="1.5"/>`;
+  s += `<text x="${x+w/2}" y="${y+h-58}" font-family="IBM Plex Mono, monospace" font-size="44" font-weight="500" text-anchor="middle" fill="#1d4ed0" direction="ltr">${sheet}</text>`;
+  s += `<text x="${x+w/2}" y="${y+h-28}" font-size="12" text-anchor="middle" fill="#5d6166" font-family="IBM Plex Sans Arabic, Tahoma">رقم اللوحة</text>`;
+  return s;
+}
+function frameBorder(){ return `<rect x="20" y="20" width="${VBW-40}" height="${VBH-40}" fill="none" stroke="#1c1e21" stroke-width="2"/>`; }
+
+function planSVG(fi){
+  const f = floors[fi], S = 36, ox = 160, oy = 196;
+  const X = x => ox + x * S, Y = y => oy + y * S;
+  let s = frameBorder();
+  // axes
+  XS.forEach((x, i) => { s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(-2.7)}" y2="${Y(D+1.2)}" stroke="#1d4ed0" stroke-width=".8" stroke-dasharray="10 4 2 4" opacity=".55"/><circle cx="${X(x)}" cy="${Y(-3.1)}" r="12" fill="#fbfaf6" stroke="#1d4ed0"/><text x="${X(x)}" y="${Y(-3.1)+4.5}" font-size="13" text-anchor="middle" fill="#1d4ed0" font-family="IBM Plex Mono, monospace">${XL[i]}</text>`; });
+  YS.forEach((y, i) => { s += `<line y1="${Y(y)}" y2="${Y(y)}" x1="${X(-1.2)}" x2="${X(W+2.6)}" stroke="#1d4ed0" stroke-width=".8" stroke-dasharray="10 4 2 4" opacity=".55"/><circle cx="${X(-1.6)}" cy="${Y(y)}" r="12" fill="#fbfaf6" stroke="#1d4ed0"/><text x="${X(-1.6)}" y="${Y(y)+4.5}" font-size="13" text-anchor="middle" fill="#1d4ed0" font-family="IBM Plex Mono, monospace">${YL[i]}</text>`; });
+
+  // room fills
+  f.rooms.forEach(r => {
+    const fill = r.type === 'open' ? 'url(#hatch)' : r.type === 'shaft' ? 'url(#hatch)' : r.apt === 'B' ? '#f3f1ea' : '#f7f6f1';
+    s += `<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.w*S}" height="${r.h*S}" fill="${fill}"/>`;
+  });
+  if (f.key === 'R') s += `<text x="${X(9)}" y="${Y(10)}" font-size="16" font-weight="600" text-anchor="middle" fill="#5d6166" font-family="IBM Plex Sans Arabic, Tahoma">سطح مكشوف · ميول 1%</text>`;
+
+  // symbols
+  f.rooms.forEach(r => {
+    if (r.type === 'stair') {
+      for (let y = r.y + 0.3; y < r.y + r.h - 0.2; y += 0.28) s += `<line x1="${X(r.x)}" x2="${X(r.x+r.w)}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1c1e21" stroke-width=".7"/>`;
+      s += `<line x1="${X(r.x+r.w/2)}" x2="${X(r.x+r.w/2)}" y1="${Y(r.y+r.h-.4)}" y2="${Y(r.y+.5)}" stroke="#1c1e21" stroke-width="1.2" marker-end="url(#arr)"/>`;
+    }
+    if (r.type === 'lift') s += `<rect x="${X(r.x+.25)}" y="${Y(r.y+.25)}" width="${(r.w-.5)*S}" height="${(r.h-.5)*S}" fill="none" stroke="#1c1e21"/><path d="M${X(r.x+.25)} ${Y(r.y+.25)}L${X(r.x+r.w-.25)} ${Y(r.y+r.h-.25)}M${X(r.x+r.w-.25)} ${Y(r.y+.25)}L${X(r.x+.25)} ${Y(r.y+r.h-.25)}" stroke="#1c1e21" stroke-width=".7"/>`;
+    if (r.type === 'tank') [[1.15,1.15],[2.85,1.15],[1.15,2.85],[2.85,2.85]].forEach(([a,b]) => s += `<circle cx="${X(r.x+a)}" cy="${Y(r.y+b)}" r="${.72*S}" fill="none" stroke="#1c1e21"/>`);
+    if (r.type === 'open') [[.5,.6],[3.6,.6],[.5,8],[3.6,8]].forEach(([a,b]) => s += `<rect x="${X(r.x+a)}" y="${Y(r.y+b)}" width="${2.6*S}" height="${5*S}" fill="#fbfaf6" stroke="#5d6166" stroke-dasharray="5 3"/><text x="${X(r.x+a+1.3)}" y="${Y(r.y+b+2.7)}" font-size="22" text-anchor="middle" fill="#cdcbc2" font-family="IBM Plex Mono, monospace" font-weight="500">P</text>`);
+  });
+
+  // partition walls
+  f.rooms.forEach(r => { if (r.type !== 'open') s += `<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.w*S}" height="${r.h*S}" fill="none" stroke="#1c1e21" stroke-width="${.15*S}"/>`; });
+  // exterior wall
+  if (f.key === 'G') s += `<path d="M${X(7)} ${Y(0)}H${X(W)}V${Y(D)}H${X(7)}" fill="none" stroke="#1c1e21" stroke-width="${.3*S}"/>`;
+  else if (f.key === 'R') s += `<rect x="${X(0)}" y="${Y(0)}" width="${W*S}" height="${D*S}" fill="none" stroke="#1c1e21" stroke-width="${.25*S}"/>`;
+  else s += `<rect x="${X(0)}" y="${Y(0)}" width="${W*S}" height="${D*S}" fill="none" stroke="#1c1e21" stroke-width="${.3*S}"/>`;
+
+  // windows on perimeter
+  if (f.key !== 'R') {
+    const win = (x1, y1, x2, y2) => {
+      const h = y1 === y2;
+      s += h ? `<rect x="${X(x1)}" y="${Y(y1)-.17*S}" width="${(x2-x1)*S}" height="${.34*S}" fill="#fbfaf6"/><line x1="${X(x1)}" x2="${X(x2)}" y1="${Y(y1)-3}" y2="${Y(y1)-3}" stroke="#1c1e21"/><line x1="${X(x1)}" x2="${X(x2)}" y1="${Y(y1)+3}" y2="${Y(y1)+3}" stroke="#1c1e21"/><line x1="${X(x1)}" x2="${X(x2)}" y1="${Y(y1)}" y2="${Y(y1)}" stroke="#1d4ed0" stroke-width="1.4"/>`
+            : `<rect x="${X(x1)-.17*S}" y="${Y(y1)}" width="${.34*S}" height="${(y2-y1)*S}" fill="#fbfaf6"/><line y1="${Y(y1)}" y2="${Y(y2)}" x1="${X(x1)-3}" x2="${X(x1)-3}" stroke="#1c1e21"/><line y1="${Y(y1)}" y2="${Y(y2)}" x1="${X(x1)+3}" x2="${X(x1)+3}" stroke="#1c1e21"/><line y1="${Y(y1)}" y2="${Y(y2)}" x1="${X(x1)}" x2="${X(x1)}" stroke="#1d4ed0" stroke-width="1.4"/>`;
+    };
+    for (let k = 0; k < XS.length - 1; k++) { const a = XS[k] + .5, b = XS[k+1] - .5; if (f.key === 'G' && XS[k+1] <= 7) continue; if (!(f.key !== 'G' && XS[k] === 7)) { win(a, 0, b, 0); } if (!(XS[k] === 7)) win(a, D, b, D); }
+    for (let k = 0; k < YS.length - 1; k++) { const a = YS[k] + .6, b = YS[k+1] - .6; if (f.key !== 'G') win(0, a, 0, b); win(W, a, W, b); }
+  }
+  // columns
+  if (f.key !== 'R') XS.forEach(x => YS.forEach(y => s += `<rect x="${X(x)-.2*S}" y="${Y(y)-.2*S}" width="${.4*S}" height="${.4*S}" fill="#1c1e21"/>`));
+
+  // doors
+  f.rooms.forEach(r => (r.doors||[]).forEach(([side, at, dw]) => {
+    let hx, hy, rot;
+    if (side === 't') { hx = r.x + at - dw/2; hy = r.y; rot = 0; }
+    if (side === 'b') { hx = r.x + at + dw/2; hy = r.y + r.h; rot = 180; }
+    if (side === 'l') { hx = r.x; hy = r.y + at + dw/2; rot = -90; }
+    if (side === 'r') { hx = r.x + r.w; hy = r.y + at - dw/2; rot = 90; }
+    const w = dw * S;
+    s += `<g transform="translate(${X(hx)} ${Y(hy)}) rotate(${rot})"><rect x="0" y="${-.18*S}" width="${w}" height="${.36*S}" fill="#fbfaf6"/><line x1="0" y1="0" x2="0" y2="${w}" stroke="#1c1e21" stroke-width="2"/><path d="M0 ${w}A${w} ${w} 0 0 0 ${w} 0" fill="none" stroke="#1c1e21" stroke-width=".7" stroke-dasharray="3 2"/></g>`;
+  }));
+
+  // labels
+  f.rooms.forEach(r => {
+    if (r.type === 'shaft' || area(r) < 3.5) return;
+    const cx = X(r.x + r.w/2), cy = Y(r.y + r.h/2) + (r.type === 'stair' || r.type === 'lift' ? 0 : 0);
+    const big = area(r) > 12;
+    s += `<text x="${cx}" y="${cy - 2}" font-size="${big ? 15 : 12}" font-weight="600" text-anchor="middle" fill="#1c1e21" font-family="IBM Plex Sans Arabic, Tahoma" paint-order="stroke" stroke="#fbfaf6" stroke-width="4">${esc(r.n)}</text>`;
+    s += `<text x="${cx}" y="${cy + 15}" font-size="11" text-anchor="middle" fill="#1d4ed0" font-family="IBM Plex Mono, monospace" direction="ltr" paint-order="stroke" stroke="#fbfaf6" stroke-width="4">${area(r).toFixed(1)} m²</text>`;
+  });
+  // apartment tags
+  if (['1','2','3'].includes(f.key)) [['A',3.5],['B',14.5]].forEach(([a, x]) => s += `<text x="${X(x)}" y="${Y(D+1.0)}" font-size="13" text-anchor="middle" fill="#5d6166" font-family="IBM Plex Sans Arabic, Tahoma">شقة ${f.key}0${a === 'A' ? 1 : 2} · ${(7*14).toFixed(0)} m²</text>`);
+
+  // dimensions
+  const dimH = (y, xs) => { let o = `<line x1="${X(xs[0])}" x2="${X(xs[xs.length-1])}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1c1e21" stroke-width=".7"/>`; xs.forEach((x, i) => { o += `<line x1="${X(x)-5}" x2="${X(x)+5}" y1="${Y(y)+5}" y2="${Y(y)-5}" stroke="#1c1e21" stroke-width="1.4"/>`; if (i) o += `<text x="${X((x + xs[i-1])/2)}" y="${Y(y)-6}" font-size="11" text-anchor="middle" fill="#1c1e21" font-family="IBM Plex Mono, monospace" direction="ltr">${(x - xs[i-1]).toFixed(2)}</text>`; }); return o; };
+  const dimV = (x, ys) => { let o = `<line y1="${Y(ys[0])}" y2="${Y(ys[ys.length-1])}" x1="${X(x)}" x2="${X(x)}" stroke="#1c1e21" stroke-width=".7"/>`; ys.forEach((y, i) => { o += `<line x1="${X(x)-5}" x2="${X(x)+5}" y1="${Y(y)+5}" y2="${Y(y)-5}" stroke="#1c1e21" stroke-width="1.4"/>`; if (i) o += `<text x="${X(x)+8}" y="${Y((y + ys[i-1])/2)+4}" font-size="11" fill="#1c1e21" font-family="IBM Plex Mono, monospace" direction="ltr">${(y - ys[i-1]).toFixed(2)}</text>`; }); return o; };
+  s += dimH(-1.0, XS) + dimH(-1.9, [0, W]) + dimV(W + 1.2, YS) + dimV(W + 2.2, [0, D]);
+
+  // level mark
+  s += `<g transform="translate(${X(9)} ${Y(D+1.9)})"><path d="M-7 -12h14l-7 11z" fill="#1c1e21"/><text x="12" y="-2" font-size="12" font-family="IBM Plex Mono, monospace" fill="#1c1e21" direction="ltr">FFL ${fmt(f.ffl)}</text></g>`;
+  // north arrow + scale bar
+  s += `<g transform="translate(70 735)"><circle r="22" fill="none" stroke="#1c1e21"/><path d="M0 -20L8 12L0 6L-8 12Z" fill="#1c1e21"/><text y="-28" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace">N</text></g>`;
+  s += `<g transform="translate(120 760)">${[0,1,2,3,4,5].map(i => `<rect x="${i*S}" y="0" width="${S}" height="6" fill="${i%2 ? '#fbfaf6' : '#1c1e21'}" stroke="#1c1e21" stroke-width=".7"/>`).join('')}<text x="0" y="22" font-size="10" font-family="IBM Plex Mono, monospace" direction="ltr">0</text><text x="${5*S}" y="22" font-size="10" font-family="IBM Plex Mono, monospace" direction="ltr">5m</text><text x="${6*S+14}" y="8" font-size="10" font-family="IBM Plex Mono, monospace" direction="ltr">1:100</text></g>`;
+  s += `<text x="${X(W/2)}" y="54" font-family="Reem Kufi, Tahoma" font-size="24" font-weight="700" text-anchor="middle" fill="#1c1e21">مخطط ${esc(f.name)}</text>`;
+
+  const net = f.rooms.filter(r => r.type !== 'open' && r.type !== 'shaft').reduce((a, r) => a + area(r), 0);
+  s += titleBlock('مخطط ' + f.name, f.sheet, '1:100', [['منسوب التشطيب', 'FFL ' + fmt(f.ffl)], ['المسطح', builtArea(f).toFixed(1) + ' m²']]);
+  return wrapSVG(s);
+}
+
+function elevationSVG(){
+  const S = 30, ox = 190, base = 640;
+  const X = x => ox + x * S, Y = h => base - h * S;
+  let s = frameBorder();
+  s += `<text x="${X(W/2)}" y="70" font-family="Reem Kufi, Tahoma" font-size="26" font-weight="700" text-anchor="middle">الواجهة الأمامية (الجنوبية)</text>`;
+  s += `<rect x="${X(-3)}" y="${Y(0)}" width="${(W+6)*S}" height="14" fill="url(#hatch)"/><line x1="${X(-3)}" x2="${X(W+3)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#1c1e21" stroke-width="2.5"/>`;
+  for (let i = 0; i < 4; i++) {
+    const y0 = i * FH;
+    for (let k = 0; k < XS.length - 1; k++) {
+      const a = XS[k], b = XS[k+1];
+      if (i === 0 && b <= 7) { s += `<rect x="${X(a)}" y="${Y(y0 + FH - .6)}" width="${(b-a)*S}" height="${(FH-.6)*S}" fill="#3b3934" opacity=".85"/>`; continue; }
+      s += `<rect x="${X(a+.1)}" y="${Y(y0 + FH - .6)}" width="${(b-a-.2)*S}" height="${(FH-.6)*S}" fill="#dfe6f8" stroke="#1c1e21" stroke-width=".7"/>`;
+      s += `<line x1="${X((a+b)/2)}" x2="${X((a+b)/2)}" y1="${Y(y0 + FH - .6)}" y2="${Y(y0)}" stroke="#1c1e21" stroke-width=".5"/>`;
+    }
+    for (let x = .5; x < W; x += 1) { if (i === 0 && x < 7) continue; s += `<rect x="${X(x)-1.2}" y="${Y(y0 + FH - .6)}" width="2.4" height="${(FH-.6)*S}" fill="#3b3934"/>`; }
+    s += `<rect x="${X(-.2)}" y="${Y(y0 + FH)}" width="${(W+.4)*S}" height="${.6*S}" fill="#ece7dc" stroke="#1c1e21"/>`;
+  }
+  XS.forEach(x => s += `<rect x="${X(x)-.2*S}" y="${Y(FH-.6)}" width="${.4*S}" height="${(FH-.6)*S}" fill="#9e968a"/>`);
+  s += `<rect x="${X(8.2)}" y="${Y(2.5)}" width="${1.6*S}" height="${2.5*S}" fill="#fbfaf6" stroke="#1c1e21" stroke-width="1.5"/>`;
+  s += `<rect x="${X(0)}" y="${Y(13.2+1.2)}" width="${W*S}" height="${1.2*S}" fill="#ece7dc" stroke="#1c1e21"/>`;
+  s += `<rect x="${X(7)}" y="${Y(16.4)}" width="${11*S}" height="${2*S}" fill="#f4f1ea" stroke="#1c1e21"/>`;
+  s += `<rect x="${X(12.5)}" y="${Y(16.4-.5)}" width="${4*S}" height="${1.1*S}" fill="#dfe6f8" stroke="#1c1e21" stroke-width=".7"/>`;
+  const lv = [[0,'±0.00 FFL الأرضي'],[3.3,'+3.30 الأول'],[6.6,'+6.60 الثاني'],[9.9,'+9.90 الثالث'],[13.2,'+13.20 السطح'],[14.4,'+14.40 الدروة'],[16.4,'+16.40 أعلى نقطة']];
+  lv.forEach(([h, t]) => s += `<line x1="${X(W+.4)}" x2="${X(W+3.6)}" y1="${Y(h)}" y2="${Y(h)}" stroke="#1d4ed0" stroke-width=".8" stroke-dasharray="6 3"/><path d="M${X(W+3.6)} ${Y(h)}l-6 -9h12z" fill="#1d4ed0"/><text x="${X(W+3.9)}" y="${Y(h)+4}" font-size="12" fill="#1d4ed0" font-family="IBM Plex Sans Arabic, Tahoma" text-anchor="start" direction="ltr">${t}</text>`);
+  s += `<line x1="${X(0)}" x2="${X(W)}" y1="${Y(-1.4)}" y2="${Y(-1.4)}" stroke="#1c1e21" stroke-width=".7"/><text x="${X(W/2)}" y="${Y(-1.4)-6}" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, monospace" direction="ltr">18.00</text>`;
+  s += `<text x="${X(3.5)}" y="${Y(1.4)}" font-size="13" text-anchor="middle" fill="#fbfaf6" font-family="IBM Plex Sans Arabic, Tahoma">مواقف مظللة</text>`;
+  s += titleBlock('الواجهة الأمامية', 'A-201', '1:100', [['المواد', 'زجاج مزدوج · زعانف ألمنيوم']]);
+  return wrapSVG(s);
+}
+
+function sectionSVG(){
+  const S = 30, ox = 230, base = 640;
+  const X = y => ox + y * S, Y = h => base - h * S;
+  let s = frameBorder();
+  s += `<text x="${X(D/2)}" y="70" font-family="Reem Kufi, Tahoma" font-size="26" font-weight="700" text-anchor="middle">مقطع رأسي أ-أ (عبر الدرج)</text>`;
+  s += `<rect x="${X(-4)}" y="${Y(0)}" width="${(D+8)*S}" height="16" fill="url(#hatch)"/><line x1="${X(-4)}" x2="${X(D+4)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#1c1e21" stroke-width="2.5"/>`;
+  s += `<rect x="${X(-.5)}" y="${Y(0)}" width="${(D+1)*S}" height="${.9*S}" fill="#cdcbc2" stroke="#1c1e21"/>`;
+  for (let i = 0; i <= 4; i++) {
+    const h = i * FH;
+    if (i > 0) s += `<rect x="${X(i === 4 ? 0 : -.2)}" y="${Y(h)}" width="${(D + (i === 4 ? 0 : .4))*S}" height="${.3*S}" fill="#1c1e21"/>`;
+    if (i < 4) {
+      [0, D].forEach(y => s += `<rect x="${X(y) - (y ? .3*S : 0)}" y="${Y(h + FH - .3)}" width="${.3*S}" height="${(FH-.3)*S}" fill="${(i === 0 && false) ? 'none' : '#9e968a'}" stroke="#1c1e21" stroke-width=".7"/>`);
+      [4.5, 9.5].forEach(y => s += `<rect x="${X(y)-.075*S}" y="${Y(h + FH - .3)}" width="${.15*S}" height="${(FH-.3)*S}" fill="#fbfaf6" stroke="#1c1e21" stroke-width=".7"/>`);
+      // stair flight in y 0..4.5
+      let path = `M${X(4.3)} ${Y(h)}`; const steps = 11, run = 4.0/steps, rise = FH/steps;
+      for (let k = 0; k < steps; k++) path += `h${-run*S}v${-rise*S}`;
+      s += `<path d="${path}" fill="none" stroke="#1c1e21" stroke-width="1.3"/>`;
+      s += `<text x="${X(9.5 + 2.25)}" y="${Y(h + 1.4)}" font-size="13" text-anchor="middle" font-family="IBM Plex Sans Arabic, Tahoma" fill="#5d6166">${['ردهة المدخل','ردهة الدور','ردهة الدور','ردهة الدور'][i]}</text>`;
+    }
+  }
+  s += `<rect x="${X(0)}" y="${Y(14.4)}" width="${.25*S}" height="${1.2*S}" fill="#9e968a" stroke="#1c1e21"/><rect x="${X(D)-.25*S}" y="${Y(14.4)}" width="${.25*S}" height="${1.2*S}" fill="#9e968a" stroke="#1c1e21"/>`;
+  s += `<rect x="${X(0)}" y="${Y(16.4)}" width="${4.5*S}" height="${3.2*S}" fill="none" stroke="#1c1e21" stroke-width="1.3"/><rect x="${X(0)}" y="${Y(16.65)}" width="${4.7*S}" height="${.25*S}" fill="#1c1e21"/>`;
+  s += `<text x="${X(2.25)}" y="${Y(14.8)}" font-size="12" text-anchor="middle" font-family="IBM Plex Sans Arabic, Tahoma">غرفة الدرج</text>`;
+  const lv = [0, 3.3, 6.6, 9.9, 13.2, 16.4];
+  lv.forEach(h => s += `<line x1="${X(-3.4)}" x2="${X(-.6)}" y1="${Y(h)}" y2="${Y(h)}" stroke="#1d4ed0" stroke-width=".8" stroke-dasharray="6 3"/><path d="M${X(-3.4)} ${Y(h)}l-6 -9h12z" fill="#1d4ed0"/><text x="${X(-3.6)}" y="${Y(h)+4}" font-size="12" fill="#1d4ed0" font-family="IBM Plex Mono, monospace" text-anchor="end" direction="ltr">${h ? '+' + h.toFixed(2) : '±0.00'}</text>`);
+  for (let i = 0; i < 4; i++) s += `<line x1="${X(D+1.2)}" x2="${X(D+1.2)}" y1="${Y(i*FH)}" y2="${Y((i+1)*FH)}" stroke="#1c1e21" stroke-width=".7"/><line x1="${X(D+1.2)-5}" x2="${X(D+1.2)+5}" y1="${Y(i*FH)+5}" y2="${Y(i*FH)-5}" stroke="#1c1e21" stroke-width="1.4"/><text x="${X(D+1.5)}" y="${Y(i*FH + FH/2)+4}" font-size="11" font-family="IBM Plex Mono, monospace" direction="ltr">3.30</text>`;
+  s += `<text x="${X(D/2)}" y="${Y(-1.6)}" font-size="12" text-anchor="middle" font-family="IBM Plex Sans Arabic, Tahoma" fill="#5d6166">بلاطات 30 سم · لبشة 90 سم · دروة 1.20 م</text>`;
+  s += titleBlock('مقطع رأسي أ-أ', 'A-301', '1:100', [['الأساسات', 'لبشة مسلحة']]);
+  return wrapSVG(s);
+}
+
+function wrapSVG(inner){
+  return `<svg xmlns="${NS}" viewBox="0 0 ${VBW} ${VBH}" style="direction:ltr" font-family="IBM Plex Sans Arabic, Tahoma, sans-serif" role="img"><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f3f1ea"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cdcbc2" stroke-width="2"/></pattern><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c1e21"/></marker></defs><rect width="${VBW}" height="${VBH}" fill="#fbfaf6"/>${inner}</svg>`;
+}
+
+const sheets = [
+  ...floors.map((f, i) => ({label:f.short, code:f.sheet, render:() => planSVG(i), note:`مخطط ${f.name} · ${f.rooms.filter(r=>r.type!=='shaft').length} فراغات`})),
+  {label:'الواجهة', code:'A-201', render:elevationSVG, note:'الواجهة الجنوبية على الشارع'},
+  {label:'المقطع', code:'A-301', render:sectionSVG, note:'مقطع عبر الدرج والردهة'},
+];
+const tabs = document.getElementById('tabs'), board = document.getElementById('board'), note = document.getElementById('sheetNote');
+sheets.forEach((sh, i) => tabs.insertAdjacentHTML('beforeend', `<button type="button" role="tab" id="tab${i}" aria-selected="false">${sh.label}<small>${sh.code}</small></button>`));
+function showSheet(i){
+  [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', j === i));
+  board.innerHTML = sheets[i].render();
+  board.setAttribute('aria-labelledby', 'tab' + i);
+  note.textContent = sheets[i].code + ' · ' + sheets[i].note;
+}
+tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSheet([...tabs.children].indexOf(b)); });
+showSheet(1);
+
+/* areas table */
+const uses = {G:'مدخل · مواقف · خدمات', 1:'شقتان سكنيتان', 2:'شقتان سكنيتان', 3:'شقتان سكنيتان', R:'ملحق · خدمات'};
+let rows = floors.map(f => {
+  const net = f.rooms.filter(r => r.type !== 'shaft' && r.type !== 'open').reduce((a, r) => a + area(r), 0);
+  return `<tr><td>${f.name}</td><td>${uses[f.key]}</td><td class="num">${fmt(f.ffl)}</td><td class="num">${builtArea(f).toFixed(1)}</td><td class="num">${net.toFixed(1)}</td><td class="num">${f.sheet}</td></tr>`;
+}).join('');
+const netT = floors.reduce((s, f) => s + f.rooms.filter(r => r.type !== 'shaft' && r.type !== 'open').reduce((a, r) => a + area(r), 0), 0);
+document.getElementById('areaTable').innerHTML = `<thead><tr><th>الدور</th><th>الاستخدام</th><th class="num">FFL (m)</th><th class="num">المسطح (m²)</th><th class="num">صافي الغرف (m²)</th><th class="num">اللوحة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>الإجمالي</td><td>6 شقق</td><td class="num">—</td><td class="num">${total.toFixed(1)}</td><td class="num">${netT.toFixed(1)}</td><td class="num">A-101…A-301</td></tr></tfoot>`;
+})();
+</script>
