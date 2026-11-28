@@ -47,7 +47,8 @@ if (!LIVE) await new Promise((r) => setTimeout(r, 700));
 const urlOf = (d) => (LIVE ? d.url : `http://localhost:${port}/${d.slug}/`);
 const own = (u) => (LIVE ? u.startsWith(manifest.baseUrl) : u.includes(`localhost:${port}`));
 const short = (u) => (LIVE ? u.slice(manifest.baseUrl.length) : u.split(`${port}`)[1]);
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const proxy = LIVE && (process.env.HTTPS_PROXY || process.env.https_proxy) ? { server: process.env.HTTPS_PROXY || process.env.https_proxy } : undefined;
+const browser = await chromium.launch({ proxy, args: ['--use-gl=angle', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ar' });
 
 const AR = /[؀-ۿ]/g;

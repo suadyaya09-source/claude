@@ -5,6 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY is set at start-up
+// (Node >= 22.21): behind a proxy, run again with it.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, ['--no-warnings', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });
+  process.exit(r.status ?? 1);
+}
 const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest/destinations.json'), 'utf8'));
 const conc = Number(process.argv[process.argv.indexOf('--concurrency') + 1]) || 8;
 const queue = [...man.destinations];
