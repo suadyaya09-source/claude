@@ -20,6 +20,8 @@ if (text.includes('\n')) document.body.classList.add('verse');
 
 const stage = R.makeCanvas(document.body, { ctx: cfg.context, dpr: Math.min(cfg.dprMax, window.devicePixelRatio || 1), alpha: false, glOptions: cfg.glOptions });
 const veil = R.el('div', { class: 'veil' });
+{ const bg = (S.palette && S.palette.bg) || '#000000'; const st = document.documentElement.style;
+  st.setProperty('--veil-a', R.rgba(bg, 0.9)); st.setProperty('--veil-b', R.rgba(bg, 0.66)); st.setProperty('--veil-c', R.rgba(bg, 0.3)); }
 const title = R.el('header', { class: 'title display' }, S.title);
 const frameNo = R.el('div', { class: 'frame-no' }, `${R.arNum(S.index)} / ${R.arNum(600)}`);
 const box = R.el('div', { class: 'msgbox' });

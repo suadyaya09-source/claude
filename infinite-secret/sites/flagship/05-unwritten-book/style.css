@@ -32,7 +32,7 @@ h1.book-title[lang="ar"] { font-family: var(--font-ar); font-style: normal; dire
 .mode-light .ink { -webkit-mask-image: radial-gradient(circle at var(--mx, -200px) var(--my, -200px), #000 0, #000 50px, transparent 130px); mask-image: radial-gradient(circle at var(--mx, -200px) var(--my, -200px), #000 0, #000 50px, transparent 130px); }
 .mode-light .glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx, -200px) var(--my, -200px), rgba(255, 220, 150, .35), transparent 160px); }
 .mode-light.done .ink { -webkit-mask-image: none; mask-image: none; }
-.mode-warm .ink { opacity: var(--heat, 0); color: color-mix(in srgb, var(--accent) calc((1 - var(--heat, 0)) * 100%), var(--fg)); filter: blur(calc((1 - var(--heat, 0)) * 3px)); }
+.mode-warm .ink { opacity: var(--heat, 0); color: var(--fg); color: color-mix(in srgb, var(--accent) calc((1 - var(--heat, 0)) * 100%), var(--fg)); filter: blur(calc((1 - var(--heat, 0)) * 3px)); }
 .mode-mirror .ink { transform: scaleX(-1); filter: blur(1.2px); opacity: .55; transition: transform 1.6s cubic-bezier(.7,0,.2,1), filter 1.6s, opacity 1.6s; }
 .mode-mirror.done .ink { transform: none; filter: none; opacity: 1; }
 .mode-slow .ink .u { opacity: .07; transition: opacity 1.4s; }

@@ -5,6 +5,6 @@
 #nameplate { position: fixed; top: 50vh; left: 0; right: 0; text-align: center; font-family: var(--font-ar); font-size: clamp(56px, 10vw, 130px); color: var(--accent); opacity: 0; transition: opacity 2.4s; pointer-events: none; z-index: 4; text-shadow: 0 0 40px rgba(193,97,58,.25); }
 #nameplate.on { opacity: .92; }
 #nav { position: fixed; bottom: 4vh; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; z-index: 6; }
-#nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(34,29,23,.3); font-size: 22px; color: var(--fg); background: rgba(236,228,216,.6); backdrop-filter: blur(6px); }
+#nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(34,29,23,.3); font-size: 22px; color: var(--fg); background: rgba(236,228,216,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #final { position: fixed; top: 8vh; left: 0; right: 0; text-align: center; z-index: 7; pointer-events: none; padding: 0 8vw; }
 #final p { margin: 0 auto; max-width: 22em; font-family: var(--font-ar-text); font-size: clamp(19px, 2.4vw, 28px); line-height: 1.85; color: #1d1813; text-shadow: 0 0 20px rgba(245,239,229,1); }

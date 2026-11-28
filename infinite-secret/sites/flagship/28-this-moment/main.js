@@ -8,6 +8,8 @@ const { ctx } = S;
 const img = new Image();
 let ready = false, parts = null, dissolve = 0, started = false, done = false;
 img.onload = () => { ready = true; sample(); };
+// without the still (it should always ship) the words still arrive
+img.onerror = () => { ready = true; parts = []; started = false; release(); };
 img.src = './frame.jpg';
 let rect = { x: 0, y: 0, w: 1, h: 1 };
 function layout() { // the frame sits like a photograph: full width on a phone, centred

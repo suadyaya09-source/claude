@@ -10,8 +10,10 @@
     "build": "node build/manifest.mjs && python3 tools/content_registry.py && node build/build-sites.mjs --strict",
     "check:live": "node tools/check_live.mjs",
     "serve": "node tools/serve.mjs",
-    "dashboard": "node tools/serve.mjs --dashboard",
-    "test:sites": "node tests/sites.smoke.mjs"
+    "dashboard": "node tools/studio.mjs",
+    "test:sites": "node tests/sites.smoke.mjs",
+    "studio": "node tools/studio.mjs",
+    "test:qa": "node tests/qa_all.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

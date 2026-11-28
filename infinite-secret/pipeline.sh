@@ -12,7 +12,7 @@ step="${1:-all}"
 
 sites() {
   node build/manifest.mjs
-  node tools/check_content.mjs
+  python3 tools/content_registry.py
   node build/build-sites.mjs --strict
 }
 film() {
@@ -26,6 +26,7 @@ film() {
   python3 -m engine.film.sound
   python3 -m engine.film.encode
   python3 tools/thumbs.py
+  node build/build-sites.mjs --only this-moment   # refresh the film still on its page
 }
 validate() {
   python3 tests/test_encoder.py

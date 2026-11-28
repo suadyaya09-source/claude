@@ -3,8 +3,8 @@
 .frame-no { position: fixed; z-index: 20; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-end: 22px; font-family: var(--font-ar-text); font-size: 13px; opacity: 0; transition: opacity 2s 1.5s; }
 .revealed .frame-no { opacity: .5; }
 .veil { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 1.6s ease;
-  background: radial-gradient(ellipse at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%);
-  background: radial-gradient(ellipse at var(--vx, 50%) var(--vy, 50%), color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 66%, transparent) 55%, color-mix(in srgb, var(--bg) 30%, transparent) 100%); }
+  /* the veil colours are set from the palette in shell.js (no color-mix: older iOS Safari) */
+  background: radial-gradient(ellipse at var(--vx, 50%) var(--vy, 50%), var(--veil-a) 0%, var(--veil-b) 55%, var(--veil-c) 100%); }
 .msgbox { position: fixed; z-index: 25; pointer-events: none; color: var(--fg); max-height: 78vh; max-height: 78dvh; display: flex; flex-direction: column; }
 .kicker { font-family: var(--font-ar-text); font-size: 14px; color: var(--accent); opacity: 0; margin-bottom: .6em; }
 .message { margin: 0; line-height: 1.75; font-family: var(--font-ar-text); text-wrap: balance; white-space: pre-line;

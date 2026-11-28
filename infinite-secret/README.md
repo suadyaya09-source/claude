@@ -1,17 +1,17 @@
 # The Infinite Secret
 
 A ten-second black-and-white film in which **every one of its 600 frames is a
-different, working QR code**, and each code opens its own small website. To
-anyone watching, the film is abstract computational art: an eye, a black hole,
-a tunnel, a portal, an eclipse, a sea of code, an impossible staircase, a
-fractal collapse, a storm, and the eye again, looping seamlessly. Pause it on
-any frame and scan it, and you arrive somewhere made for one person: Lina,
-لينا.
+different, working QR code**. Each code opens its own small website. To anyone
+watching, the film is abstract computational art: an eye, a black hole, a
+tunnel, a portal, an eclipse, a sea of code, an impossible staircase, a fractal
+collapse, a storm, and the eye again, looping seamlessly. The film shows no
+name and no words.
 
-> Every possible moment leads to a different expression of the same love.
-
-The film never shows her name or any text. The meaning lives only behind the
-codes.
+Pause it on any frame and scan it, and you arrive somewhere written by Saud
+(سعود) for Lina (لينا): a prayer, a letter, a poem, a wish, a joke in Saudi
+dialect, a reason to smile. There are 600 of these places, all in Arabic, each
+with its own design and interaction. The film keeps the secret; the websites
+say it.
 
 ---
 
@@ -19,14 +19,113 @@ codes.
 
 | Part | Where | What it is |
 |---|---|---|
-| 600 destinations | `sites/`, built into `dist/<slug>/` | 20 hand-built flagship experiences and 580 generated ones. Every folder is a self-contained site with its own runtime, fonts, styles and content. |
-| Content | `content/` | Every word in one place: `identity.json` (her name, optional signature), `lines.en.txt` / `lines.ar.txt` (one message per generated site), `flagship/NN.json` (each flagship's writing), `vocabulary.json` (the poetic site names). |
-| Manifest | `manifest/destinations.json` | The single source of truth: frame *i* → destination *i* (slug, URL, recipe, language, titles). |
-| QR engine | `engine/qr/` | A from-scratch ISO/IEC 18004 encoder, an image-guided optimiser, and a sub-module halftone renderer. |
+| 600 destinations | `sites/`, built into `dist/<slug>/` | 30 hand-built flagship experiences and 570 generated ones. Every folder is a self-contained site with its own runtime, fonts, styles and words. |
+| Words | `content/` | Everything Saud says, in one place (see below). |
+| Manifest | `manifest/destinations.json` | The single source of truth: frame *i* → destination *i* (slug, URL, experience, message). |
+| QR engine | `engine/qr/` | A from-scratch ISO/IEC 18004 encoder, an image-guided optimiser and a sub-module halftone renderer. |
 | Film engine | `engine/film/` | Procedural scenes, choreography, frame compositor, soundtrack, encoder. |
-| Validation | `engine/validate/`, `tests/` | Three independent decoders; checks every PNG frame and every frame of both encoded videos. |
-| Private QA dashboard | `dashboard/` | Local only, never deployed. |
-| Deployment | `../.github/workflows/infinite-secret-pages.yml`, `tools/check_live.mjs` | Builds and publishes `dist/`; checks every live URL afterwards. |
+| Validation | `engine/validate/`, `tests/`, `tools/` | Decodes every PNG frame and every frame of the three encoded videos; tests all 600 sites on a phone-sized browser. |
+| Private studio | `tools/studio.mjs`, `dashboard/` | Local only, never deployed: preview, edit, replace, regenerate, export. |
+| Deployment | `../.github/workflows/infinite-secret-pages.yml`, `tools/check_live.mjs` | Builds and publishes `dist/` with GitHub Pages; checks every live URL afterwards. |
+
+## The words
+
+All public text is Arabic, in Saud's first person, addressed to Lina:
+respectful, sincere, and free of invented memories, physical descriptions,
+possessiveness or pressure. Prayers about the future are conditional ("إن كان
+في ذلك خير"). Saudi dialect appears where it fits (the سوالف pieces and the chat
+flagship).
+
+| File | What |
+|---|---|
+| `content/ar/duaa.json` | 139 prayers |
+| `content/ar/letter.json` | 74 short letters |
+| `content/ar/poem.json` | 60 short poems (line breaks are kept) |
+| `content/ar/wish.json`, `admire.json`, `saudi.json`, `support.json`, `humor.json`, `future.json`, `joy.json`, `moment.json` | wishes, appreciation, Saudi-dialect notes, words for tired days, small jokes, hopes for the future, joy, and notes about the very frame she stopped at (`{frame}` and `{sec}` become that frame's number and second) |
+| `content/flagship/NN.json` | every line of each flagship |
+| `content/identity.json` | her name and his: `لينا`, `سعود` |
+| `content/overrides.json` | Saud's manual choices for any generated site (written by the studio) |
+| `content/registry.json` | generated: every message, which site uses it, and the checks below |
+
+`python3 tools/content_registry.py` (also part of `npm run build`) refuses
+exact duplicates, near-duplicates (Arabic-normalised character 5-gram Jaccard ≥
+0.42 or word 3-gram containment ≥ 0.5), leftover placeholders and stray Latin
+text. Latest run: **893 messages, 0 near-duplicate pairs, 0 problems.**
+
+Signatures vary on purpose: 34 different sign-offs ("من سعود إلى
+لينا", "لكِ وحدكِ، سعود", "سعود، بلا مناسبة", …) chosen per category and
+balanced so neighbouring sites never repeat one, placed by each site's own
+layout. Each flagship has its own.
+
+## The websites
+
+**Thirty flagships** (`sites/flagship/NN-slug/`), each with its own design,
+interaction and Arabic typefaces. A flagship sits at every 20th frame.
+
+| Frame | # | Experience | Made of |
+|---|---|---|---|
+| 0 | 01 | عالم الدعوات | A Three.js sky of 9,000 stars; tap the bright ones to read a prayer; the sky brightens with each, then the stars gather into her name. Ends: "ما تمنيت لكِ شيئًا أجمل من أن يحفظك الله… من سعود إلى لينا" |
+| 20 | 21 | رسالةٌ لم تستطع الكلمات حملها | An envelope sealed with Saud's initial in wax; the letter rises and is written in ink, paragraph by paragraph |
+| 40 | 02 | متحف الأشياء الجميلة | A walkable Three.js gallery of six procedurally painted works with plaques |
+| 60 | 22 | لو كانت الأمنيات نجومًا | A spiral galaxy; seven bright stars each keep a wish, then circle her name |
+| 80 | 03 | ألف سببٍ للابتسام | A 3D field of words, each unfolding into a reason |
+| 100 | 23 | كل الطرق تؤدي إليكِ | A maze with no wrong path: every road has a message and all of them reach the centre |
+| 120 | 04 | الكسوف | Drag the moon across the sun until the corona appears |
+| 140 | 24 | رسالة إلى لينا المستقبل | Six sealed letters to open at the right moment: when she is happy, achieves a dream, needs calm, has a tiring day, needs a kind word, or just wants to smile |
+| 160 | 05 | الكتاب الذي لم يُكتب | A right-bound Arabic book that turns its pages in 3D: invisible, warmed and golden inks |
+| 180 | 25 | بين النجوم والدعاء | Two rings of stars turning in opposite directions: gold for his words, white for his prayers |
+| 200 | 06 | البحر الذي يحمل رسائلي | A wave simulation; every touch brings another message to the surface |
+| 220 | 26 | لو أهديتكِ العالم | A small low-poly planet to turn by hand, with eight lit places: a lighthouse, a mountain, a house, a tree, a bridge, a spring, an observatory, an orchard |
+| 240 | 07 | أشياء أتمنى أن تعرفيها | A corridor of doors, each opening onto a painted world and one thing he hopes she knows |
+| 260 | 27 | رسالة من مكانٍ مجهول | A field of interference (a WebGL shader) that calms only while she holds it; then the message, "من سعود، إلى لينا." |
+| 280 | 08 | لحنٌ يعرف اسمكِ | Eight voices; find the hidden phrase and the orchestra answers |
+| 300 | 28 | اللحظة التي توقفتِ عندها | The real frame of the film that led here, held still; a touch dissolves it into the message |
+| 320 | 09 | حديقة الأمنيات | Procedural stems and flowers; each flower keeps a wish |
+| 340 | 29 | لو كان للحب شكل | Thousands of points travel through a circle, a line, a cardioid, a rose and a spiral, and write her name |
+| 360 | 10 | مكانكِ في قلبي | Particles gather into a heart around her name |
+| 380 | 30 | لو كنّا نسولف الحين | A Saudi-dialect chat with typing dots and reply chips |
+| 400 | 11 | دعاءٌ لا ينتهي | Breathe with a light; a rosette blooms one ring and one prayer per breath |
+| 420 | 12 | أمنية عند منتصف الليل | A ray-traced moon; tap it through five phases |
+| 440 | 13 | الغرفة بين ثانيتين | Frozen matter that moves only when you scrub time; twelve reasons |
+| 460 | 14 | هندسة المحبّة | A Three.js pavilion of floating stairs and arches; six rooms |
+| 480 | 15 | الضوء الأخير | Darkness and one light; find the notes written on the walls |
+| 500 | 16 | رسالة بلا نهاية | A scrolling letter with nine typographic choreographies and postscripts that never run out |
+| 520 | 17 | أثر الفراشة | One wing-beat starts a chain reaction that colours a grey world |
+| 540 | 18 | الأحجية التي لم تكن مستحيلة | Three mirror-and-beam puzzles that end in a message |
+| 560 | 19 | عالمٌ داخل قطرة | Zoom into a droplet and through four microscopic worlds |
+| 580 | 20 | آخر الأسرار | From a single point to a universe that spells her name, a long letter, and the last words: "كل هذه التفاصيل… أحبكِ يا لينا… سعود" |
+
+**570 generated destinations** (`sites/worlds/`) combine:
+
+- one of **22 interactive worlds**: ink in water, woven threads, moiré, lanterns,
+  a golden flower, falling sand, aurora, cipher, pendulum drawing, stained glass,
+  a fogged window, fireflies, ridgelines, an endless path, field lines, a living
+  pattern, a sealed envelope, an Islamic geometric star, candles, a constellation,
+  a kaleidoscope, falling petals;
+- one of **30 palettes**, **20 Arabic type pairings** (Ruqaa, Amiri, Kufi,
+  El Messiri, Markazi, Lalezar, Rakkas, Badeen and more), 6 layouts,
+  7 reveal choreographies and 6 intros, plus a seed that tunes every continuous
+  parameter of the world;
+- one message of its own from the eleven categories above, a kicker line in
+  the category's voice, and a signature.
+
+Every category has affinities (prayers favour candles, lanterns, geometry and
+constellations; poems use centred or column layouts and line-by-line reveals).
+Neighbouring frames never share a world, palette, type, layout, reveal, intro or
+signature, and no two sites share the same world, palette and type.
+
+Every site:
+
+- is mobile-first (tested at 390×844 with touch) and designed for iPhone Safari;
+- is right-to-left, with Arabic typefaces self-hosted in the page;
+- never splits Arabic into letters: text is animated by word or by line only, and
+  no letter-spacing is applied to Arabic, so letters always stay joined;
+- honours reduced motion;
+- has original sound (Web Audio, synthesised in the page), off with one tap;
+- has a "ghost hand" that plays the piece for someone who only watches;
+- needs no camera, login, app or cookie, loads nothing from other servers, and
+  has no analytics, tracking or ads;
+- carries `noindex, nofollow`.
 
 ## How the QR codes work
 
@@ -42,117 +141,62 @@ server, and the page strips them from the address bar on arrival. Solving a
 GF(2) system, block by block and in order of visual importance, picks the digits
 so that thousands of modules take the colour the scene asks for. The result is a
 symbol with **zero data errors**, so its full error-correction budget is still
-available for cameras, screens and video compression. The real encoder then
-re-encodes the payload, and the result must match the model exactly.
+available for cameras, screens and video compression.
 
 **The picture is drawn by the code.** `engine/qr/halftone.py` draws each module as
 a 6×6 grid of micro-cells. The central 2×2 cells carry the module's true value,
 which is where decoders sample. The surrounding cells reproduce the scene through
-a stable blue-noise threshold, so the image moves smoothly through a fixed lattice
-of information. A module that disagrees with the picture gets a slightly wider
-data halo. Finder, alignment, format and version patterns stay solid, and the
-standard 4-module quiet zone is always pure white. The decorative stipple outside
-fades out before it, so the functional code stays optically separate.
+a stable blue-noise threshold. Finder, alignment, format and version patterns stay
+solid, and the 4-module quiet zone is always pure white.
 
 **Decoder feedback, not hope.** Every frame is decoded straight after rendering,
 by zxing and zbar, first on its own and then as a full frame at 1080p. If either
 decoder fails, the frame is rebuilt with a calmer surround, then with safer module
-styles. A temporal smoothing pass (`tools/smooth_tiers.py`) spreads any escalation
-across neighbouring frames, so the look changes in deliberate blocks instead of
-flickering. Settings: version 15, level M, mask 2, 3840×2160 at 60 fps.
+styles, and `tools/smooth_tiers.py` spreads any escalation across neighbouring
+frames so the look changes in blocks instead of flickering. Settings: version 15,
+level M, mask 2, 3840×2160 at 60 fps.
 
 ## The film
 
-Ten movements in one continuous loop (`engine/film/timeline.py`). Transitions are
-spatial fronts with noisy edges (radial, square, tidal, diagonal) so information
-appears to re-encode itself across the frame; there are no crossfades. Outside the
-code, the same scene continues as a halftone whose dots morph between discs and
-squares. Small "courier" modules follow each movement's flow (orbit, inflow,
-outflow, drift, vortex) and are absorbed at the edge of the code. Their paths are
-integrated analytically from birth, so every frame renders independently and in
-parallel.
+Ten movements in one continuous loop (`engine/film/timeline.py`), with spatial
+transitions that look like information re-encoding itself, a halftone that
+continues the scene outside the code, and small "courier" modules that follow
+each movement's flow. The soundtrack (`engine/film/sound.py`) is synthesised from
+scratch and loops seamlessly. It is strictly black and white.
 
-The soundtrack (`engine/film/sound.py`) is synthesised from scratch: a loopable
-drone, clicks whose density follows the motion, a near-subliminal heartbeat under
-the eye, a Shepard-Risset glissando for the endless staircase, a chord at
-totality, and more. Its last second is cross-faded into its first.
-
-Outputs (in `out/film/`): `the-infinite-secret-2160p60.mp4` (H.264 CRF 14,
-about 185 MB), `the-infinite-secret-1080p60.mp4` (CRF 20, about 86 MB) and
-`the-infinite-secret-1080p60-share.mp4` (CRF 23, about 43 MB). The shareable cut
-is committed in `media/`, together with a poster, a contact sheet of the ten
-movements, the soundtrack and the validation report.
+Outputs (in `out/film/`): `the-infinite-secret-2160p60.mp4` (H.264 CRF 14),
+`the-infinite-secret-1080p60.mp4` (CRF 20) and
+`the-infinite-secret-1080p60-share.mp4` (CRF 23). The shareable cut is committed
+in `media/` with a poster, a contact sheet, the soundtrack and the validation
+report.
 
 ## Validation (latest run)
 
-| Check | Result |
-|---|---|
-| PNG frames read by zxing **and** zbar (as a 1080p screenshot) | 600 / 600 |
-| PNG frames read by zxing at full 4K | 600 / 600 |
-| Every 10th frame after 50% / 35% downscale, blur, JPEG 55, simulated phone capture | 60 / 60 each |
-| 2160p60 video, every frame, zxing **and** zbar | 600 / 600 |
-| 1080p60 video, every frame, zxing **and** zbar | 600 / 600 |
-| 1080p60 shareable cut, every frame, zxing **and** zbar | 600 / 600 |
-| Payloads unique; frame *i* opens destination *i* | yes; yes |
-| Flash safety (no opposing >10% full-frame swings) | pass (largest frame-to-frame change 5.5%) |
-| Destinations built / smoke-tested without console errors | 600 / 600; 36 / 36 (every flagship, one site per world) |
+VALIDATION_TABLE
 
-Full report: `media/validation-report.md`, or browse frame by frame in the
-private dashboard.
+## Saud's private studio
 
-## The websites
+```bash
+cd infinite-secret
+npm run studio            # http://127.0.0.1:8090/  (local only, never deployed)
+```
 
-**Flagships** (`sites/flagship/NN-slug/`), each its own design, interaction and
-type pairing. Every flagship has its frame at a multiple of 30 (every half second).
-
-| # | Experience | Language | Made of |
-|---|---|---|---|
-| 01 | The Universe That Knows Your Name | AR / EN | Three.js sky of 9,000 twinkling stars; message stars; her name forms as a constellation |
-| 02 | The Museum of You | EN | Walkable Three.js gallery, six procedurally painted works with plaques, a gilded final room |
-| 03 | A Thousand Things I Could Say | AR / EN | 3D field of 60 words, each unfolding into its own sentence |
-| 04 | The Eclipse | AR | Drag the moon; the sky darkens, the corona and the diamond ring appear |
-| 05 | The Unwritten Book | AR / EN | 3D page-turning book: invisible ink, warmed ink, gold leaf, mirrored and slow pages |
-| 06 | The Ocean of Everything | AR | Wave simulation that refracts a seabed where a message surfaces where the water moved |
-| 07 | The Infinite Corridor | EN | Endless Three.js colonnade of floating doors, each opening onto a painted world |
-| 08 | The Digital Orchestra | AR / EN | Eight voices; find the hidden phrase and the orchestra answers |
-| 09 | The Secret Garden | AR | Procedural stems, leaves and flowers; each flower keeps a message |
-| 10 | The Gravity of You | EN | 7,500 particles; press to bend gravity until they write a word |
-| 11 | The Art of Breathing | AR | Breathe with a light; a geometric rosette blooms one ring per breath |
-| 12 | The Hidden Moon | AR / EN | Ray-traced procedural moon (GLSL); control the light through five phases |
-| 13 | The Room Between Seconds | EN | Frozen matter that only moves when you scrub a timeline; twelve reasons |
-| 14 | The Architecture of Love | AR | Three.js pavilion of floating stairs, arches and columns; six rooms |
-| 15 | The Last Light | EN | Darkness and one light; find the notes written on the walls |
-| 16 | The Endless Letter | AR / EN | Scroll letter with nine typographic choreographies and postscripts that never run out |
-| 17 | The Butterfly Effect | AR | One wing-beat starts a chain reaction that colours a grey world |
-| 18 | The Impossible Puzzle | EN | Three mirror-and-beam puzzles that end in a message |
-| 19 | The World Inside a Drop | AR / EN | Zoom into a droplet and through four microscopic worlds |
-| 20 | The Final Secret | AR / EN | From a single point to a universe that spells her name |
-
-**Generated destinations** (`sites/worlds/`): 16 interactive algorithms (ink in
-water, string art, moiré, lanterns, phyllotaxis, falling sand, aurora, cipher,
-harmonograph, stained glass, fogged glass, fireflies, ridgelines, Truchet paths,
-field lines, reaction-diffusion). Each is combined with one of 24 palettes, 10
-type pairings, 6 layouts, 6 reveal choreographies and 6 intros, plus a seed that
-tunes every continuous parameter. Neighbouring frames never share a world,
-palette, type, layout, reveal or intro. Every generated site has a unique
-adjective-noun name in English and Arabic (for example *Silver Lantern*,
-فانوس فضّي) and its own hand-written message.
-
-Every site: is mobile-first and touch-friendly, honours reduced motion, has
-original synthesised sound (Web Audio, off with one tap), and has a "ghost hand"
-that plays the piece for visitors who only watch. It carries `noindex`. Arabic
-uses right-to-left layout and Arabic typefaces; Arabic words are never split
-letter by letter, so letters always stay joined. Bilingual sites switch language
-in place.
-
-## Personalise
-
-1. `content/identity.json`: her name in both scripts, and an optional signature
-   (empty by default, so every page stays unsigned).
-2. Any message: edit the text files or JSON. `npm run check:content` confirms
-   every sentence is still unique.
-3. `npm run build` rebuilds all 600 sites. Changing words does **not** require
-   re-rendering the film; only URLs are baked into the codes.
+- **See everything**: all 600 sites with their ending screenshot, frame number,
+  URL, the QR frame itself, decode results, phone-QA results and live status. The
+  600-cell strip is the film: click any frame.
+- **Preview** any site in a phone-sized frame, from the start or jumping to its
+  ending.
+- **Edit** any message, prayer or poem (Messages & prayers tab, or inside a site),
+  and any line of any flagship (its text appears as a form). Each save runs the
+  content registry first, so a duplicate or near-duplicate is refused, then
+  rebuilds the sites that use it. Words never require re-rendering the film.
+- **Replace** a generated experience: choose another world, palette, type,
+  layout, reveal, intro or signature, or give the site a brand-new message.
+  Choices are kept in `content/overrides.json`.
+- **Regenerate QR frames**: re-render selected 4K frames and decode them again;
+  then re-encode and validate the film with one button.
+- **Deployment**: check all 600 live URLs.
+- **Export** a `.tar.gz` of the sites, manifest, media, words and validation.
 
 ## Run it
 
@@ -160,43 +204,63 @@ in place.
 cd infinite-secret
 npm ci
 pip install -r requirements.txt   # plus libzbar0 for zbar
-./pipeline.sh all                 # sites -> film -> validation (about 15 min on 4 cores)
+./pipeline.sh all                 # sites -> film -> validation (about 25 min on 4 cores)
 npm run serve                     # http://localhost:8080/<slug>/
-npm run dashboard                 # private QA at http://localhost:8080/dashboard/
+npm run test:qa                   # every site on a phone-sized browser (about 40 min)
+python3 tools/qa_diversity.py     # are the 600 meaningfully different?
 ```
 
-## Deploy
+## Deploy: what is needed from you
 
 The QR codes in the current render point to
-`https://suadyaya09-source.github.io/claude/<slug>/`. **Those URLs work only after
-the sites are published there:**
+`https://suadyaya09-source.github.io/claude/<slug>/`, which is the GitHub Pages
+address of this repository. **Nothing is published yet, so the codes do not
+open anything until you do one of the following.**
 
-1. This repository is private, and GitHub Pages for a private repository needs a
-   paid GitHub plan. Either upgrade, or make the repository public.
-2. Settings → Pages → Source: GitHub Actions.
-3. Merge to `main` (or run the "infinite-secret pages" workflow by hand).
-4. `npm run check:live` requests all 600 URLs and confirms each serves its
-   expected page.
+GitHub Pages is free for public repositories; for a private repository it needs
+a paid plan (GitHub Pro, Team or Enterprise). This repository is private.
 
-**To host elsewhere** (Cloudflare Pages, Netlify, your own domain): set `baseUrl`
-(and, for per-site subdomains, `urlTemplate`, for example
-`https://{slug}.example.com/`) in `project.config.json`. Then run
-`./pipeline.sh all` to rebuild and re-render, because the URLs live inside the
-QR codes. Every `dist/<slug>/` folder is independent, so it can be deployed to its
-own origin as-is.
+**Option A, keep the current URLs (no re-render needed):**
+
+1. Either upgrade the account to GitHub Pro, or make the repository public
+   (Settings → General → Danger Zone → Change visibility). Making it public
+   publishes the source, including every message, so choose this only if you are
+   comfortable with that.
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Merge the branch `claude/busy-hawking-bel2lb` into `main` (the workflow runs on
+   pushes to `main`), or run the workflow "infinite-secret pages" by hand from the
+   Actions tab on `main` once the branch is merged.
+4. Run `npm run check:live` (or the studio's Deployment tab). It requests all 600
+   URLs and confirms each serves its page. Only then are the QR codes live.
+
+**Option B, another free host (the source stays private), for example
+Cloudflare Pages or Netlify:**
+
+1. Create the project there and note the address it gives you (for example
+   `https://<project>.pages.dev`).
+2. Put that address in `project.config.json` → `baseUrl`, then run
+   `./pipeline.sh all`. The URLs live inside the QR codes, so the film must be
+   re-rendered and validated again (about 25 minutes).
+3. Upload `dist/` (drag-and-drop works on both) or connect the repository with
+   build command `cd infinite-secret && npm ci && npm run build` and output
+   directory `infinite-secret/dist`.
+4. Run `npm run check:live`.
+
+For one subdomain per site instead of one path per site, set `urlTemplate` to
+for example `https://{slug}.example.com/` (a domain you own, with a wildcard
+DNS record); every `dist/<slug>/` folder is independent and can be served from
+its own origin as-is.
 
 ## Honest limits
 
 - The destinations are not live yet: publishing needs one of the steps above.
-- 403 of the 600 frames use the most artistic module style. The other 197 use a
-  safer tier (a wider data halo, a calmer surround, or both), chosen automatically
-  where a decoder needed it and then spread over neighbouring frames so the look
-  changes in blocks rather than flickering.
 - Phone cameras differ from the decoders used here. The 2160p master, shown full
-  screen, gives the most margin when scanning a paused frame from a screen.
+  screen, gives the most margin when scanning a paused frame.
 - OpenCV's QR detector rarely reads artistic halftone codes, so it is reported
   but not required; zxing (the engine family behind many Android scanners) and
-  zbar must both succeed.
+  zbar must both succeed on every frame.
+- The automated phone tests run in Chromium with a phone viewport and touch; real
+  iPhone Safari was not available here. The pages avoid features Safari lacks
+  (colour fallbacks are provided before `color-mix`, no letter-spacing on Arabic).
 - The 2160p and 1080p masters are too large for git. The committed copy is the
-  43 MB shareable cut, and `./pipeline.sh film` regenerates every master in about
-  ten minutes on four cores.
+  shareable cut; `./pipeline.sh film` regenerates every master.

@@ -135,7 +135,9 @@ export function el(tag, attrs = {}, ...kids) {
   return n;
 }
 export const $ = (s, r = document) => r.querySelector(s);
-export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// ?qa=reveal (automated tests only) compresses every pause so a test reaches the ending sooner
+const QA_PACE = new URLSearchParams(location.search).get('qa') === 'reveal' ? 0.3 : 1;
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms * QA_PACE));
 
 // ------------------------------------------------------------------ canvas
 export function makeCanvas(parent = document.body, { dpr = Math.min(2, window.devicePixelRatio || 1), alpha = false, cls = 'stage', ctx: kind = '2d', glOptions } = {}) {

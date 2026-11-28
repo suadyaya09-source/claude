@@ -71,6 +71,7 @@ const pick = (arr, avoid) => { const o = arr.filter((x) => !avoid.includes(x)); 
 const cursor = Object.fromEntries(recipe.categories.map((c) => [c.id, 0]));
 const out = [];
 let prevPair = null, prev = {}, gi = 0;
+const combos = new Set();
 for (let i = 0; i < N; i++) {
   if (i % every === 0 && i / every < flagships.length) {
     const f = flagships[i / every];
@@ -87,13 +88,17 @@ for (let i = 0; i < N; i++) {
     index: i, frame: i, kind: 'world', category: cat, piece: piece.id,
     world: choose('world', C.worlds, [prev.world]), slug: p.slug, url: urlFor(p.slug),
     title: arTitle(p.a, p.n), titleAr: arTitle(p.a, p.n), titleEn: `${p.a.en} ${p.n.en}`, lang: 'ar',
-    palette: pick(recipe.palettes.map((x) => x.id), [prev.palette]),
+    palette: null,
     type: choose('type', C.types, [prev.type]),
     layout: cat === 'poem' ? pick(['center', 'column'], [prev.layout]) : pick(recipe.layouts, [prev.layout]),
     reveal: pick(C.reveals, [prev.reveal]), intro: pick(recipe.intros, [prev.intro]),
     signature: choose('sig', sigs, [prev.signature]),
     seed: Math.floor(rnd() * 2 ** 31),
   };
+  // the palette is chosen last so that no two sites share world + palette + type
+  const free = recipe.palettes.map((x) => x.id).filter((id) => id !== prev.palette && !combos.has(`${entry.world}|${id}|${entry.type}`));
+  entry.palette = pick(free.length ? free : recipe.palettes.map((x) => x.id), [prev.palette]);
+  combos.add(`${entry.world}|${entry.palette}|${entry.type}`);
   Object.assign(entry, overrides[entry.slug] || {});
   prev = entry;
   out.push(entry);
