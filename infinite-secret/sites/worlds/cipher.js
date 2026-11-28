@@ -5,7 +5,7 @@ export default function (api) {
   const { ctx, pal, rand, P, R } = api;
   const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#*+/<>=';
   const arabic = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي٠١٢٣٤٥٦٧٨٩';
-  let whole = 0, cols = 0, rows = 0, size = 18, seen, glyph, txt, tctx, msgPix, total = 1, lit = 0;
+  let revealAt = 0, whole = 0, cols = 0, rows = 0, size = 18, seen, glyph, txt, tctx, msgPix, total = 1, lit = 0;
   const radius = rand.range(60, 110);
   function setup() {
     size = Math.max(14, Math.min(22, Math.round(api.w / 60)));
@@ -72,7 +72,9 @@ export default function (api) {
       for (let k = 0; k < cols * rows; k++) if (msgPix[k] && seen[k] > 0.05) { ctx.rect((k % cols) * size, ((k / cols) | 0) * size, size, size); }
       ctx.clip(); ctx.globalAlpha = 0.95; ctx.drawImage(txt, 0, 0, w, h); ctx.restore();
       // after the reveal the message is drawn whole, so no letter is ever left cut
-      whole = R.lerp(whole, api.revealed ? 1 : 0, Math.min(1, dt * 1.5));
+      // timed by the clock, not by frames, so a slow device still ends on the full text
+      if (api.revealed && !revealAt) revealAt = performance.now();
+      whole = revealAt ? Math.min(1, (performance.now() - revealAt) / 1400) : 0;
       if (whole > 0.01) { ctx.fillStyle = R.rgba(pal.bg, whole * 0.55); ctx.fillRect(0, 0, w, h); ctx.globalAlpha = whole; ctx.drawImage(txt, 0, 0, w, h); ctx.globalAlpha = 1; }
       api.progress(lit / Math.max(1, total) * 1.25);
     },

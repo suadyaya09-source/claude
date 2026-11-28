@@ -76,7 +76,7 @@ def main():
         it['norm'] = norm(it['text'])
         if re.search(r'\{(?!name\}|frame\}|sec\})[^}]*\}', it['text']):
             problems.append(f"placeholder left in {it['id']}")
-        if re.search('[A-Za-z]{3,}', re.sub(r'\{(name|frame|sec)\}', '', it['text'])) and 'QR' not in it['text']:
+        if re.search('[A-Za-z]', re.sub(r'\{(name|frame|sec)\}', '', it['text'])):
             problems.append(f"Latin text in {it['id']}: {it['text'][:60]}")
     seen = {}
     for it in items:

@@ -172,7 +172,28 @@ report.
 
 ## Validation (latest run)
 
-VALIDATION_TABLE
+Run on the final render (2026-11-28 19:21:18), with the final URLs.
+
+| Check | Result |
+|---|---|
+| PNG frames read by zxing **and** zbar (as a 1080p screenshot) | 600 / 600 |
+| PNG frames read by zxing at full 4K | 600 / 600 |
+| Every 10th frame after 50% / 35% downscale, blur, JPEG 55, simulated phone capture | 60 / 60 each |
+| 2160p60 master, every frame, zxing **and** zbar | 600 / 600 (183.3 MB) |
+| 1080p60 master, every frame, zxing **and** zbar | 600 / 600 (83.7 MB) |
+| 1080p60 shareable cut, every frame, zxing **and** zbar | 600 / 600 (69.3 MB) |
+| Wrong payloads read from any video | 0 |
+| Payloads unique; frame *i* opens destination *i* of the manifest | yes; yes |
+| Flash safety (no opposing >10% full-frame swings) | pass (largest frame-to-frame change 5.8%) |
+| Module styles | 326 frames in the most artistic style; the rest use a wider data halo and/or a calmer surround, in blocks |
+| Content registry | 893 messages, 0 duplicates or near-duplicates, 0 Latin letters or placeholders |
+| Sites built | 600 / 600 |
+| Phone QA (390×844, touch), all 600 sites | QA_RESULT |
+| Visual diversity | DIV_RESULT |
+
+These checks show the codes decode with zxing and zbar on these files. They do
+**not** yet show that the URLs open anything: nothing is deployed (see below).
+Full film report: `media/validation-report.md`, or frame by frame in the studio.
 
 ## Saud's private studio
 
