@@ -19,6 +19,8 @@ document.body.classList.add(len <= 70 ? 'len-s' : len <= 150 ? 'len-m' : len <= 
 if (text.includes('\n')) document.body.classList.add('verse');
 // very heavy display faces are for titles only: messages and signatures use the text face
 if (['badeen', 'lalezar', 'rakkas', 'vibes'].includes(S.typeId)) document.body.classList.add('type-heavy');
+// geometric and rounded display faces read well in a line or two, not in a paragraph
+if (['kufi', 'kufam', 'ruwudu', 'marhey', 'lemonada', 'baloo'].includes(S.typeId)) document.body.classList.add('type-titling');
 
 const stage = R.makeCanvas(document.body, { ctx: cfg.context, dpr: Math.min(cfg.dprMax, window.devicePixelRatio || 1), alpha: false, glOptions: cfg.glOptions });
 const veil = R.el('div', { class: 'veil' });

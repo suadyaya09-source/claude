@@ -10,6 +10,11 @@
 .message { margin: 0; line-height: 1.75; font-family: var(--font-ar-text); text-wrap: balance; white-space: pre-line;
   text-shadow: 0 0 24px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); overflow-y: auto; pointer-events: auto; scrollbar-width: none; }
 .sig { font-family: var(--font-ar); font-size: clamp(15px, 2.2vw, 20px); color: var(--accent); opacity: 0; margin-top: 1.1em; text-shadow: 0 0 14px var(--bg); }
+/* reading face by default (this outranks base.css .is-ar .display); the display
+   face is kept for short messages, medium ones and poems */
+.is-ar .message { font-family: var(--font-ar-text); }
+.is-ar.len-m .message { font-family: var(--font-ar); }
+.is-ar.type-titling.len-m .message { font-family: var(--font-ar-text); }
 .len-s .message { font-size: clamp(30px, 7vw, 62px); line-height: 1.6; font-family: var(--font-ar); }
 .verse .message { font-family: var(--font-ar); }
 .len-m .message { font-size: clamp(24px, 5.4vw, 46px); }
@@ -32,7 +37,7 @@
 .layout-scatter .msgbox { inset: 50% 0 auto 0; transform: translateY(-50%); margin: 0 auto; width: min(20em, 88vw); text-align: center; align-items: center; }
 .layout-scatter .message { word-spacing: .06em; }
 .type-heavy .title { font-size: 21px; opacity: .8; }
-.type-heavy .message, .type-heavy.len-s .message, .type-heavy.verse .message, .type-heavy .sig { font-family: var(--font-ar-text); }
+.type-heavy .message, .type-heavy.len-s .message, .is-ar.type-heavy.len-m .message, .type-heavy.verse .message, .type-heavy .sig { font-family: var(--font-ar-text); }
 .layout-edge .msgbox { bottom: 8vh; inset-inline: 7vw; text-align: start; max-width: 26em; }
 .layout-edge { --vx: 50%; --vy: 85%; }
 .layout-edge .kicker::before { content: ''; display: block; width: 48px; height: 1px; background: var(--accent); margin-bottom: 14px; }

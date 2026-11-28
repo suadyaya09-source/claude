@@ -22,8 +22,8 @@ section .orn { position: absolute; inset-inline-start: -4vw; top: 50%; font-fami
 .fx-split .b { transform: translateX(calc((1 - min(1, var(--p) * 2.4)) * 14vw)); opacity: min(1, calc(var(--p) * 2.4)); color: var(--accent); font-style: normal; }
 .is-ar .fx-split .b { font-style: normal; }
 .fx-focus p { filter: blur(calc(max(0, (abs(var(--p) - .5) - .12)) * 22px)); opacity: calc(1.25 - abs(var(--p) - .5) * 2); }
-.fx-linger .u { display: inline-block; transition: letter-spacing 2.4s ease, opacity 2s; }
-.fx-linger.on .slow { letter-spacing: .12em; color: var(--accent); }
+.fx-linger .u { display: inline-block; transition: padding 2.4s ease, color 2s, opacity 2s; }
+.fx-linger.on .slow { padding-inline: .28em; color: var(--accent); }
 .fx-linger.on .quick { opacity: .35; }
 .fx-sign p { font-style: normal; }
 .fx-sign .name { margin-top: .6em; font-size: clamp(34px, 6vw, 64px); color: var(--accent); }

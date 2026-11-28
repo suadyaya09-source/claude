@@ -81,3 +81,6 @@ body:not(.has-lang) .sound-toggle { inset-inline-end: 16px; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
 }
 .signoff { margin-top: 1em; font-family: var(--font-ar); color: var(--accent); font-size: clamp(16px, 2vw, 21px); opacity: 0; line-height: 1.6; }
+/* Arabic is a joined script: any letter-spacing pulls its letters apart (notably
+   in Safari), so every public page, all Arabic, keeps letter-spacing at zero. */
+body.is-ar, body.is-ar * { letter-spacing: 0 !important; }
