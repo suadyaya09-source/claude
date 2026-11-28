@@ -8,6 +8,7 @@
     "manifest": "node build/manifest.mjs",
     "check:content": "node tools/check_content.mjs",
     "build": "node build/manifest.mjs && node tools/check_content.mjs && node build/build-sites.mjs",
+    "check:live": "node tools/check_live.mjs",
     "serve": "node tools/serve.mjs",
     "dashboard": "node tools/serve.mjs --dashboard",
     "test:sites": "node tests/sites.smoke.mjs"

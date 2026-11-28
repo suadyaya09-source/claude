@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Infinite Secret QA</title>
+<style>
+:root {
+  --surface-0: #f4f3f0; --surface-1: #ffffff; --line: #e2e0da; --text-primary: #191919; --text-secondary: #666666;
+  --series-1: #257de0; --good: #0aac23; --critical: #dc3c3d; --warning: #fbb315; --cell-ok: #2b2b2b; --cell-ok-2: #6f6f6f;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --surface-0: #111111; --surface-1: #191919; --line: #2c2c2c; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --series-1: #338ced; --cell-ok: #d8d8d8; --cell-ok-2: #8a8a8a; } }
+:root[data-theme="dark"] { --surface-0: #111111; --surface-1: #191919; --line: #2c2c2c; --text-primary: #efefef; --text-secondary: #9c9c9c; --series-1: #338ced; --cell-ok: #d8d8d8; --cell-ok-2: #8a8a8a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+header { padding: 28px 32px 8px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.muted { color: var(--text-secondary); }
+main { padding: 8px 32px 60px; display: grid; gap: 22px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+.card h2 { margin: 0 0 14px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12px; margin-top: 4px; display: flex; gap: 6px; align-items: center; }
+.ok::before { content: '✓'; color: var(--good); font-weight: 700; }
+.bad::before { content: '✕'; color: var(--critical); font-weight: 700; }
+.pending::before { content: '…'; color: var(--text-secondary); }
+.strip-wrap { display: grid; grid-template-columns: 42px 1fr; gap: 6px 10px; align-items: center; }
+.strip-row-label { font-size: 11px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+.strip { display: grid; grid-template-columns: repeat(60, 1fr); gap: 2px; }
+.cell { height: 22px; border-radius: 2px; background: var(--cell-ok); cursor: pointer; position: relative; }
+.cell.flag { background: var(--cell-ok-2); }
+.cell.fail { background: var(--critical); }
+.cell.fail::after { content: '!'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; }
+.cell.sel { outline: 2px solid var(--series-1); outline-offset: 1px; }
+.cell:hover { transform: scaleY(1.25); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); display: none; z-index: 10; max-width: 300px; }
+.detail { display: grid; grid-template-columns: minmax(280px, 1.2fr) 1fr; gap: 20px; }
+.detail img { width: 100%; border-radius: 6px; border: 1px solid var(--line); background: #000; display: block; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv .k { color: var(--text-secondary); }
+code { font: 12px ui-monospace, Menlo, monospace; word-break: break-all; }
+.payload { max-height: 5.4em; overflow: hidden; display: block; }
+a { color: var(--series-1); }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 120px 1fr 42px; gap: 10px; align-items: center; font-size: 12px; }
+.bar .track { height: 14px; }
+.bar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.filters input, .filters select { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-0); color: var(--text-primary); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+td.num { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.tablewrap { max-height: 560px; overflow: auto; }
+.theme { margin-inline-start: auto; font: inherit; background: none; border: 1px solid var(--line); color: var(--text-primary); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+@media (max-width: 760px) { header, main { padding-left: 16px; padding-right: 16px; } .detail { grid-template-columns: 1fr; } .cell { height: 14px; } .strip-wrap { grid-template-columns: 30px 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Infinite Secret · private QA</h1>
+  <span class="muted" id="gen"></span>
+  <button class="theme" id="theme" type="button">theme</button>
+</header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="card">
+    <h2>Film frames · one row per second · click a frame</h2>
+    <div class="strip-wrap" id="strip"></div>
+    <div class="legend">
+      <span><i style="background:var(--cell-ok)"></i>✓ read by zxing and zbar in the PNG and in both videos</span>
+      <span><i style="background:var(--cell-ok-2)"></i>✓ valid, rendered with a safer robustness tier</span>
+      <span><i style="background:var(--critical)"></i>! a required decoder failed somewhere</span>
+    </div>
+  </section>
+  <section class="card detail" id="detail"></section>
+  <section class="charts">
+    <div class="card"><h2>Generative destinations per world</h2><div class="bars" id="worlds"></div></div>
+    <div class="card"><h2>Destinations per language</h2><div class="bars" id="langs"></div><h2 style="margin-top:22px">Frames per film movement</h2><div class="bars" id="moves"></div></div>
+  </section>
+  <section class="card">
+    <h2>All destinations</h2>
+    <div class="filters">
+      <input id="q" placeholder="search slug, title, world…" aria-label="search">
+      <select id="fk" aria-label="kind"><option value="">all kinds</option><option value="flagship">flagship</option><option value="world">generative</option></select>
+      <select id="fl" aria-label="language"><option value="">all languages</option><option value="ar">Arabic</option><option value="en">English</option><option value="bi">bilingual</option></select>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>slug</th><th>kind</th><th>world / id</th><th>lang</th><th>title</th><th>palette</th><th>frame QR</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+<div id="tip"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const get = async (u, kind = 'json') => { try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) return null; return kind === 'text' ? r.text() : r.json(); } catch { return null; } };
+try { const th = localStorage.getItem('qa-theme'); if (th) document.documentElement.dataset.theme = th; } catch {}
+$('#theme').onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const n = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('qa-theme', n); } catch {} };
+(async () => {
+  const [man, framesTxt, rep, vframes, smoke] = await Promise.all([get('/manifest/destinations.json'), get('/out/frames/frames.jsonl', 'text'), get('/out/validation/report.json'), get('/out/validation/frames.json'), get('/out/qa/results.json')]);
+  if (!man) { document.body.innerHTML = '<p style="padding:2em">Run <code>npm run dashboard</code> from the project folder.</p>'; return; }
+  const D = man.destinations, N = D.length;
+  const rec = {}; (framesTxt || '').split('\n').filter(Boolean).forEach((l) => { const r = JSON.parse(l); rec[r.frame] = r; });
+  const vrow = {}; (vframes || []).forEach((r) => { vrow[r.frame] = r; });
+  const failSet = new Set([...(rep?.png?.failures || []), ...Object.values(rep?.video || {}).flatMap((v) => (v && v.failures_both) || [])]);
+  $('#gen').textContent = rep ? `validated ${rep.generated}` : 'not validated yet: run python -m engine.validate.validate_film';
+  // ---- tiles
+  const tile = (k, v, s, cls) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s ${cls}">${s}</div></div>`;
+  const vid = (name) => { const v = rep?.video?.[name]; if (!v || typeof v === 'string') return tile(name.replace('the-infinite-secret-', '').replace('.mp4', ' video'), '–', 'not encoded / checked yet', 'pending'); return tile(name.replace('the-infinite-secret-', '').replace('.mp4', ' video'), `${v.both_required_decoders}/${N}`, `zxing+zbar · ${v.size_mb} MB`, v.both_required_decoders === N ? 'ok' : 'bad'); };
+  const smokeBad = (smoke || []).filter((r) => r.errors.length).length;
+  $('#tiles').innerHTML = [
+    tile('Destinations built', rep ? `${rep.destinations.built}/${N}` : '–', rep ? (rep.destinations.missing.length ? `${rep.destinations.missing.length} missing` : 'every frame has a site') : 'pending', rep ? (rep.destinations.missing.length ? 'bad' : 'ok') : 'pending'),
+    tile('PNG frames decoded', rep ? `${rep.png.both_required_decoders}/${N}` : '–', 'zxing+zbar at 1080p', rep ? (rep.png.both_required_decoders === N ? 'ok' : 'bad') : 'pending'),
+    vid('the-infinite-secret-2160p60.mp4'), vid('the-infinite-secret-1080p60.mp4'),
+    tile('Unique payloads', rep ? (rep.payloads.unique ? 'yes' : 'no') : '–', rep ? `0 repeats · url = manifest[i]: ${rep.payloads.url_matches_manifest_index}` : 'pending', rep ? (rep.payloads.unique ? 'ok' : 'bad') : 'pending'),
+    tile('Flash safety', rep ? (rep.flash_safety.pass ? 'pass' : 'fail') : '–', rep ? `max Δ ${rep.flash_safety.max_frame_delta}` : 'pending', rep ? (rep.flash_safety.pass ? 'ok' : 'bad') : 'pending'),
+    tile('Smoke test', smoke ? `${smoke.length - smokeBad}/${smoke.length}` : '–', smoke ? 'sites without console errors' : 'run npm run test:sites', smoke ? (smokeBad ? 'bad' : 'ok') : 'pending'),
+  ].join('');
+  // ---- strip
+  const tip = $('#tip');
+  const strip = $('#strip');
+  let sel = null;
+  for (let s = 0; s < N / 60; s++) {
+    strip.append(Object.assign(document.createElement('div'), { className: 'strip-row-label', textContent: `${s}s` }));
+    const row = document.createElement('div'); row.className = 'strip';
+    for (let i = s * 60; i < Math.min(N, s * 60 + 60); i++) {
+      const c = document.createElement('div');
+      const r = rec[i];
+      c.className = 'cell' + (failSet.has(i) ? ' fail' : r && (r.qr_tier || r.outer_tier) ? ' flag' : '');
+      c.onmouseenter = (e) => { tip.style.display = 'block'; tip.innerHTML = `<b>frame ${i}</b> · ${(i / 60).toFixed(3)}s<br>${r ? r.movement : ''}<br>${D[i].slug} · ${D[i].kind === 'flagship' ? 'flagship ' + D[i].id : D[i].world}<br>${failSet.has(i) ? '<span class="bad">decoder failure</span>' : '<span class="ok">valid</span>'}`; };
+      c.onmousemove = (e) => { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+      c.onmouseleave = () => { tip.style.display = 'none'; };
+      c.onclick = () => { if (sel) sel.classList.remove('sel'); sel = c; c.classList.add('sel'); show(i); };
+      row.append(c);
+    }
+    strip.append(row);
+  }
+  function show(i) {
+    const d = D[i], r = rec[i] || {}, v = vrow[i];
+    const mark = (b) => b == null ? '<span class="pending">n/a</span>' : b ? '<span class="ok">yes</span>' : '<span class="bad">no</span>';
+    $('#detail').innerHTML = `<div><a href="/out/frames/f${String(i).padStart(4, '0')}.png" target="_blank"><img src="/out/thumbs/f${String(i).padStart(4, '0')}.jpg" alt="frame ${i}"></a></div>
+      <div class="kv">
+        <div class="k">frame</div><div>${i} · ${(i / 60).toFixed(3)} s · ${r.movement || ''}</div>
+        <div class="k">destination</div><div><a href="/${d.slug}/" target="_blank">/${d.slug}/</a> · ${d.kind === 'flagship' ? 'flagship ' + d.id : 'world: ' + d.world}</div>
+        <div class="k">title</div><div>${d.title} · <span dir="rtl">${d.titleAr}</span></div>
+        <div class="k">language</div><div>${d.lang}</div>
+        <div class="k">URL</div><div><code>${d.url}</code></div>
+        <div class="k">payload</div><div><code class="payload">${r.payload || ''}</code><span class="muted">${r.payload ? r.payload.length + ' characters; digits after # steer the art' : ''}</span></div>
+        <div class="k">zxing / zbar (PNG)</div><div>${v ? mark(v.png.zxing) + ' / ' + mark(v.png.zbar) : 'n/a'}</div>
+        <div class="k">OpenCV (PNG)</div><div>${v ? mark(v.png.opencv) : 'n/a'}</div>
+        <div class="k">image agreement</div><div>${r.agreement != null ? (r.agreement * 100).toFixed(1) + '% of data modules match the scene' : ''}</div>
+        <div class="k">controlled bits</div><div>${r.controlled ?? ''} of ${r.free_bits ?? ''} free bits</div>
+        <div class="k">robustness tier</div><div>QR ${r.qr_tier ?? ''} · surround ${r.outer_tier ?? ''}</div>
+      </div>`;
+  }
+  show(0); strip.querySelector('.cell').classList.add('sel'); sel = strip.querySelector('.cell');
+  // ---- bars
+  const bars = (el, entries) => { const max = Math.max(...entries.map((e) => e[1])); el.innerHTML = entries.map(([k, n]) => `<div class="bar" title="${k}: ${n}"><span>${k}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%"></div></div><span class="n">${n}</span></div>`).join(''); };
+  const count = (arr) => Object.entries(arr.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]);
+  bars($('#worlds'), count(D.filter((d) => d.kind === 'world').map((d) => d.world)));
+  bars($('#langs'), count(D.map((d) => ({ ar: 'Arabic', en: 'English', bi: 'bilingual' })[d.lang])));
+  bars($('#moves'), count(Object.values(rec).map((r) => r.movement)));
+  // ---- table
+  const rows = $('#rows');
+  function paint() {
+    const q = $('#q').value.toLowerCase(), fk = $('#fk').value, fl = $('#fl').value;
+    rows.innerHTML = D.filter((d) => (!fk || d.kind === fk) && (!fl || d.lang === fl) && (!q || [d.slug, d.title, d.titleAr, d.world, d.id].join(' ').toLowerCase().includes(q)))
+      .map((d) => `<tr><td class="num">${d.index}</td><td><a href="/${d.slug}/" target="_blank">${d.slug}</a></td><td>${d.kind}</td><td>${d.world || d.id}</td><td>${d.lang}</td><td>${d.title}<br><span class="muted" dir="rtl">${d.titleAr}</span></td><td>${d.palette || ''}</td><td>${failSet.has(d.index) ? '<span class="bad">fail</span>' : rep ? '<span class="ok">ok</span>' : ''}</td></tr>`).join('');
+  }
+  ['q', 'fk', 'fl'].forEach((id) => $('#' + id).addEventListener('input', paint)); paint();
+})();
+</script>
+</body>
+</html>

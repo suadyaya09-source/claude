@@ -1,0 +1,11 @@
+# Film, QR engine and validation (Python 3.11+). zbar also needs the system
+# library: apt-get install libzbar0  (macOS: brew install zbar)
+numpy>=2.0
+pillow>=10.0
+scipy>=1.12
+zxing-cpp>=2.2
+pyzbar>=0.1.9
+opencv-python-headless>=4.9
+# reference encoders, used by tests and the one-time table generator only
+qrcode>=7.4
+segno>=1.6
