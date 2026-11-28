@@ -2,7 +2,7 @@
 // is a self-contained, independently deployable folder. No dependencies.
 
 export const SITE = window.__SITE__ || {};
-export const ID = SITE.identity || { name: { en: 'Lina', ar: 'لينا' }, signature: { en: '', ar: '' } };
+export const ID = SITE.identity || { name: { ar: 'لينا' }, sender: { ar: 'سعود' }, signature: { ar: '' } };
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const coarse = matchMedia('(pointer: coarse)').matches;
 
@@ -36,8 +36,11 @@ export function setLang(l) {
 }
 export const onLang = (f) => (langListeners.add(f), () => langListeners.delete(f));
 export const t = (o) => (o == null ? '' : typeof o === 'string' ? fmt(o) : fmt(o[lang] ?? o.en ?? o.ar ?? ''));
-export const fmt = (s) => String(s).replaceAll('{name}', ID.name[lang] || ID.name.en);
-export const nameOf = (l = lang) => ID.name[l] || ID.name.en;
+export const fmt = (s) => String(s).replaceAll('{name}', ID.name[lang] || ID.name.ar || ID.name.en).replaceAll('{sender}', (ID.sender || {}).ar || 'سعود');
+export const sender = () => (ID.sender || {}).ar || 'سعود';
+// Arabic-Indic digits: 417 -> ٤١٧, 6.95 -> ٦٫٩٥
+export const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
+export const nameOf = (l = lang) => ID.name[l] || ID.name.ar || ID.name.en;
 
 export function langSwitch(parent = document.body) {
   if (SITE.lang !== 'bi') return null;
@@ -229,6 +232,21 @@ export async function reveal(node, text, style = 'rise', { delay = 0, stagger = 
       await wait(16);
     }
     node.textContent = text;
+    return;
+  }
+  if (style === 'lines' || style === 'ink') {
+    // whole lines appear one after another; Arabic letters stay joined
+    node.textContent = '';
+    const lines = String(text).split('\n');
+    const isAr = /[\u0600-\u06FF]/.test(text);
+    const spans = lines.map((ln) => { const sp = el('span', { class: 'ln' }, ln); node.append(sp); return sp; });
+    const kf = style === 'ink'
+      ? [{ clipPath: isAr ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', opacity: 0.2 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }]
+      : [{ opacity: 0, transform: 'translateY(0.5em)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }];
+    const per = style === 'ink' ? Math.max(900, duration * 1.4) : duration;
+    const anims = spans.map((sp, i) => sp.animate(kf, { duration: per, delay: i * (stagger ?? (style === 'ink' ? per * 0.75 : 650)), easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'both' }));
+    if (style === 'ink' && lines.length === 1) node.classList.add('ink-one');
+    await Promise.all(anims.map((a) => a.finished.catch(() => {})));
     return;
   }
   const by = style === 'type' ? 'char' : 'word';

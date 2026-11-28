@@ -3,7 +3,7 @@
   "baseUrl": "https://suadyaya09-source.github.io/claude",
   "urlTemplate": "{base}/{slug}/",
   "destinations": 600,
-  "flagshipEvery": 30,
+  "flagshipEvery": 20,
   "film": {
     "seconds": 10,
     "fps": 60,
@@ -20,7 +20,10 @@
       "quietZoneModules": 4,
       "ecArtBudget": 0.0
     },
-    "outer": { "pitchCells": 3, "rampCells": 30 },
+    "outer": {
+      "pitchCells": 3,
+      "rampCells": 30
+    },
     "particles": 2600
   }
 }

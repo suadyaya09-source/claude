@@ -16,8 +16,9 @@ const identity = json('content/identity.json');
 const flagships = json('sites/flagship/flagships.json');
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
 
-const lines = (file) => rd(file).split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
-const pools = { en: lines('content/lines.en.txt'), ar: lines('content/lines.ar.txt') };
+const pieces = new Map();
+for (const c of recipe.categories) for (const e of json(`content/ar/${c.id}.json`)) pieces.set(e.id, { ...e, category: c.id });
+const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫');
 
 // ------------------------------------------------------------------ fonts
 const fontCache = new Map();
@@ -67,11 +68,12 @@ function writeFonts(siteDir, wants) {
 
 // ------------------------------------------------------------------ page template
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const fmtName = (s, lang) => String(s).replaceAll('{name}', identity.name[lang] || identity.name.en);
+const fmtName = (s) => String(s).replaceAll('{name}', identity.name.ar).replaceAll('{sender}', identity.sender.ar);
+const fillFrame = (s, frame) => String(s).replaceAll('{frame}', arNum(frame)).replaceAll('{sec}', arNum((frame / 60).toFixed(2)));
 
 function page({ title, lang, palette, fonts, site, body = '', three = false, bodyClass = '' }) {
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
-  const htmlLang = lang === 'bi' ? 'en' : lang;
+  const dir = 'rtl';
+  const htmlLang = 'ar';
   const v = (name, pkg, fallback) => (pkg ? `--${name}:'${familyOf(pkg)}',${fallback};` : '');
   const vars = `--bg:${palette.bg};--fg:${palette.fg};--accent:${palette.accent};--soft:${palette.soft};` +
     v('font-display', fonts.display, 'Georgia,serif') + v('font-text', fonts.text, 'Georgia,serif') +
@@ -93,9 +95,9 @@ function page({ title, lang, palette, fonts, site, body = '', three = false, bod
 <link rel="stylesheet" href="style.css">
 ${importmap}<script>window.__SITE__=${JSON.stringify(site).replace(/</g, '\\u003c')};</script>
 </head>
-<body class="${bodyClass}${lang === 'ar' ? ' is-ar' : ''}">
+<body class="${bodyClass} is-ar">
 ${body}
-<noscript><p style="padding:2em;max-width:36em">${lang === 'ar' ? 'هذه التجربة تحتاج إلى JavaScript.' : 'This experience needs JavaScript to come alive.'}</p></noscript>
+<noscript><p style="padding:2em;max-width:36em">هذه الهدية الصغيرة تحتاج إلى تفعيل JavaScript في المتصفح.</p></noscript>
 <script type="module" src="main.js"></script>
 </body>
 </html>
@@ -107,54 +109,43 @@ function copyRuntime(siteDir, three) {
   if (three) fs.copyFileSync(path.join(ROOT, 'node_modules/three/build/three.module.min.js'), path.join(siteDir, 'three.module.min.js'));
 }
 
-const SUB = { en: ['latin', 'latin-ext'], ar: ['arabic'], bi: ['latin', 'latin-ext', 'arabic'] };
-function fontWants(fonts, lang) {
-  const latin = lang !== 'ar', arabic = lang !== 'en';
+function fontWants(fonts) {
+  // every public page is Arabic: Arabic subsets plus Latin for digits and punctuation
   const out = [];
-  if (latin) {
-    if (fonts.display) out.push({ pkg: fonts.display, subsets: SUB.en, italic: !!fonts.italic, weights: fonts.displayWeights || ['400'] });
-    if (fonts.text) out.push({ pkg: fonts.text, subsets: SUB.en, italic: !!fonts.textItalic, weights: fonts.textWeights || ['400'] });
-  }
-  if (arabic) {
-    if (fonts.ar) out.push({ pkg: fonts.ar, subsets: ['arabic', 'latin'], weights: fonts.arWeights || ['400'] });
-    if (fonts.arText && fonts.arText !== fonts.ar) out.push({ pkg: fonts.arText, subsets: ['arabic', 'latin'], weights: ['400'] });
-  }
+  const ar = fonts.ar || fonts.display, arText = fonts.arText || fonts.text || ar;
+  if (ar) out.push({ pkg: ar, subsets: ['arabic', 'latin'], weights: fonts.arWeights || ['400'] });
+  if (arText && arText !== ar) out.push({ pkg: arText, subsets: ['arabic', 'latin'], weights: fonts.arTextWeights || ['400'] });
+  if (fonts.latin) out.push({ pkg: fonts.latin, subsets: ['latin'], weights: ['400'] });
   return out;
 }
 
 // ------------------------------------------------------------------ build
 fs.mkdirSync(DIST, { recursive: true });
-const counters = { en: 0, ar: 0 };
-const take = (l) => {
-  const v = pools[l][counters[l]++];
-  if (!v) throw new Error(`content pool lines.${l}.txt exhausted at ${counters[l]}; add more lines`);
-  return v;
-};
 const report = { flagship: 0, world: 0, bytes: 0 };
-const worldHints = Object.fromEntries(recipe.worlds.map((w) => [w.id, { en: w.verb, ar: w.verbAr }]));
+const worldHints = Object.fromEntries(recipe.worlds.map((w) => [w.id, w.verb]));
 
 for (const d of manifest.destinations) {
   const siteDir = path.join(DIST, d.slug);
   if (d.kind === 'world') {
-    // consume content in manifest order even when building a subset, so assignment is stable
-    const msg = { en: d.lang !== 'ar' ? take('en') : null, ar: d.lang !== 'en' ? take('ar') : null };
     if (only && !only.includes(d.slug) && !only.includes('worlds')) continue;
     fs.rmSync(siteDir, { recursive: true, force: true });
     fs.mkdirSync(siteDir, { recursive: true });
     const palette = recipe.palettes.find((p) => p.id === d.palette);
     const type = recipe.type.find((x) => x.id === d.type);
-    const fonts = { display: type.display, text: type.text, ar: type.ar, arText: type.arText, italic: type.italic };
+    const fonts = { ar: type.display, arText: type.text };
+    const piece = pieces.get(d.piece);
+    if (!piece) throw new Error(`missing message ${d.piece} for ${d.slug}`);
+    const cat = recipe.categories.find((c) => c.id === d.category);
     copyRuntime(siteDir, false);
-    writeFonts(siteDir, fontWants(fonts, d.lang));
+    writeFonts(siteDir, fontWants(fonts));
     fs.copyFileSync(path.join(ROOT, 'sites/worlds/shell.js'), path.join(siteDir, 'main.js'));
     fs.copyFileSync(path.join(ROOT, 'sites/worlds/shell.css'), path.join(siteDir, 'style.css'));
     fs.copyFileSync(path.join(ROOT, `sites/worlds/${d.world}.js`), path.join(siteDir, 'world.js'));
-    const site = { kind: 'world', index: d.index, slug: d.slug, lang: d.lang, world: d.world, seed: d.seed,
-      palette, layout: d.layout, reveal: d.reveal, intro: d.intro, typeId: d.type,
-      title: { en: d.title, ar: d.titleAr }, message: { en: msg.en && fmtName(msg.en, 'en'), ar: msg.ar && fmtName(msg.ar, 'ar') },
-      hint: worldHints[d.world], identity };
-    const title = d.lang === 'ar' ? d.titleAr : d.title;
-    fs.writeFileSync(path.join(siteDir, 'index.html'), page({ title, lang: d.lang, palette, fonts, site,
+    const site = { kind: 'world', index: d.index, slug: d.slug, lang: 'ar', world: d.world, seed: d.seed, category: d.category,
+      palette, layout: d.layout, reveal: d.reveal, intro: d.intro, typeId: d.type, title: d.title,
+      message: fillFrame(fmtName(piece.text), d.frame), kicker: cat.kickers[d.seed % cat.kickers.length],
+      signature: fmtName(d.signature), hint: worldHints[d.world], identity };
+    fs.writeFileSync(path.join(siteDir, 'index.html'), page({ title: d.title, lang: 'ar', palette, fonts, site,
       bodyClass: `world world-${d.world} layout-${d.layout} ${palette.dark ? 'dark' : 'light'}` }));
     report.world++;
   } else {
@@ -168,15 +159,16 @@ for (const d of manifest.destinations) {
     const contentFile = path.join(ROOT, 'content/flagship', `${f.id}.json`);
     const content = fs.existsSync(contentFile) ? JSON.parse(fs.readFileSync(contentFile, 'utf8')) : {};
     copyRuntime(siteDir, !!meta.three);
-    writeFonts(siteDir, fontWants(meta.fonts, f.lang));
+    writeFonts(siteDir, fontWants(meta.fonts));
     for (const file of fs.readdirSync(src)) {
       if (['site.json', 'body.html'].includes(file)) continue;
       fs.cpSync(path.join(src, file), path.join(siteDir, file), { recursive: true });
     }
     const body = fs.existsSync(path.join(src, 'body.html')) ? fs.readFileSync(path.join(src, 'body.html'), 'utf8') : '';
-    const site = { kind: 'flagship', id: f.id, index: d.index, slug: f.slug, lang: f.lang, seed: 1000 + Number(f.id),
-      title: { en: f.title, ar: f.titleAr }, content, identity, palette: meta.palette };
-    const title = f.lang === 'ar' ? f.titleAr : f.title;
+    const fill = (v) => (typeof v === 'string' ? fillFrame(fmtName(v), d.frame) : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);
+    const site = { kind: 'flagship', id: f.id, index: d.index, slug: f.slug, lang: 'ar', seed: 1000 + Number(f.id),
+      title: { ar: f.title }, content: fill(content), identity, palette: meta.palette };
+    const title = f.title;
     fs.writeFileSync(path.join(siteDir, 'index.html'), page({ title, lang: f.lang, palette: meta.palette, fonts: meta.fonts,
       site, body, three: !!meta.three, bodyClass: `flagship f${f.id} ${meta.bodyClass || ''}`.trim() }));
     report.flagship++;
@@ -196,7 +188,7 @@ if (!only) {
 const missing = manifest.destinations.filter((d) => !fs.existsSync(path.join(DIST, d.slug, 'index.html')));
 const du = (p) => fs.statSync(p).isDirectory() ? fs.readdirSync(p).reduce((s, f) => s + du(path.join(p, f)), 0) : fs.statSync(p).size;
 report.bytes = du(DIST);
-console.log(`built ${report.flagship} flagship + ${report.world} generative sites; dist ${(report.bytes / 1e6).toFixed(1)} MB; content used en=${counters.en}/${pools.en.length} ar=${counters.ar}/${pools.ar.length}`);
+console.log(`built ${report.flagship} flagship + ${report.world} generated sites; dist ${(report.bytes / 1e6).toFixed(1)} MB`);
 if (missing.length) {
   console.log(`missing ${missing.length} destinations: ${missing.slice(0, 8).map((d) => d.slug).join(', ')}${missing.length > 8 ? ' ...' : ''}`);
   if (process.argv.includes('--strict')) process.exit(1);

@@ -1,6 +1,6 @@
 {
-  "_note": "Edit these to personalise every experience at once. {name} in any content file is replaced at build time.",
-  "name": { "en": "Lina", "ar": "لينا" },
-  "signature": { "en": "", "ar": "" },
-  "signatureNote": "Leave empty to keep every page unsigned, or add a short sign-off (for example a first name) that will appear discreetly at the end of each experience."
+  "_note": "Names used everywhere. {name} in any text becomes her name, {sender} becomes the sender's name. Change them here and rebuild.",
+  "name": { "ar": "لينا" },
+  "sender": { "ar": "سعود" },
+  "signature": { "ar": "" }
 }

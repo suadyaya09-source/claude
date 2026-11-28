@@ -1,6 +1,6 @@
-// The shell every generative destination shares. The world (world.js) owns
-// the canvas and the interaction; the shell owns arrival, language, the
-// reveal choreography, layout and the "ghost hand" that plays the piece for
+// The shell every generated destination shares. The world (world.js) owns the
+// canvas and the interaction; the shell owns arrival, the reveal of Saud's
+// message, its signature, layout and the "ghost hand" that plays the piece for
 // visitors who simply watch.
 import * as R from './core.js';
 import world, { config as worldConfig } from './world.js';
@@ -8,20 +8,26 @@ import world, { config as worldConfig } from './world.js';
 const S = R.SITE;
 const pal = S.palette;
 const cfg = Object.assign({ context: '2d', dprMax: 2 }, worldConfig || {});
-document.body.classList.toggle('has-lang', S.lang === 'bi');
 if (cfg.ownsText) document.body.classList.add('owns-text');
+if (cfg.forceLayout) { document.body.className = document.body.className.replace(/layout-\S+/, `layout-${cfg.forceLayout}`); S.layout = cfg.forceLayout; }
+if (cfg.ink) document.documentElement.style.setProperty('--msg-ink', cfg.ink);
+if (cfg.ink) document.body.classList.add('inked');
+document.body.classList.add(`cat-${S.category}`);
+const text = S.message;
+const len = text.replace(/\s+/g, ' ').length;
+document.body.classList.add(len <= 70 ? 'len-s' : len <= 150 ? 'len-m' : len <= 250 ? 'len-l' : 'len-xl');
+if (text.includes('\n')) document.body.classList.add('verse');
 
 const stage = R.makeCanvas(document.body, { ctx: cfg.context, dpr: Math.min(cfg.dprMax, window.devicePixelRatio || 1), alpha: false, glOptions: cfg.glOptions });
 const veil = R.el('div', { class: 'veil' });
-const title = R.el('header', { class: 'title display' });
-const frameNo = R.el('div', { class: 'frame-no' }, `${String(S.index).padStart(3, '0')} / 600`);
+const title = R.el('header', { class: 'title display' }, S.title);
+const frameNo = R.el('div', { class: 'frame-no' }, `${R.arNum(S.index)} / ${R.arNum(600)}`);
+const box = R.el('div', { class: 'msgbox' });
+const kicker = R.el('div', { class: 'kicker' }, S.kicker || '');
 const msg = R.el('p', { class: 'message display' });
-const after = R.el('div', { class: 'after' });
-document.body.append(veil, title, frameNo, msg, after);
-
-const paintTitle = () => { title.textContent = R.t(S.title); };
-paintTitle();
-R.langSwitch();
+const sig = R.el('div', { class: 'sig' }, S.signature || '');
+box.append(kicker, msg, sig);
+document.body.append(veil, title, frameNo, box);
 R.sound.toggle();
 
 const P = R.pointer(window);
@@ -36,9 +42,9 @@ const api = {
   get revealed() { return revealed; },
   onReveal(f) { revealHooks.push(f); },
   dim(k) { dim = k; },
-  message: () => R.t(S.message),
-  lang: () => R.lang,
-  seed: S.seed,
+  message: () => text,
+  lang: () => 'ar',
+  seed: S.seed, category: S.category, frame: S.index,
 };
 const W = world(api) || {};
 
@@ -52,22 +58,19 @@ async function doReveal() {
   if (W.onReveal) W.onReveal();
   document.body.classList.add('revealed');
   if (hintCtl) hintCtl.hide();
-  R.sound.pad([220, 277.18, 329.63, 415.3].map((f) => f * (0.75 + (S.seed % 5) * 0.08)), 5, 0.03);
-  await R.reveal(msg, R.t(S.message), S.reveal, { duration: 1100 });
-  if (S.layout === 'scatter') scatter();
-  R.signature(after);
+  const base = [196, 246.94, 293.66, 369.99].map((f) => f * (0.8 + (S.seed % 5) * 0.07));
+  R.sound.pad(base, 6, 0.03);
+  kicker.animate([{ opacity: 0 }, { opacity: 0.7 }], { duration: 1200, fill: 'forwards' });
+  await R.reveal(msg, text, S.reveal, { duration: 1100, delay: 300 });
+  if (S.layout === 'scatter' && !text.includes('\n')) scatter();
+  sig.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 0.85, transform: 'none' }], { duration: 1600, delay: 400, fill: 'forwards' });
 }
 function scatter() {
   msg.querySelectorAll('.u').forEach((u) => {
-    u.animate([{ transform: 'none' }, { transform: `translate(${(rand() - 0.5) * 18}px, ${(rand() - 0.5) * 26}px)` }],
+    u.animate([{ transform: 'none' }, { transform: `translate(${(rand() - 0.5) * 14}px, ${(rand() - 0.5) * 18}px)` }],
       { duration: 2400, easing: 'cubic-bezier(.2,.7,.1,1)', fill: 'forwards' });
   });
 }
-R.onLang(() => {
-  paintTitle();
-  if (revealed) { msg.textContent = R.t(S.message); msg.style.opacity = 1; }
-  if (hintCtl) hintCtl.set(R.t(S.hint));
-});
 
 const start = performance.now();
 R.loop((dt, t) => {
@@ -77,10 +80,10 @@ R.loop((dt, t) => {
   veil.style.opacity = String(revealed ? 1 : dim);
 });
 
-// ?qa=reveal is used by the automated screenshot tests to jump to the ending
+// ?qa=reveal is used by the automated tests to jump to the ending
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro(S.intro, { title: R.t(S.title), min: QA ? 300 : 1600 }).then(() => {
-  hintCtl = R.hint(R.t(S.hint));
+R.intro(S.intro, { title: S.title, min: QA ? 300 : 1700 }).then(() => {
+  hintCtl = R.hint(S.hint);
   if (W.start) W.start();
   if (QA === 'reveal') setTimeout(() => { if (!revealed) doReveal(); }, 2500);
 });

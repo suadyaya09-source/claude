@@ -3,99 +3,113 @@
  "worlds": [
   {
    "id": "ink",
-   "name": "Ink in Water",
-   "verb": "touch the water",
-   "verbAr": "المسي الماء"
+   "name": "حبرٌ في الماء",
+   "verb": "المسي الماء"
   },
   {
    "id": "threads",
-   "name": "Woven Threads",
-   "verb": "draw across the circle",
-   "verbAr": "ارسمي خطًّا عبر الدائرة"
+   "name": "خيوطٌ منسوجة",
+   "verb": "ارسمي خطًّا عبر الدائرة"
   },
   {
    "id": "moire",
-   "name": "Interference",
-   "verb": "move slowly",
-   "verbAr": "تحرّكي ببطء"
+   "name": "تداخل",
+   "verb": "تحرّكي ببطء"
   },
   {
    "id": "lanterns",
-   "name": "Lanterns",
-   "verb": "tap to release",
-   "verbAr": "انقري لتُطلقي فانوسًا"
+   "name": "فوانيس",
+   "verb": "انقري لتُطلقي فانوسًا"
   },
   {
    "id": "phyllotaxis",
-   "name": "Golden Bloom",
-   "verb": "hold to grow",
-   "verbAr": "اضغطي مطوّلًا لتنمو"
+   "name": "زهرةٌ ذهبية",
+   "verb": "اضغطي مطوّلًا لتنمو"
   },
   {
    "id": "sand",
-   "name": "Falling Sand",
-   "verb": "pour",
-   "verbAr": "اسكبي الرمل"
+   "name": "رملٌ ينسكب",
+   "verb": "اسكبي الرمل"
   },
   {
    "id": "aurora",
-   "name": "Aurora",
-   "verb": "drift",
-   "verbAr": "انجرفي مع الضوء"
+   "name": "شفق",
+   "verb": "انجرفي مع الضوء"
   },
   {
    "id": "cipher",
-   "name": "Cipher",
-   "verb": "read with your finger",
-   "verbAr": "اقرئي بإصبعكِ"
+   "name": "شيفرة",
+   "verb": "اقرئي بإصبعكِ"
   },
   {
    "id": "harmonograph",
-   "name": "Harmonograph",
-   "verb": "swing the pendulums",
-   "verbAr": "حرّكي البندولات"
+   "name": "بندول",
+   "verb": "حرّكي البندولات"
   },
   {
    "id": "stainedglass",
-   "name": "Stained Glass",
-   "verb": "light each pane",
-   "verbAr": "أضيئي كل لوح"
+   "name": "زجاجٌ معشّق",
+   "verb": "أضيئي كل لوح"
   },
   {
    "id": "fogwindow",
-   "name": "Fogged Window",
-   "verb": "wipe the glass",
-   "verbAr": "امسحي الزجاج"
+   "name": "نافذةٌ ضبابية",
+   "verb": "امسحي الزجاج"
   },
   {
    "id": "fireflies",
-   "name": "Fireflies",
-   "verb": "hold still",
-   "verbAr": "اثبتي قليلًا"
+   "name": "يراعات",
+   "verb": "اثبتي قليلًا"
   },
   {
    "id": "ridgelines",
-   "name": "Ridgelines",
-   "verb": "trace the land",
-   "verbAr": "تتبّعي الأرض"
+   "name": "تضاريس",
+   "verb": "تتبّعي الأرض"
   },
   {
    "id": "truchet",
-   "name": "Unbroken Path",
-   "verb": "turn the tiles",
-   "verbAr": "أديري القطع"
+   "name": "دربٌ لا ينقطع",
+   "verb": "أديري القطع"
   },
   {
    "id": "fieldlines",
-   "name": "Field Lines",
-   "verb": "place a charge",
-   "verbAr": "ضعي شحنة"
+   "name": "خطوط المجال",
+   "verb": "ضعي شحنة"
   },
   {
    "id": "reaction",
-   "name": "Living Pattern",
-   "verb": "seed the pattern",
-   "verbAr": "ازرعي النمط"
+   "name": "نقشٌ حيّ",
+   "verb": "ازرعي النمط"
+  },
+  {
+   "id": "envelope",
+   "name": "ظرفٌ مختوم",
+   "verb": "اكسري الختم"
+  },
+  {
+   "id": "geometry",
+   "name": "نجمةٌ هندسية",
+   "verb": "المسي النقش ليكتمل"
+  },
+  {
+   "id": "candles",
+   "name": "شموع",
+   "verb": "أشعلي الشموع"
+  },
+  {
+   "id": "constellation",
+   "name": "كوكبة",
+   "verb": "صلي بين النجوم"
+  },
+  {
+   "id": "kaleidoscope",
+   "name": "مِشكال",
+   "verb": "ارسمي بإصبعكِ"
+  },
+  {
+   "id": "petals",
+   "name": "بتلات",
+   "verb": "التقطي البتلات"
   }
  ],
  "palettes": [
@@ -290,88 +304,156 @@
    "fg": "#22304a",
    "accent": "#5c7cfa",
    "soft": "#dbe3f3"
+  },
+  {
+   "id": "night-prayer",
+   "dark": true,
+   "bg": "#0a0f1f",
+   "fg": "#f3ead7",
+   "accent": "#e9c87a",
+   "soft": "#1b2440"
+  },
+  {
+   "id": "rose-water",
+   "dark": false,
+   "bg": "#fbeef0",
+   "fg": "#3b2228",
+   "accent": "#c7536f",
+   "soft": "#f2d6dc"
+  },
+  {
+   "id": "date-palm",
+   "dark": false,
+   "bg": "#f4ead9",
+   "fg": "#2f2216",
+   "accent": "#8c5a2b",
+   "soft": "#e5d3b6"
+  },
+  {
+   "id": "emerald-night",
+   "dark": true,
+   "bg": "#071a16",
+   "fg": "#e6f2ea",
+   "accent": "#5fd3a6",
+   "soft": "#12332b"
+  },
+  {
+   "id": "dawn-blush",
+   "dark": false,
+   "bg": "#fdf0e6",
+   "fg": "#35271f",
+   "accent": "#e98a6a",
+   "soft": "#f6d9c7"
+  },
+  {
+   "id": "indigo-ink",
+   "dark": true,
+   "bg": "#121433",
+   "fg": "#ecebff",
+   "accent": "#9aa5ff",
+   "soft": "#23265a"
   }
  ],
  "type": [
   {
-   "id": "garamond",
-   "display": "cormorant-garamond",
-   "text": "eb-garamond",
-   "ar": "amiri",
-   "arText": "amiri",
-   "italic": true
+   "id": "ruqaa",
+   "display": "aref-ruqaa",
+   "text": "amiri"
   },
   {
-   "id": "fraunces",
-   "display": "fraunces",
-   "text": "newsreader",
-   "ar": "aref-ruqaa",
-   "arText": "noto-naskh-arabic",
-   "italic": true
+   "id": "amiri",
+   "display": "amiri",
+   "text": "amiri"
   },
   {
-   "id": "syne",
-   "display": "syne",
-   "text": "manrope",
-   "ar": "reem-kufi",
-   "arText": "tajawal",
-   "italic": false
+   "id": "kufi",
+   "display": "reem-kufi",
+   "text": "tajawal"
   },
   {
-   "id": "italiana",
-   "display": "italiana",
-   "text": "jost",
-   "ar": "el-messiri",
-   "arText": "cairo",
-   "italic": false
+   "id": "messiri",
+   "display": "el-messiri",
+   "text": "cairo"
   },
   {
-   "id": "bodoni",
-   "display": "bodoni-moda",
-   "text": "lora",
-   "ar": "markazi-text",
-   "arText": "markazi-text",
-   "italic": true
+   "id": "markazi",
+   "display": "markazi-text",
+   "text": "markazi-text"
   },
   {
-   "id": "instrument",
-   "display": "instrument-serif",
-   "text": "inter",
-   "ar": "noto-kufi-arabic",
-   "arText": "ibm-plex-sans-arabic",
-   "italic": true
+   "id": "notokufi",
+   "display": "noto-kufi-arabic",
+   "text": "ibm-plex-sans-arabic"
   },
   {
-   "id": "bricolage",
-   "display": "bricolage-grotesque",
-   "text": "dm-sans",
-   "ar": "alexandria",
-   "arText": "alexandria",
-   "italic": false
+   "id": "alexandria",
+   "display": "alexandria",
+   "text": "alexandria"
   },
   {
-   "id": "playfair",
-   "display": "playfair-display",
-   "text": "lora",
-   "ar": "lateef",
-   "arText": "noto-naskh-arabic",
-   "italic": true
+   "id": "lateef",
+   "display": "lateef",
+   "text": "noto-naskh-arabic"
   },
   {
-   "id": "mono",
-   "display": "space-grotesk",
-   "text": "jetbrains-mono",
-   "ar": "kufam",
-   "arText": "tajawal",
-   "italic": false
+   "id": "kufam",
+   "display": "kufam",
+   "text": "almarai"
   },
   {
-   "id": "young",
-   "display": "young-serif",
-   "text": "figtree",
-   "ar": "ruwudu",
-   "arText": "almarai",
-   "italic": false
+   "id": "ruwudu",
+   "display": "ruwudu",
+   "text": "almarai"
+  },
+  {
+   "id": "scheherazade",
+   "display": "scheherazade-new",
+   "text": "scheherazade-new"
+  },
+  {
+   "id": "vibes",
+   "display": "vibes",
+   "text": "noto-naskh-arabic"
+  },
+  {
+   "id": "rakkas",
+   "display": "rakkas",
+   "text": "readex-pro"
+  },
+  {
+   "id": "marhey",
+   "display": "marhey",
+   "text": "readex-pro"
+  },
+  {
+   "id": "lemonada",
+   "display": "lemonada",
+   "text": "lemonada"
+  },
+  {
+   "id": "badeen",
+   "display": "badeen-display",
+   "text": "noto-sans-arabic"
+  },
+  {
+   "id": "mirza",
+   "display": "mirza",
+   "text": "harmattan"
+  },
+  {
+   "id": "gulzar",
+   "display": "gulzar",
+   "text": "noto-naskh-arabic"
+  },
+  {
+   "id": "baloo",
+   "display": "baloo-bhaijaan-2",
+   "text": "baloo-bhaijaan-2"
+  },
+  {
+   "id": "lalezar",
+   "display": "lalezar",
+   "text": "tajawal"
   }
  ],
  "layouts": [
@@ -387,8 +469,9 @@
   "blur",
   "mask",
   "drift",
-  "scramble",
-  "rise"
+  "rise",
+  "ink",
+  "lines"
  ],
  "intros": [
   "line",
@@ -397,5 +480,403 @@
   "veil",
   "iris",
   "breath"
- ]
+ ],
+ "categories": [
+  {
+   "id": "duaa",
+   "label": "دعاء",
+   "count": 134,
+   "worlds": [
+    "candles",
+    "geometry",
+    "lanterns",
+    "aurora",
+    "phyllotaxis",
+    "stainedglass",
+    "constellation",
+    "petals",
+    "reaction"
+   ],
+   "types": [
+    "amiri",
+    "scheherazade",
+    "ruqaa",
+    "markazi",
+    "lateef",
+    "notokufi",
+    "mirza"
+   ],
+   "reveals": [
+    "rise",
+    "lines",
+    "blur",
+    "ink"
+   ],
+   "kickers": [
+    "دعاءٌ لكِ",
+    "من دعائي لكِ",
+    "دعاء",
+    "في ظهر الغيب"
+   ]
+  },
+  {
+   "id": "letter",
+   "label": "رسالة",
+   "count": 70,
+   "worlds": [
+    "envelope",
+    "fogwindow",
+    "cipher",
+    "ink",
+    "threads",
+    "sand",
+    "ridgelines"
+   ],
+   "types": [
+    "ruqaa",
+    "markazi",
+    "amiri",
+    "lateef",
+    "gulzar",
+    "messiri"
+   ],
+   "reveals": [
+    "ink",
+    "type",
+    "rise",
+    "blur"
+   ],
+   "kickers": [
+    "رسالة",
+    "إلى لينا",
+    "سطورٌ لكِ"
+   ]
+  },
+  {
+   "id": "poem",
+   "label": "قصيدة",
+   "count": 57,
+   "worlds": [
+    "ink",
+    "ridgelines",
+    "moire",
+    "harmonograph",
+    "kaleidoscope",
+    "petals",
+    "aurora"
+   ],
+   "types": [
+    "ruqaa",
+    "vibes",
+    "gulzar",
+    "amiri",
+    "lateef",
+    "scheherazade"
+   ],
+   "reveals": [
+    "lines"
+   ],
+   "kickers": [
+    "قصيدة صغيرة",
+    "أبيات",
+    "شيءٌ من الشعر"
+   ]
+  },
+  {
+   "id": "wish",
+   "label": "أمنية",
+   "count": 52,
+   "worlds": [
+    "lanterns",
+    "constellation",
+    "fireflies",
+    "phyllotaxis",
+    "sand",
+    "petals",
+    "candles"
+   ],
+   "types": [
+    "messiri",
+    "alexandria",
+    "kufi",
+    "ruwudu",
+    "markazi",
+    "notokufi"
+   ],
+   "reveals": [
+    "rise",
+    "drift",
+    "blur",
+    "mask"
+   ],
+   "kickers": [
+    "أمنية",
+    "أمنياتي لكِ",
+    "لغدكِ"
+   ]
+  },
+  {
+   "id": "admire",
+   "label": "تقدير",
+   "count": 50,
+   "worlds": [
+    "stainedglass",
+    "kaleidoscope",
+    "threads",
+    "fieldlines",
+    "reaction",
+    "geometry",
+    "moire"
+   ],
+   "types": [
+    "badeen",
+    "kufi",
+    "notokufi",
+    "messiri",
+    "markazi",
+    "rakkas"
+   ],
+   "reveals": [
+    "mask",
+    "rise",
+    "blur",
+    "drift"
+   ],
+   "kickers": [
+    "ما أراه فيكِ",
+    "تقدير",
+    "شهادة"
+   ]
+  },
+  {
+   "id": "saudi",
+   "label": "سوالف",
+   "count": 52,
+   "worlds": [
+    "fireflies",
+    "truchet",
+    "sand",
+    "envelope",
+    "lanterns",
+    "fieldlines",
+    "kaleidoscope"
+   ],
+   "types": [
+    "marhey",
+    "lemonada",
+    "baloo",
+    "kufam",
+    "alexandria",
+    "lalezar"
+   ],
+   "reveals": [
+    "type",
+    "drift",
+    "rise"
+   ],
+   "kickers": [
+    "سوالف",
+    "من القلب",
+    "بالعامّي"
+   ]
+  },
+  {
+   "id": "support",
+   "label": "لليوم المتعب",
+   "count": 42,
+   "worlds": [
+    "aurora",
+    "fogwindow",
+    "reaction",
+    "candles",
+    "ink",
+    "phyllotaxis"
+   ],
+   "types": [
+    "markazi",
+    "notokufi",
+    "amiri",
+    "messiri",
+    "scheherazade"
+   ],
+   "reveals": [
+    "blur",
+    "rise",
+    "lines"
+   ],
+   "kickers": [
+    "لليوم المتعب",
+    "لا بأس",
+    "لكِ حين تتعبين"
+   ]
+  },
+  {
+   "id": "humor",
+   "label": "ابتسامة",
+   "count": 30,
+   "worlds": [
+    "truchet",
+    "fieldlines",
+    "moire",
+    "reaction",
+    "fireflies",
+    "harmonograph"
+   ],
+   "types": [
+    "marhey",
+    "lemonada",
+    "baloo",
+    "lalezar",
+    "kufam",
+    "rakkas"
+   ],
+   "reveals": [
+    "type",
+    "drift",
+    "mask"
+   ],
+   "kickers": [
+    "ابتسمي",
+    "اعتراف",
+    "بيني وبينكِ"
+   ]
+  },
+  {
+   "id": "future",
+   "label": "غدٌ نرجوه",
+   "count": 26,
+   "worlds": [
+    "geometry",
+    "threads",
+    "harmonograph",
+    "constellation",
+    "lanterns",
+    "stainedglass"
+   ],
+   "types": [
+    "ruqaa",
+    "amiri",
+    "markazi",
+    "scheherazade",
+    "gulzar"
+   ],
+   "reveals": [
+    "ink",
+    "rise",
+    "lines"
+   ],
+   "kickers": [
+    "غدٌ نرجوه",
+    "إن شاء الله",
+    "على أمل"
+   ]
+  },
+  {
+   "id": "joy",
+   "label": "فرحكِ",
+   "count": 22,
+   "worlds": [
+    "fireflies",
+    "phyllotaxis",
+    "kaleidoscope",
+    "petals",
+    "lanterns"
+   ],
+   "types": [
+    "lemonada",
+    "marhey",
+    "rakkas",
+    "baloo",
+    "alexandria"
+   ],
+   "reveals": [
+    "drift",
+    "rise",
+    "mask"
+   ],
+   "kickers": [
+    "لفرحكِ",
+    "عيدٌ صغير",
+    "مبارك"
+   ]
+  },
+  {
+   "id": "moment",
+   "label": "اللحظة",
+   "count": 35,
+   "worlds": [
+    "cipher",
+    "moire",
+    "ridgelines",
+    "harmonograph",
+    "fieldlines",
+    "geometry"
+   ],
+   "types": [
+    "notokufi",
+    "kufi",
+    "badeen",
+    "markazi",
+    "alexandria"
+   ],
+   "reveals": [
+    "type",
+    "mask",
+    "blur"
+   ],
+   "kickers": [
+    "هذه اللحظة",
+    "الإطار",
+    "وقفة"
+   ]
+  }
+ ],
+ "signatures": {
+  "any": [
+   "من سعود إلى لينا",
+   "لكِ وحدكِ، سعود",
+   "بكل المحبة، سعود",
+   "من قلبٍ يتمنى لكِ الخير دائمًا، سعود",
+   "سعود",
+   "بخالص الودّ، سعود",
+   "إلى لينا، من سعود",
+   "دمتِ بخير، سعود",
+   "سعود، بلا مناسبة",
+   "من سعود، لأنكِ تستحقين",
+   "المحبّ، سعود",
+   "سعود، الذي يتمنى لكِ الأجمل",
+   "بكل احترامٍ ومحبة، سعود",
+   "سعود، وما زال في القلب كلام",
+   "كتبها سعود وهو يبتسم",
+   "مع كل الودّ، سعود"
+  ],
+  "duaa": [
+   "يدعو لكِ دائمًا، سعود",
+   "سعود، في سرّ الدعاء",
+   "آمين، من قلب سعود",
+   "سعود، يرفع يديه لكِ",
+   "اللهم آمين، سعود"
+  ],
+  "saudi": [
+   "سعود، وبس",
+   "سعود، اللي يدعي لك",
+   "من سعود، من القلب",
+   "سعود، ودّه يشوفك مبسوطة"
+  ],
+  "humor": [
+   "سعود، المبرمج العاطفي",
+   "سعود، مخترع ستمئة طريقة",
+   "سعود، مع ابتسامة"
+  ],
+  "letter": [
+   "سعود، الذي كتب ومسح كثيرًا",
+   "لكِ، بخط سعود",
+   "سعود، من آخر السطر"
+  ],
+  "future": [
+   "سعود، على أمل",
+   "سعود، والله المستعان",
+   "سعود، وما عند الله خير"
+  ]
+ }
 }

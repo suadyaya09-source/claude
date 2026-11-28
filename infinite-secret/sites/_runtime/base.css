@@ -23,9 +23,9 @@ canvas.stage { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 .lang-switch, .sound-toggle {
   position: fixed; top: max(14px, env(safe-area-inset-top)); z-index: 40; width: 40px; height: 40px;
   border-radius: 50%; display: grid; place-items: center; color: var(--fg); opacity: 0.62;
-  transition: opacity .4s, transform .4s; background: color-mix(in srgb, var(--bg) 40%, transparent);
+  transition: opacity .4s, transform .4s; background: rgba(127,127,127,.12); background: color-mix(in srgb, var(--bg) 40%, transparent);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+  border: 1px solid rgba(127,127,127,.3); border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
 }
 .lang-switch { inset-inline-end: 16px; font-size: 13px; letter-spacing: .08em; }
 .lang-switch span[lang="ar"] { font-family: var(--font-ar); font-size: 18px; letter-spacing: 0; }
@@ -73,6 +73,8 @@ body:not(.has-lang) .sound-toggle { inset-inline-end: 16px; }
 .revealing { opacity: 0; }
 .u { white-space: pre; }
 .w { display: inline-block; white-space: nowrap; }
+.ln { display: block; }
+.ln:empty { height: .6em; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {

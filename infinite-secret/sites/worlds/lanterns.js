@@ -37,11 +37,14 @@ export default function (api) {
         ctx.beginPath(); ctx.moveTo(l.x - s * 0.55, l.y - s * 0.7); ctx.quadraticCurveTo(l.x - s * 0.78, l.y + s * 0.2, l.x - s * 0.42, l.y + s * 0.8);
         ctx.lineTo(l.x + s * 0.42, l.y + s * 0.8); ctx.quadraticCurveTo(l.x + s * 0.78, l.y + s * 0.2, l.x + s * 0.55, l.y - s * 0.7); ctx.closePath(); ctx.fill();
         ctx.fillStyle = R.rgba('#ffffff', 0.55 * fl); ctx.beginPath(); ctx.ellipse(l.x, l.y + s * 0.35, s * 0.16, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+        if (api.revealed) l.fade = Math.max(0, (l.fade ?? 1) - dt * 0.8);
+        ctx.globalAlpha = l.fade ?? 1;
         if (l.word) {
           ctx.font = `${Math.round(15 + l.s * 4)}px ${getComputedStyle(document.body).getPropertyValue(api.lang() === 'ar' ? '--font-ar' : '--font-display')}`;
           ctx.textAlign = 'center'; ctx.fillStyle = R.rgba(pal.fg, Math.min(1, l.age) * 0.85);
           ctx.fillText(l.word, l.x, l.y + s * 2.1);
         }
+        ctx.globalAlpha = 1;
       }
     },
   };
