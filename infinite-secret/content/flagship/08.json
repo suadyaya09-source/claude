@@ -1,0 +1,9 @@
+{
+ "hint": {"en": "touch the lights · follow the one that breathes", "ar": "المسي الأضواء · واتبعي الضوء الذي يتنفّس"},
+ "steps": [
+  {"at": 3, "en": "Every melody starts as a guess.", "ar": "كل لحنٍ يبدأ كتخمين."},
+  {"at": 5, "en": "Now it knows where it is going.", "ar": "الآن يعرف إلى أين يمضي."},
+  {"at": 7, "en": "One more note, and it will sound like you.", "ar": "نغمةٌ أخيرة، وسيشبهكِ."}
+ ],
+ "final": {"en": "If you could hear how this place feels about you, it would sound exactly like this, played softly, and on repeat.", "ar": "لو استطعتِ أن تسمعي ما يشعر به هذا المكان تجاهكِ، لكان صوته هكذا تمامًا: لحنًا هادئًا، يُعاد مرةً بعد مرة."}
+}

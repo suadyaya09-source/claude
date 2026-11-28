@@ -1,0 +1,5 @@
+{
+ "three": true,
+ "palette": {"bg": "#e8e2d7", "fg": "#1d1b18", "accent": "#b4532a", "soft": "#d4ccbf"},
+ "fonts": {"display": "italiana", "text": "jost"}
+}
