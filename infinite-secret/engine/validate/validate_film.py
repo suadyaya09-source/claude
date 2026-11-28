@@ -129,7 +129,8 @@ def main():
 
     if not a.skip_video:
         report['video'] = {}
-        for name, size in (('the-infinite-secret-2160p60.mp4', (1920, 1080)), ('the-infinite-secret-1080p60.mp4', (1920, 1080))):
+        for name, size in (('the-infinite-secret-2160p60.mp4', (1920, 1080)), ('the-infinite-secret-1080p60.mp4', (1920, 1080)),
+                           ('the-infinite-secret-1080p60-share.mp4', (1920, 1080))):
             p = Path(a.film) / name
             if not p.exists():
                 report['video'][name] = 'missing'

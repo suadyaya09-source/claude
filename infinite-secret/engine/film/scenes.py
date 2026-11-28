@@ -178,22 +178,29 @@ def black_hole(X, Y, t, tau):
 
 # --------------------------------------------------------------------- tunnel
 def tunnel(X, Y, t, tau):
+    """A square tunnel of recursive module rings.
+
+    Flight speed is deliberately steady (about two rings per second) and the
+    rings are thin: fast rings filling the near field read as full-screen
+    flashing, which the flash-safety check rejects."""
     ang = 0.55 * tau + 0.2 * np.sin(tau * 3)
     x, y = rot(X, Y, ang)
     cheb = np.maximum(np.abs(x), np.abs(y)) + 1e-4
-    z = 0.21 / cheb + 4.2 * ease_in(tau, 1.4) + 1.3 * tau
+    z = 0.21 / cheb + 2.0 * tau
     side = np.where(np.abs(x) > np.abs(y), np.where(x > 0, 0, 2), np.where(y > 0, 1, 3))
     along = np.where(np.abs(x) > np.abs(y), y / cheb, x / cheb) * 0.5 + 0.5
     u = side * 1.0 + along                                  # 0..4 around the square
     cell_u = np.floor(u * 9)
-    cell_z = np.floor(z * 7)
+    cell_z = np.floor(z * 5)
     bits = hash3(cell_u, cell_z, 5) < 0.5
     fz = np.mod(z, 1.0)
-    frame = (fz < 0.09) | ((fz > 0.15) & (fz < 0.19))
-    inner = (np.mod(u * 9, 1.0) > 0.16) & (np.mod(z * 7, 1.0) > 0.16)
+    frame = (fz < 0.045) | ((fz > 0.12) & (fz < 0.14))
+    inner = (np.mod(u * 9, 1.0) > 0.16) & (np.mod(z * 5, 1.0) > 0.16)
     G = np.where(bits & inner, 0.0, 1.0)
     G = np.where(frame, 0.0, G)
-    # brightness of the far opening (light at the end), dark fog in the middle distance
+    # the near field is soft grey modules rather than slabs of black and white
+    near = smoothstep(0.55, 1.4, cheb)
+    G = mix(G, 0.5 + (G - 0.5) * 0.45, near)
     fog = smoothstep(0.09, 0.03, cheb)
     G = mix(G, 1.0, fog)
     return G.astype(np.float32)
@@ -271,9 +278,11 @@ def ocean(X, Y, t, tau):
     dz = np.maximum(Y - horizon, 1e-3)
     z = 0.42 / dz
     xw = X * z
-    zw = z + tau * 3.2 + t * 0.35
-    h = (0.55 * np.sin(zw * 1.25 + xw * 0.45 + t * 2.0)
-         + 0.32 * np.sin(zw * 2.7 - xw * 0.85 + 1.3 - t * 1.4)
+    # slow, steady swell: near stripes are large, so their temporal frequency is
+    # kept low enough that the sea never reads as flashing
+    zw = z + tau * 0.35 + t * 0.12
+    h = (0.55 * np.sin(zw * 1.25 + xw * 0.45 + t * 0.9)
+         + 0.32 * np.sin(zw * 2.7 - xw * 0.85 + 1.3 - t * 0.6)
          + 0.18 * np.sin(zw * 5.3 + xw * 1.9 + 0.4)
          + 0.30 * perlin3(xw * 0.7, zw * 0.7, t * 0.6))
     band = np.mod(zw * 3.4 + h * 1.6, 1.0)
@@ -284,6 +293,7 @@ def ocean(X, Y, t, tau):
     glitter = (np.abs(xw) < 0.16 + 0.03 * z) & (band > 0.55) & (band < 0.8) & (hash2(np.floor(xw * 9), np.floor(zw * 9), 52) < 0.45)
     water = np.where(glitter, 1.0, water)
     water = mix(water, 0.45, smoothstep(7, 28, z))
+    water = mix(water, 0.5 + (water - 0.5) * 0.5, 1 - smoothstep(0.3, 0.9, z))
     G = np.where(sky, sky_g, water)
     G = np.where(np.abs(Y - horizon) < 0.005, 0.0, G)
     return np.clip(G, 0, 1).astype(np.float32)

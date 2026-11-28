@@ -77,9 +77,28 @@ drone, clicks whose density follows the motion, a near-subliminal heartbeat unde
 the eye, a Shepard-Risset glissando for the endless staircase, a chord at
 totality, and more. Its last second is cross-faded into its first.
 
-Outputs (in `out/film/`; `media/` holds the committed 1080p copy):
-`the-infinite-secret-2160p60.mp4` (H.264 CRF 12, about 208 MB) and
-`the-infinite-secret-1080p60.mp4` (about 37 MB).
+Outputs (in `out/film/`): `the-infinite-secret-2160p60.mp4` (H.264 CRF 14,
+about 185 MB), `the-infinite-secret-1080p60.mp4` (CRF 20, about 86 MB) and
+`the-infinite-secret-1080p60-share.mp4` (CRF 23, about 43 MB). The shareable cut
+is committed in `media/`, together with a poster, a contact sheet of the ten
+movements, the soundtrack and the validation report.
+
+## Validation (latest run)
+
+| Check | Result |
+|---|---|
+| PNG frames read by zxing **and** zbar (as a 1080p screenshot) | 600 / 600 |
+| PNG frames read by zxing at full 4K | 600 / 600 |
+| Every 10th frame after 50% / 35% downscale, blur, JPEG 55, simulated phone capture | 60 / 60 each |
+| 2160p60 video, every frame, zxing **and** zbar | 600 / 600 |
+| 1080p60 video, every frame, zxing **and** zbar | 600 / 600 |
+| 1080p60 shareable cut, every frame, zxing **and** zbar | 600 / 600 |
+| Payloads unique; frame *i* opens destination *i* | yes; yes |
+| Flash safety (no opposing >10% full-frame swings) | pass (largest frame-to-frame change 5.5%) |
+| Destinations built / smoke-tested without console errors | 600 / 600; 36 / 36 (every flagship, one site per world) |
+
+Full report: `media/validation-report.md`, or browse frame by frame in the
+private dashboard.
 
 ## The websites
 
@@ -169,13 +188,15 @@ own origin as-is.
 ## Honest limits
 
 - The destinations are not live yet: publishing needs one of the steps above.
-- About 5% of frames needed a calmer surround, a more conservative module style,
-  or both, to read reliably; those choices are made automatically and smoothed
-  over time. Phone cameras differ from the three decoders used here. The 2160p
-  master gives the most margin when scanning from a screen.
+- 403 of the 600 frames use the most artistic module style. The other 197 use a
+  safer tier (a wider data halo, a calmer surround, or both), chosen automatically
+  where a decoder needed it and then spread over neighbouring frames so the look
+  changes in blocks rather than flickering.
+- Phone cameras differ from the decoders used here. The 2160p master, shown full
+  screen, gives the most margin when scanning a paused frame from a screen.
 - OpenCV's QR detector rarely reads artistic halftone codes, so it is reported
   but not required; zxing (the engine family behind many Android scanners) and
   zbar must both succeed.
-- The 4K master is too large for git (about 208 MB). The committed copy is the
-  1080p master, and `./pipeline.sh film` regenerates the 4K master in about seven
-  minutes.
+- The 2160p and 1080p masters are too large for git. The committed copy is the
+  43 MB shareable cut, and `./pipeline.sh film` regenerates every master in about
+  ten minutes on four cores.
