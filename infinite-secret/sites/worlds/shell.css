@@ -1,0 +1,42 @@
+/* Layout and typography of the generative destinations. */
+.title {
+  position: fixed; z-index: 20; top: max(22px, env(safe-area-inset-top)); inset-inline-start: 24px;
+  font-size: 12px; letter-spacing: .34em; text-transform: uppercase; opacity: .7; pointer-events: none;
+}
+.is-ar .title { letter-spacing: 0; font-size: 17px; text-transform: none; }
+.frame-no {
+  position: fixed; z-index: 20; bottom: max(22px, env(safe-area-inset-bottom)); inset-inline-end: 24px;
+  font: 11px/1 ui-monospace, 'SFMono-Regular', Menlo, monospace; letter-spacing: .18em; opacity: 0; transition: opacity 2s 1.5s;
+  direction: ltr;
+}
+.revealed .frame-no { opacity: .45; }
+.veil { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 1.6s ease;
+  background: radial-gradient(ellipse at var(--vx, 50%) var(--vy, 50%), color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 35%, transparent) 45%, transparent 75%); }
+.message {
+  position: fixed; z-index: 25; margin: 0; pointer-events: none; color: var(--fg);
+  font-size: clamp(26px, 4.4vw, 56px); line-height: 1.18; text-wrap: balance;
+  text-shadow: 0 0 24px var(--bg), 0 0 2px var(--bg);
+}
+.is-ar .message { line-height: 1.6; font-size: clamp(26px, 4.6vw, 54px); }
+.after { position: fixed; z-index: 25; inset: auto 0 0 0; }
+
+.layout-center .message { inset: 50% 0 auto 0; transform: translateY(-50%); margin: 0 auto; max-width: min(17em, 86vw); text-align: center; }
+.layout-low-left .message { bottom: 13vh; inset-inline-start: 7vw; max-width: min(13em, 82vw); text-align: start; }
+.layout-low-left { --vx: 22%; --vy: 78%; }
+.layout-high-right .message { top: 16vh; inset-inline-end: 7vw; max-width: min(12em, 82vw); text-align: end; }
+.layout-high-right { --vx: 78%; --vy: 26%; }
+.layout-column .message { inset: 50% 0 auto 0; transform: translateY(-50%); margin: 0 auto; max-width: min(9.5em, 78vw); text-align: center; font-size: clamp(22px, 3.2vw, 38px); line-height: 1.4; }
+.layout-scatter .message { inset: 50% 0 auto 0; transform: translateY(-50%); margin: 0 auto; max-width: min(15em, 88vw); text-align: center; word-spacing: .25em; }
+.layout-edge .message { bottom: 9vh; inset-inline: 7vw; text-align: start; font-size: clamp(24px, 3.6vw, 46px); max-width: 22em; }
+.layout-edge { --vx: 30%; --vy: 85%; }
+.layout-edge .message::before { content: ''; display: block; width: 48px; height: 1px; background: var(--accent); margin-bottom: 22px; }
+
+@media (min-aspect-ratio: 5/4) {
+  .layout-edge .message:not(:lang(ar)) { }
+}
+@media (max-width: 640px) {
+  .layout-low-left .message, .layout-high-right .message { inset-inline: 7vw; max-width: none; }
+}
+
+/* worlds that write the message into their own canvas keep the DOM copy for screen readers only */
+.owns-text .message { clip-path: inset(50%); opacity: 0 !important; }
