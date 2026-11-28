@@ -2,6 +2,7 @@
 // its own index.html, runtime copy, fonts, styles, scripts and content.
 // Any folder can be deployed alone (its own origin, subdomain or host).
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -163,6 +164,16 @@ for (const d of manifest.destinations) {
     for (const file of fs.readdirSync(src)) {
       if (['site.json', 'body.html'].includes(file)) continue;
       fs.cpSync(path.join(src, file), path.join(siteDir, file), { recursive: true });
+    }
+    if (meta.frameImage) {
+      // the very frame of the film that carries this site's code: a still of it
+      // lives next to the page (written from the 4K render when present)
+      const tag = `f${String(d.frame).padStart(4, '0')}`;
+      const full = path.join(ROOT, 'out/frames', `${tag}.png`), thumb = path.join(ROOT, 'out/thumbs', `${tag}.jpg`);
+      const dest = path.join(siteDir, 'frame.jpg');
+      if (fs.existsSync(full)) execFileSync('python3', ['-c', 'import sys;from PIL import Image;im=Image.open(sys.argv[1]).convert("RGB");im.thumbnail((1280,720),Image.LANCZOS);im.save(sys.argv[2],quality=84,optimize=True,progressive=True)', full, dest]);
+      else if (fs.existsSync(thumb)) fs.copyFileSync(thumb, dest);
+      else console.warn(`! ${f.slug}: no film frame ${tag} yet`);
     }
     const body = fs.existsSync(path.join(src, 'body.html')) ? fs.readFileSync(path.join(src, 'body.html'), 'utf8') : '';
     const fill = (v) => (typeof v === 'string' ? fillFrame(fmtName(v), d.frame) : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v);

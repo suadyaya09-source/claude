@@ -1,0 +1,5 @@
+canvas.stage { cursor: pointer; }
+#stage { position: fixed; left: 0; right: 0; bottom: 13vh; text-align: center; margin: 0; font-family: var(--font-ar-text); font-size: clamp(19px, 4vw, 26px); opacity: 0; transition: opacity 1s; z-index: 5; pointer-events: none; }
+#stage.on { opacity: .85; }
+#final { position: fixed; left: 0; right: 0; bottom: 10vh; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 20em; font-family: var(--font-ar); font-size: clamp(26px, 6vw, 46px); line-height: 1.7; color: var(--accent); }

@@ -331,7 +331,7 @@ export const sound = (() => {
       s.buffer = b; s.connect(f); f.connect(g); g.connect(master); g.connect(verb); s.start();
     },
     toggle(parent = document.body) {
-      const b = el('button', { class: 'sound-toggle', type: 'button', 'aria-label': 'Sound' });
+      const b = el('button', { class: 'sound-toggle', type: 'button', 'aria-label': 'الصوت' });
       const paint = () => { b.classList.toggle('off', !on); b.innerHTML = '<i></i><i></i><i></i><i></i>'; };
       paint();
       b.addEventListener('click', (e) => { e.stopPropagation(); api.unlock(); api.set(!on); paint(); });

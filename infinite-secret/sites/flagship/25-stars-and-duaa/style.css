@@ -1,0 +1,8 @@
+canvas.stage { cursor: pointer; }
+#card { position: fixed; left: 0; right: 0; bottom: max(14vh, 90px); margin: 0 auto; width: min(30em, 88vw); text-align: center; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .9s, transform .9s; transform: translateY(10px); }
+#card.on { opacity: 1; transform: none; }
+#card .kind { font-family: var(--font-ar); font-size: 15px; margin-bottom: 8px; }
+#card.love .kind { color: #e9c46a; } #card.duaa .kind { color: #cfd8ff; }
+#card p { margin: 0; font-family: var(--font-ar-text); font-size: clamp(20px, 4.4vw, 28px); line-height: 1.95; text-shadow: 0 0 20px #05060f; }
+#final { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 22em; font-family: var(--font-ar); font-size: clamp(22px, 4.4vw, 34px); line-height: 1.9; text-shadow: 0 0 26px #05060f, 0 0 8px #05060f; }

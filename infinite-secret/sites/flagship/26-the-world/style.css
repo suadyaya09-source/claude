@@ -1,0 +1,8 @@
+canvas.stage { cursor: grab; touch-action: none; }
+#card { position: fixed; left: 0; right: 0; bottom: max(10vh, 70px); margin: 0 auto; width: min(24em, 86vw); text-align: center; z-index: 5; pointer-events: none; padding: 20px 20px 22px; border-radius: 22px; background: rgba(255,250,240,.92); color: #2a2238; box-shadow: 0 20px 60px rgba(0,0,0,.35); opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .7s, transform .7s cubic-bezier(.2,.9,.2,1.2); }
+#card.on { opacity: 1; transform: none; }
+#card .name { font-family: var(--font-ar); color: #b5651d; font-size: 18px; margin-bottom: 8px; }
+#card p { margin: 0; font-family: var(--font-ar-text); font-size: clamp(19px, 4.4vw, 25px); line-height: 1.85; }
+#count { position: fixed; top: max(22px, env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font-family: var(--font-ar-text); font-size: 15px; opacity: .55; z-index: 5; pointer-events: none; }
+#final { position: fixed; left: 0; right: 0; top: 9vh; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 21em; font-family: var(--font-ar-text); font-size: clamp(21px, 4.6vw, 31px); line-height: 1.9; text-shadow: 0 0 22px #0b1026, 0 0 6px #0b1026; }

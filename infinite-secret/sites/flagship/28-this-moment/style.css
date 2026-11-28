@@ -1,0 +1,7 @@
+canvas.stage { cursor: pointer; }
+#intro { position: fixed; left: 0; right: 0; top: max(70px, 9vh); margin: 0; text-align: center; font-family: var(--font-ar); font-size: clamp(18px, 4.2vw, 24px); z-index: 5; pointer-events: none; padding: 0 8vw; }
+#text { position: fixed; left: 0; right: 0; bottom: 0; padding: 22vh 9vw max(9vh, 60px); text-align: center; z-index: 6; pointer-events: none; background: linear-gradient(to top, #000 62%, rgba(0,0,0,0)); opacity: 0; transition: opacity 1.4s; }
+#text.on { opacity: 1; }
+#message { margin: 0 auto; max-width: 21em; font-family: var(--font-ar-text); font-size: clamp(20px, 4.6vw, 28px); line-height: 1.95; }
+#more p { margin: 1em auto 0; max-width: 23em; font-family: var(--font-ar-text); font-size: clamp(17px, 3.8vw, 22px); line-height: 1.9; opacity: .82; }
+#more .signoff { color: #fff; opacity: 0; }
