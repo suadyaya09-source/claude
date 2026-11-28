@@ -1,0 +1,14 @@
+{
+ "hint": "scroll, swipe or use the arrow keys to walk",
+ "rooms": [
+  {"title": "On Kindness", "medium": "Warm light on patience, ongoing", "text": "The museum opens with kindness because everything else here began with it. Notice how the circles never press against each other; they simply make room."},
+  {"title": "On Curiosity", "medium": "Branching lines, questions, more questions", "text": "A study of a mind that keeps opening new doors. The curator was unable to find where the branches end, and decided that this is the point."},
+  {"title": "On Courage", "medium": "Two strong diagonals and one quiet decision", "text": "Courage is rarely loud. In this piece it is a single line that keeps going even where the canvas would have been easier to leave empty."},
+  {"title": "On Patience", "medium": "Layered fields of colour, slowly", "text": "Each band was painted only after the one beneath it was dry. Visitors are advised to stand here a little longer than feels necessary."},
+  {"title": "On Warmth", "medium": "Gradients of afternoon", "text": "The gallery's heating bill dropped noticeably after this piece was installed. Scientists are still investigating. We have a theory."},
+  {"title": "On Grace", "medium": "One unbroken line", "text": "Drawn without lifting the pen once. It wanders, it turns, it never hurries, and it arrives exactly where it meant to."}
+ ],
+ "finalTitle": "The Permanent Collection",
+ "finalMedium": "Dedicated entirely to {name}",
+ "final": "Every room in this museum was a portrait of a quality. This last one is a portrait of the person who made the others possible. It is the only room that will never close."
+}

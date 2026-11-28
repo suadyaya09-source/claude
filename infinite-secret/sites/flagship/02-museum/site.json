@@ -1,0 +1,5 @@
+{
+ "three": true,
+ "palette": {"bg": "#0d0c0b", "fg": "#efe9df", "accent": "#d2aa6b", "soft": "#2a2622"},
+ "fonts": {"display": "bodoni-moda", "text": "newsreader", "italic": true, "textItalic": true}
+}

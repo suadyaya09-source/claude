@@ -1,0 +1,20 @@
+canvas.stage { cursor: grab; }
+canvas.stage:active { cursor: grabbing; }
+#hud { position: fixed; top: max(22px, env(safe-area-inset-top)); inset-inline-start: 26px; z-index: 20; pointer-events: none; }
+#count { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; font-variant-numeric: oldstyle-nums; }
+.is-ar #count { letter-spacing: 0; font-size: 15px; }
+#card {
+  position: fixed; z-index: 30; width: min(320px, 78vw); padding: 22px 24px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(20, 26, 43, .78), rgba(6, 8, 14, .66)); border: 1px solid rgba(168, 200, 255, .22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 2px;
+  opacity: 0; transform: translateY(8px) scale(.98); transition: opacity .7s, transform .7s cubic-bezier(.2,.7,.1,1);
+}
+#card.on { opacity: 1; transform: none; }
+#card p { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 21px; line-height: 1.35; }
+.is-ar #card p { font-family: var(--font-ar); font-style: normal; font-size: 22px; line-height: 1.7; }
+#card::before { content: ''; position: absolute; top: -6px; inset-inline-start: 22px; width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 18px var(--accent); }
+#final { position: fixed; inset: auto 0 9vh 0; z-index: 25; text-align: center; pointer-events: none; padding: 0 7vw; }
+#name { margin: 0 0 10px; font-size: 13px; letter-spacing: .5em; text-transform: uppercase; opacity: 0; font-style: normal; }
+.is-ar #name { letter-spacing: 0; font-size: 20px; }
+#final p { margin: 0 auto; max-width: 30em; font-size: clamp(22px, 3vw, 34px); line-height: 1.35; font-style: italic; opacity: 0; }
+.is-ar #final p { font-style: normal; line-height: 1.75; }
