@@ -1,0 +1,4 @@
+{
+ "palette": {"bg": "#0f121a", "fg": "#ece8df", "accent": "#e9c46a", "soft": "#1d2330"},
+ "fonts": {"display": "instrument-serif", "text": "jetbrains-mono", "italic": true}
+}

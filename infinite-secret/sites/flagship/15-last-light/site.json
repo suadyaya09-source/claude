@@ -1,0 +1,4 @@
+{
+ "palette": {"bg": "#000000", "fg": "#f4e8d0", "accent": "#ffb45e", "soft": "#1a120b"},
+ "fonts": {"display": "gloock", "text": "figtree"}
+}
