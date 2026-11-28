@@ -1,0 +1,11 @@
+{
+ "hint": {"en": "drag sideways to move the sunlight · up and down to turn the moon", "ar": "اسحبي أفقيًا لتحرّكي ضوء الشمس · وعموديًا لتديري القمر"},
+ "phases": [
+  {"name": {"en": "New Moon", "ar": "المحاق"}, "text": {"en": "Even when nothing seems to shine, the light is only waiting on the other side.", "ar": "حتى حين لا يبدو أن شيئًا يضيء، يكون الضوء منتظرًا في الجهة الأخرى."}},
+  {"name": {"en": "Crescent", "ar": "الهلال"}, "text": {"en": "A sliver is enough to begin. Every bright thing starts thin.", "ar": "خيطٌ رفيع من الضوء يكفي للبداية، فكل شيءٍ مضيء يبدأ رقيقًا."}},
+  {"name": {"en": "First Quarter", "ar": "التربيع الأول"}, "text": {"en": "Half in light, half in thought. I like the way you hold both.", "ar": "نصفٌ في الضوء ونصفٌ في التأمّل، ويعجبني كيف تحملين الاثنين معًا."}},
+  {"name": {"en": "Gibbous", "ar": "الأحدب"}, "text": {"en": "Almost complete, and already lovely. Some things do not need to be finished to be beautiful.", "ar": "يوشك أن يكتمل، وهو جميلٌ منذ الآن؛ فبعض الأشياء لا تحتاج إلى أن تكتمل لتكون جميلة."}},
+  {"name": {"en": "Full Moon", "ar": "البدر"}, "text": {"en": "And then, all at once, the whole of it. This is how you appear to the people who love you.", "ar": "ثم يظهر كاملًا دفعةً واحدة، وهكذا تبدين لمن يحبّونكِ."}}
+ ],
+ "final": {"en": "The moon itself never changes; only the light falling on it does. Whatever phase your days are in, you are whole.", "ar": "القمر نفسه لا يتغيّر، وإنما يتغيّر الضوء الذي يسقط عليه. وأيًّا كانت المرحلة التي تمرّ بها أيامكِ، فأنتِ كاملة."}
+}

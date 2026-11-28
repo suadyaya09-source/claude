@@ -1,0 +1,12 @@
+canvas.stage { cursor: ew-resize; }
+#phase { position: fixed; left: 0; right: 0; bottom: 11vh; text-align: center; z-index: 5; pointer-events: none; padding: 0 8vw; }
+#phase .name { font-size: 13px; letter-spacing: .4em; text-transform: uppercase; opacity: .6; margin-bottom: 10px; }
+.is-ar #phase .name { letter-spacing: 0; font-size: 20px; text-transform: none; }
+#phase .text { margin: 0 auto; max-width: 24em; font-family: var(--font-display); font-style: italic; font-size: clamp(19px, 2.3vw, 27px); line-height: 1.4; transition: opacity .9s; }
+.is-ar #phase .text { font-family: var(--font-ar); font-style: normal; line-height: 1.8; }
+#dots { position: fixed; top: 50%; inset-inline-start: 26px; transform: translateY(-50%); list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; z-index: 5; }
+#dots li { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--fg); opacity: .35; transition: all .6s; }
+#dots li.seen { background: var(--accent); border-color: var(--accent); opacity: .9; }
+#final { position: fixed; top: 9vh; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 20em; font-size: clamp(24px, 3.4vw, 42px); line-height: 1.25; font-style: italic; }
+.is-ar #final p { font-family: var(--font-ar); font-style: normal; line-height: 1.75; }
