@@ -5,3 +5,9 @@ canvas.stage { cursor: pointer; }
 #final { position: fixed; inset: 0; display: grid; place-items: center; z-index: 12; pointer-events: none; padding: 0 9vw; }
 #final p { margin: 0; max-width: 18em; text-align: center; font-family: var(--font-ar); font-size: clamp(30px, 4.6vw, 64px); line-height: 1.18; color: #1b1915; text-shadow: 0 0 40px rgba(255,248,236,1); }
 #tally { position: fixed; top: max(24px, env(safe-area-inset-top)); left: 26px; font: 12px var(--font-ar-text);  opacity: .5; z-index: 10; }
+
+#note p { line-height: 1.8; font-size: clamp(20px, 2.6vw, 30px); }
+#final { flex-direction: column; }
+#final p { line-height: 1.6; }
+#final .signoff { text-align: center; color: #8a4a26; }
+#final { display: flex; align-items: center; justify-content: center; }

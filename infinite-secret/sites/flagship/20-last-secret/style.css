@@ -8,3 +8,14 @@ canvas.stage { cursor: pointer; }
 #final .coda { margin-top: 18px; font-size: 12px; letter-spacing: .4em; text-transform: uppercase; color: var(--accent); opacity: 0; transition: opacity 2.5s; }
 .is-ar #final .coda { letter-spacing: 0; font-size: 18px; font-family: var(--font-ar); text-transform: none; }
 #final .coda.on { opacity: .85; }
+
+#letter { position: fixed; inset: 12vh 8vw 30vh; max-width: 34em; margin: 0 auto; overflow-y: auto; z-index: 6; opacity: 0; transition: opacity 1.6s; scrollbar-width: none;
+  font-family: var(--font-ar-text); font-size: clamp(17px, 2.1vw, 23px); line-height: 2; color: #f6f1e7; text-shadow: 0 0 18px #000, 0 0 4px #000; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); pointer-events: auto; }
+#letter.on { opacity: 1; }
+#letter.done { opacity: .28; }
+#letter p { margin: 0 0 1em; }
+#letter p:first-child { font-family: var(--font-ar); font-size: 1.4em; color: var(--accent); }
+#final { opacity: 0; transition: opacity 1s; }
+#final.on { opacity: 1; }
+#final p { font-family: var(--font-ar); font-size: clamp(20px, 2.6vw, 30px); line-height: 1.9; white-space: pre-line; }
+#final .coda { font-family: var(--font-ar); font-size: clamp(24px, 3vw, 34px); }

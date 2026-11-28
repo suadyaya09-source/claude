@@ -391,3 +391,13 @@ export function mixHex(a, b, k) {
   const A = hexRgb(a), B = hexRgb(b);
   return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;
 }
+
+// ------------------------------------------------------------------ signature
+// Each experience signs off in its own words and place; this only fades it in.
+export function signoff(afterEl, text, { delay = 500, cls = 'signoff' } = {}) {
+  if (!text || !afterEl) return null;
+  const n = el('div', { class: cls }, fmt(text));
+  afterEl.after(n);
+  n.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 0.88, transform: 'none' }], { duration: 1800, delay, fill: 'forwards' });
+  return n;
+}

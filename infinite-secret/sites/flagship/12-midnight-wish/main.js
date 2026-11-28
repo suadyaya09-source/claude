@@ -52,6 +52,7 @@ void main(){
   col=vec3(1.,.98,.94)*albedo*lam*1.35*limb + vec3(.008,.009,.014)*(1.-lam)*n.z;
   col+= vec3(.006,.007,.012)*smoothstep(.0,.3,-dot(n,sun)); // earthshine
  }
+ col+=vec3(.03,.035,.06)*(0.5-0.5*cos(uSun))*smoothstep(1.4,0.2,length(uv));
  float halo=smoothstep(R*1.5,R,d)*(1.-step(d,R))*.004*max(dot(normalize(vec3(uv,0.)),vec3(sun.x,0.,0.))*.5+.5,0.);
  col+=vec3(.75,.8,1.)*halo;
  gl_FragColor=vec4(pow(col,vec3(.4545)),1.);
@@ -67,17 +68,22 @@ try {
 const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 const U = (n) => gl.getUniformLocation(prog, n);
-let sunA = 0.02, spin = 0, tilt = 0.1, vSun = 0, vSpin = 0.02, seen = new Set(), current = -1, finished = false;
+let sunA = 0.02, phaseTarget = 0.02, spin = 0, tilt = 0.1, vSun = 0, vSpin = 0.02, seen = new Set(), current = -1, finished = false;
 const phaseAt = (a) => { const k = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); const f = 1 - Math.abs(Math.PI - k) / Math.PI; return f < 0.12 ? 0 : f < 0.4 ? 1 : f < 0.62 ? 2 : f < 0.88 ? 3 : 4; };
 let drag = null;
-S.canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; });
+S.canvas.addEventListener('pointerdown', (e) => {
+  drag = [e.clientX, e.clientY];
+  // a touch on the moon itself brings the next phase and its prayer
+  const cx = S.w / 2, cy = S.h / 2 + Math.min(S.w, S.h) * 0.06, r = Math.min(S.w, S.h) * 0.36;
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) < r) { const ph = Math.min(4, phaseAt(sunA) + 1); phaseTarget = [0.02, 0.65, 1.57, 2.4, Math.PI][ph]; R.sound.bell(330 + ph * 40, { gain: 0.05 }); }
+});
 addEventListener('pointerup', () => { drag = null; });
 addEventListener('pointermove', (e) => { if (!drag) return; vSun = (e.clientX - drag[0]) * 0.0009; vSpin = (e.clientY - drag[1]) * 0.0012; drag = [e.clientX, e.clientY]; });
 const box = R.$('#phase');
 function paintPhase(i) {
   const p = C.phases[i];
-  box.querySelector('.name').textContent = R.t(p.name);
-  box.querySelector('.text').textContent = R.t(p.text);
+  box.querySelector('.name').textContent = p.name;
+  box.querySelector('.text').textContent = p.text;
 }
 function setPhase(i) {
   if (i === current) return;
@@ -90,13 +96,14 @@ function setPhase(i) {
 async function finale() {
   finished = true;
   R.sound.pad([196, 261.63, 329.63, 392], 9, 0.04);
-  await R.reveal(R.$('#final p'), R.t(C.final), 'blur', { stagger: 80, duration: 1400 });
+  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 90, duration: 1400 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 R.sound.toggle();
-R.onLang(() => { if (current >= 0) paintPhase(current); if (finished) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 R.loop((dt, t) => {
-  if (!drag) { vSun *= 0.95; vSpin = R.lerp(vSpin, 0.0004, 0.02); if (P.idle() > 7) vSun = R.lerp(vSun, 0.006, 0.02); }
+  if (!drag) { vSun *= 0.95; vSpin = R.lerp(vSpin, 0.0004, 0.02); if (P.idle() > 7 && t - (window.__g || 0) > 5) { window.__g = t; phaseTarget = [0.02, 0.65, 1.57, 2.4, Math.PI][Math.min(4, phaseAt(sunA) + 1)]; } }
+  if (!drag) sunA += (phaseTarget - sunA) * Math.min(1, dt * 1.2); else phaseTarget = sunA;
   sunA += vSun; spin += vSpin; tilt = 0.12 + Math.sin(t * 0.07) * 0.05;
   setPhase(phaseAt(sunA));
   if (!ok) return;
@@ -106,7 +113,7 @@ R.loop((dt, t) => {
 });
 const QA = new URLSearchParams(location.search).get('qa');
 R.intro('iris', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
-  const h = R.hint(R.t(C.hint));
+  const h = R.hint(C.hint);
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
-  if (QA) { [0, 1, 2, 3].forEach((i) => seen.add(i)); sunA = Math.PI; }
+  if (QA) { [0, 1, 2, 3].forEach((i) => seen.add(i)); sunA = phaseTarget = Math.PI; }
 });

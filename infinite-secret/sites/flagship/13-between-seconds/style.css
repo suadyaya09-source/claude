@@ -10,3 +10,7 @@
 #timeline .head span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font: 10px var(--font-ar-text); letter-spacing: .1em; color: var(--accent); white-space: nowrap; }
 #final { position: fixed; inset: 0; display: grid; place-items: center; z-index: 7; pointer-events: none; padding: 0 9vw; }
 #final p { text-shadow: 0 0 26px #0f121a, 0 0 8px #0f121a; margin: 0; max-width: 17em; text-align: center; font-size: clamp(28px, 4.2vw, 56px); line-height: 1.15; font-style: normal; }
+
+#reason p { line-height: 1.6; }
+#final { flex-direction: column; display: flex; align-items: center; justify-content: center; }
+#final .signoff { text-align: center; }

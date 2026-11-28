@@ -35,3 +35,7 @@ section .orn { position: absolute; inset-inline-start: -4vw; top: 50%; font-fami
 .is-ar .fx-ps p { font-style: normal; }
 #progress { position: fixed; inset-inline-start: 0; top: 0; bottom: 0; width: 2px; background: rgba(42,32,24,.06); z-index: 5; }
 #progress i { display: block; width: 100%; background: var(--accent); height: var(--h, 0%); }
+
+section p { line-height: 1.95; }
+.fx-salute p { font-size: clamp(44px, 9vw, 96px); }
+.fx-sign .name { font-family: var(--font-ar); }

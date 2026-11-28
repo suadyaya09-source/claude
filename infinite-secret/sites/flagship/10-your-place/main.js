@@ -20,9 +20,17 @@ seed();
 let influence = 0, stepShown = -1, forming = 0, finished = false;
 const P = R.pointer(S.canvas);
 function makeTargets() {
-  const pts = R.textPoints('you', { font: '600 360px ' + (getComputedStyle(document.body).getPropertyValue('--font-display') || 'sans-serif'), step: 5, width: 1300, height: 600 });
-  const sc = Math.min(S.w * 0.9, S.h * 1.9);
-  for (let i = 0; i < N; i++) { const p = pts[i % pts.length]; tx[i] = S.w / 2 + p[0] * sc + (rand() - 0.5) * 3; ty[i] = S.h * 0.42 + p[1] * sc + (rand() - 0.5) * 3; }
+  // 62% trace a heart curve (x = 16 sin^3 t, y = 13 cos t - 5 cos 2t - 2 cos 3t - cos 4t),
+  // the rest write her name inside it
+  const name = R.textPoints(R.nameOf(), { font: '400 300px ' + (getComputedStyle(document.body).getPropertyValue('--font-ar') || 'serif'), step: 5, width: 1200, height: 520, dir: 'rtl' });
+  const hs = Math.min(S.w, S.h) * 0.026, cx = S.w / 2, cy = S.h * 0.42;
+  const nameSc = Math.min(S.w * 0.42, S.h * 0.62);
+  for (let i = 0; i < N; i++) {
+    if (i % 100 < 62) {
+      const t = (i / N) * Math.PI * 2 * 7.3, j = (rand() - 0.5) * 1.4;
+      tx[i] = cx + (16 * Math.sin(t) ** 3) * hs * (1 + j * 0.02); ty[i] = cy - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * hs * (1 + j * 0.02);
+    } else { const p = name[i % name.length]; tx[i] = cx + p[0] * nameSc; ty[i] = cy + p[1] * nameSc - hs * 1.5; }
+  }
 }
 function step(i) {
   if (i <= stepShown) return; stepShown = i;
@@ -35,7 +43,8 @@ async function finale() {
   makeTargets();
   R.sound.pad([98, 146.83, 196, 246.94], 10, 0.05);
   await R.wait(3200);
-  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 60, duration: 1200 });
+  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 90, duration: 1300 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 R.sound.toggle();
 let hum = 0;

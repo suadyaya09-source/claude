@@ -10,3 +10,7 @@ canvas.stage { cursor: ew-resize; }
 #final { position: fixed; top: 9vh; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
 #final p { margin: 0 auto; max-width: 20em; font-size: clamp(24px, 3.4vw, 42px); line-height: 1.25; font-style: normal; }
 .is-ar #final p { font-family: var(--font-ar); font-style: normal; line-height: 1.75; }
+
+canvas.stage { cursor: pointer; }
+#phase .text { line-height: 1.9; }
+#final p { line-height: 1.8; }

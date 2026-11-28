@@ -13,7 +13,7 @@ function load(i) {
   for (const [x, y, want] of lv.mirrors) grid.cells.set(`${x},${y}`, { x, y, want, cur: want === '/' ? '\\' : '/', anim: 0 });
   for (const [x, y] of lv.decoys) grid.cells.set(`${x},${y}`, { x, y, want: null, cur: (x + y) % 2 ? '/' : '\\', anim: 0 });
   solved = false; glow = 0;
-  R.$('#level').textContent = `${String(i + 1).padStart(2, '0')} / ${String(C.levels.length).padStart(2, '0')}`;
+  R.$('#level').textContent = `${R.arNum(i + 1)} / ${R.arNum(C.levels.length)}`;
   trace();
 }
 function trace() {
@@ -56,7 +56,8 @@ async function win() {
     R.sound.pad([261.63, 329.63, 392, 493.88], 9, 0.045);
     await R.wait(1500);
     R.$('#final').classList.add('on');
-    await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 65, duration: 1100 });
+    await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 80, duration: 1100 });
+    R.signoff(R.$('#final p'), C.signature);
   }
 }
 R.sound.toggle();

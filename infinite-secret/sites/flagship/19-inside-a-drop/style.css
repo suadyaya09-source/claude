@@ -5,3 +5,6 @@ canvas.stage { cursor: zoom-in; }
 #final { position: fixed; top: 9vh; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
 #final p { margin: 0 auto; max-width: 19em; font-family: var(--font-ar); font-size: clamp(24px, 3.4vw, 42px); line-height: 1.22; color: var(--fg); }
 .is-ar #final p { font-family: var(--font-ar); line-height: 1.7; }
+
+#caption { line-height: 1.8; }
+#final p { line-height: 1.7; }

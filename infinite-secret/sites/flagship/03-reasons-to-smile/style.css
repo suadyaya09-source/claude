@@ -27,3 +27,7 @@ body { background: radial-gradient(ellipse at 50% 40%, #fbf8f2 0%, var(--bg) 60%
 
 .sig { position: fixed; inset: auto 0 calc(21vh - 3.2em); text-align: center; font-family: var(--font-ar); color: var(--accent); font-size: 18px; opacity: 0; z-index: 11; }
 #sentence { line-height: 1.8; }
+@media (max-width: 640px) {
+  .is-ar .word { font-size: 19px; padding: 4px 6px; }
+  #sentence { font-size: 22px; inset: auto 0 18vh; }
+}

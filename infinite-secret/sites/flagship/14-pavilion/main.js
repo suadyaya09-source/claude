@@ -60,7 +60,7 @@ function go(i) {
   if (i === idx) return;
   from = { p: camera.position.clone(), l: curLook.clone() }; to = { p: new THREE.Vector3(...stations[i].pos), l: new THREE.Vector3(...stations[i].look) }; k = 0; idx = i;
   room.classList.add('off');
-  setTimeout(() => { room.querySelector('.no').textContent = ['الأساس', 'الدرج', 'القناطر', 'النافذة', 'الأعمدة', 'الفناء'][i]; room.querySelector('p').textContent = C.rooms[i]; room.classList.remove('off'); }, 1300);
+  setTimeout(() => { room.querySelector('.no').textContent = C.roomNames[i]; room.querySelector('p').textContent = C.rooms[i]; room.classList.remove('off'); }, 1300);
   R.sound.bell([196, 220, 246.94, 293.66, 329.63, 392][i], { gain: 0.05 });
   visited.add(i);
   R.$('#nameplate').classList.toggle('on', i === stations.length - 1);
@@ -71,6 +71,7 @@ async function finale() {
   finished = true; room.classList.add('off');
   R.sound.pad([146.83, 196, 246.94, 293.66], 10, 0.04);
   await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 90, duration: 1200 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 const curLook = new THREE.Vector3(0, 3, -2);
 camera.position.set(30, 20, 40);

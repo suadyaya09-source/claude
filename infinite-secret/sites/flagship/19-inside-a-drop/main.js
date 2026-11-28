@@ -17,7 +17,7 @@ const caption = R.$('#caption');
 function say(text) { caption.classList.remove('on'); setTimeout(() => { caption.textContent = text; caption.classList.add('on'); }, 350); }
 S.canvas.addEventListener('pointerdown', (e) => {
   if (finished && mode === 'outside') return;
-  if (mode === 'outside') { mode = 'inside'; target = { x: 0, y: 0, z: 4.2 }; R.sound.noise(1.2, 0.03, 500); R.sound.tone(196, 3, { gain: 0.05 }); say(R.t(C.hint).split('·')[1]?.trim() || ''); return; }
+  if (mode === 'outside') { mode = 'inside'; target = { x: 0, y: 0, z: 4.2 }; R.sound.noise(1.2, 0.03, 500); R.sound.tone(196, 3, { gain: 0.05 }); say(C.hint.split('،')[1]?.trim() || ''); return; }
   if (mode === 'inside') {
     let best = -1, bd = 1e9;
     worlds.forEach((w, i) => { const [sx, sy] = toScreen(...worldPos(w)); const d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = i; } });
@@ -31,13 +31,14 @@ function enter(i) {
   const [x, y] = worldPos(worlds[i]); target = { x, y, z: 30 };
   visited.add(i);
   R.sound.bell([392, 440, 523.25, 587.33][i], { gain: 0.07 });
-  say(R.t({ en: worlds[i].en, ar: worlds[i].ar }));
+  say(worlds[i].text);
 }
 async function finale() {
   finished = true; mode = 'outside'; target = { x: 0, y: 0, z: 1 };
   R.sound.pad([196, 261.63, 329.63, 392], 9, 0.045);
   await R.wait(2400);
-  await R.reveal(R.$('#final p'), R.t(C.final), 'blur', { stagger: 70, duration: 1200 });
+  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 80, duration: 1200 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 function drawWorld(w, sx, sy, scale, t) {
   const s = 14 * scale;
@@ -66,7 +67,6 @@ function drawWorld(w, sx, sy, scale, t) {
   ctx.restore();
 }
 R.sound.toggle();
-R.onLang(() => { if (mode === 'world' && active >= 0) caption.textContent = R.t({ en: worlds[active].en, ar: worlds[active].ar }); if (finished) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 let ghostT = 0;
 R.loop((dt, t) => {
@@ -113,7 +113,7 @@ R.loop((dt, t) => {
 });
 const QA = new URLSearchParams(location.search).get('qa');
 R.intro('iris', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
-  const h = R.hint(R.t(C.hint));
+  const h = R.hint(C.hint);
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { [0, 1, 2, 3].forEach((i) => visited.add(i)); finale(); }
 });

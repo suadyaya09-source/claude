@@ -25,9 +25,8 @@ function target(st, i, t, out) {
   }
 }
 function makeName() {
-  const isAr = R.lang === 'ar';
-  const fam = getComputedStyle(document.body).getPropertyValue(isAr ? '--font-ar' : '--font-display');
-  nameT = R.textPoints(R.nameOf(), { font: `${isAr ? 400 : 500} 300px ${fam}`, step: 4, width: 1400, height: 520, dir: isAr ? 'rtl' : 'ltr' });
+  const fam = getComputedStyle(document.body).getPropertyValue('--font-ar');
+  nameT = R.textPoints(R.nameOf(), { font: `400 300px ${fam}`, step: 4, width: 1400, height: 520, dir: 'rtl' });
 }
 const out = [0, 0];
 function advance() {
@@ -36,7 +35,7 @@ function advance() {
   stage++; k = 0;
   if (stage === C.stages.length - 1) makeName();
   const el = R.$('#stage'); el.classList.remove('on');
-  setTimeout(() => { el.textContent = R.t(C.stages[stage]); el.classList.add('on'); }, 500);
+  setTimeout(() => { el.textContent = C.stages[stage]; el.classList.add('on'); }, 500);
   const chord = [261.63, 329.63, 392, 493.88, 587.33, 659.25, 783.99];
   R.sound.bell(chord[stage % chord.length] / 2, { gain: 0.06 });
   if (stage >= 4) R.sound.pad(chord.slice(0, stage - 1).map((f) => f / 2), 6, 0.025);
@@ -47,13 +46,24 @@ async function finale() {
   finished = true; R.$('#stage').classList.remove('on');
   R.sound.pad([130.81, 196, 261.63, 329.63, 392], 12, 0.045);
   await R.wait(900);
-  await R.reveal(R.$('#final p'), R.t(C.final), 'blur', { stagger: 70, duration: 1500 });
-  const coda = R.$('#final .coda'); coda.textContent = R.t(C.coda); coda.classList.add('on');
+  // the long letter, paragraph by paragraph, over the universe
+  const letter = R.$('#letter'); letter.classList.add('on');
+  for (const para of C.letter) {
+    const p = R.el('p'); letter.append(p);
+    await R.reveal(p, para, 'rise', { stagger: 55, duration: 1000 });
+    letter.scrollTo({ top: letter.scrollHeight, behavior: 'smooth' });
+    await R.wait(auto ? 900 : 1500);
+  }
+  await R.wait(1200);
+  letter.classList.add('done');
+  R.$('#final').classList.add('on');
+  await R.reveal(R.$('#final p'), C.final, 'lines', { stagger: 2200, duration: 1600 });
+  const coda = R.$('#final .coda'); coda.textContent = C.coda; coda.classList.add('on');
 }
+let auto = false;
 addEventListener('pointerdown', advance);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') advance(); });
 R.sound.toggle();
-R.onLang(() => { if (stage >= C.stages.length - 1) makeName(); if (stage >= 0 && !finished) R.$('#stage').textContent = R.t(C.stages[stage]); if (finished) { R.$('#final p').textContent = R.t(C.final); R.$('#final .coda').textContent = R.t(C.coda); } });
 let lastAdvance = 0;
 const P = R.pointer(window);
 R.loop((dt, t) => {
@@ -77,11 +87,11 @@ R.loop((dt, t) => {
   // the first point, alone, breathing
   if (stage <= 0) { const r = 3 + Math.sin(t * 2.2) * 1.2; const g = ctx.createRadialGradient(w / 2, h * 0.46, 0, w / 2, h * 0.46, r * 10); g.addColorStop(0, 'rgba(255,240,215,.9)'); g.addColorStop(1, 'rgba(255,240,215,0)'); ctx.fillStyle = g; ctx.fillRect(w / 2 - r * 10, h * 0.46 - r * 10, r * 20, r * 20); }
   ctx.globalCompositeOperation = 'source-over';
-  if (!finished && P.idle() > 6 && t - lastAdvance > 5.5) { lastAdvance = t; advance(); }
+  if (!finished && P.idle() > 6 && t - lastAdvance > 5.5) { lastAdvance = t; auto = true; advance(); }
 });
 const QA = new URLSearchParams(location.search).get('qa');
 R.intro('dot', { title: R.SITE.title.ar, min: QA ? 300 : 2400 }).then(() => {
-  const h = R.hint(R.t(C.hint));
+  const h = R.hint(C.hint);
   addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { stage = C.stages.length - 2; advance(); }
 });

@@ -80,3 +80,4 @@ body:not(.has-lang) .sound-toggle { inset-inline-end: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
 }
+.signoff { margin-top: 1em; font-family: var(--font-ar); color: var(--accent); font-size: clamp(16px, 2vw, 21px); opacity: 0; line-height: 1.6; }

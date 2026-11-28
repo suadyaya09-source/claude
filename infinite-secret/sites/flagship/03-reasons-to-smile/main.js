@@ -4,8 +4,8 @@ import * as R from './core.js';
 const C = R.SITE.content;
 const cloud = R.$('#cloud'), sentence = R.$('#sentence'), shelf = R.$('#shelf'), tally = R.$('#tally');
 const rand = R.rng(3003);
-let fit = Math.min(1, Math.max(0.42, innerWidth / 1150));
-addEventListener('resize', () => { fit = Math.min(1, Math.max(0.42, innerWidth / 1150)); });
+let fit = Math.min(1, Math.max(0.36, innerWidth / 1150));
+addEventListener('resize', () => { fit = Math.min(1, Math.max(0.36, innerWidth / 1150)); });
 const words = C.pairs.map((p, i) => {
   // distribute on a loose sphere shell so the field has depth in every direction
   const u = rand() * 2 - 1, th = rand() * Math.PI * 2, r = 360 + rand() * 260, s = Math.sqrt(1 - u * u);
@@ -58,7 +58,7 @@ R.loop((dt, t) => {
     const x1 = w.x * cy - w.z * sy, z1 = w.x * sy + w.z * cy;
     const y1 = w.y * cx - z1 * sx, z2 = w.y * sx + z1 * cx;
     const depth = (z2 + 620) / 1240;
-    w.el.style.transform = `translate3d(${x1 * fit}px, ${(y1 + Math.sin(t * 0.6 + w.i) * 6) * (fit < 1 ? 1.5 * fit : 1)}px, ${z2 * fit}px) translate(-50%, -50%) scale(${w.scale * (0.55 + 0.45 * fit)})`;
+    w.el.style.transform = `translate3d(${x1 * fit}px, ${(y1 + Math.sin(t * 0.6 + w.i) * 6) * (fit < 1 ? 2.1 * fit : 1)}px, ${z2 * fit}px) translate(-50%, -50%) scale(${w.scale * (0.55 + 0.45 * fit)})`;
     w.el.style.opacity = String(R.clamp(0.15 + depth * 0.95));
     w.el.style.zIndex = String(Math.round(depth * 1000));
     w.el.style.filter = depth < 0.35 ? `blur(${(0.35 - depth) * 6}px)` : 'none';

@@ -24,14 +24,15 @@ const reason = R.$('#reason');
 function show(i) {
   if (i === current) return;
   current = i; reason.classList.add('off');
-  setTimeout(() => { reason.querySelector('.no').textContent = `00:00:0${String(i + 1).padStart(2, '0')}`; reason.querySelector('p').textContent = C.reasons[i]; reason.classList.remove('off'); }, 380);
+  setTimeout(() => { reason.querySelector('.no').textContent = `السبب ${R.arNum(i + 1)}`; reason.querySelector('p').textContent = C.reasons[i]; reason.classList.remove('off'); }, 380);
   if (!seen.has(i)) { seen.add(i); marks.children[i].classList.add('seen'); R.sound.tone(440 * Math.pow(2, [0, 2, 4, 7, 9, 12][i % 6] / 12), 1.8, { gain: 0.05, type: 'triangle' }); }
   if (seen.size >= 8 && !finished) setTimeout(finale, 3500);
 }
 async function finale() {
   finished = true; reason.classList.add('off'); tl.style.opacity = 0.25;
   R.sound.pad([220, 261.63, 329.63, 392], 9, 0.04);
-  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 70, duration: 1300 });
+  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 80, duration: 1300 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 R.sound.toggle();
 const P = R.pointer(window);
@@ -42,7 +43,7 @@ R.loop((dt, t) => {
   time = R.lerp(time, target, Math.min(1, dt * 6));
   const speed = Math.abs(time - prev) / Math.max(dt, 1e-3);
   head.style.left = `${time * 100}%`;
-  head.querySelector('span').textContent = `${(time * 0.999).toFixed(3)}s`;
+  head.querySelector('span').textContent = `${R.arNum((time * 0.999).toFixed(3))} ث`;
   const near = Math.round(time * N - 0.5);
   if (Math.abs(time * N - 0.5 - near) < 0.32 && near >= 0 && near < N) show(near);
   if (speed > 0.05 && t - tickT > 0.12) { tickT = t; R.sound.tone(1800, 0.05, { gain: 0.01, type: 'square', wet: false }); }
@@ -55,8 +56,8 @@ R.loop((dt, t) => {
   // a stopped clock
   const cx = w * 0.78, cy = h * 0.3, cr = Math.min(w, h) * 0.17;
   ctx.strokeStyle = 'rgba(236,232,223,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = 'rgba(236,232,223,.16)'; ctx.font = `${cr * 0.12}px ${getComputedStyle(document.body).getPropertyValue('--font-display')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; ctx.fillText(n, cx + Math.cos(a) * cr * 0.82, cy + Math.sin(a) * cr * 0.82); });
+  ctx.fillStyle = 'rgba(236,232,223,.16)'; ctx.font = `${cr * 0.13}px ${getComputedStyle(document.body).getPropertyValue('--font-ar')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ['١٢', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١'].forEach((n, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; ctx.fillText(n, cx + Math.cos(a) * cr * 0.82, cy + Math.sin(a) * cr * 0.82); });
   const sec = (time * 0.999) * Math.PI * 2 / 60 - Math.PI / 2 + 0.6;
   ctx.strokeStyle = 'rgba(233,196,106,.5)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sec) * cr * 0.9, cy + Math.sin(sec) * cr * 0.9); ctx.stroke();
   ctx.strokeStyle = 'rgba(236,232,223,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(-0.9) * cr * 0.5, cy + Math.sin(-0.9) * cr * 0.5); ctx.stroke();

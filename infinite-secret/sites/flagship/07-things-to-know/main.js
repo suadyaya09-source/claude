@@ -100,7 +100,7 @@ function openDoor(d) {
   R.sound.noise(0.9, 0.02, 500); R.sound.bell(tones[(opened * 2) % tones.length], { gain: 0.06 });
   if (d.final) { finale(); return; }
   opened++;
-  R.$('#tally').textContent = `${opened} / ${C.doors.length}`;
+  R.$('#tally').textContent = `${R.arNum(opened)} / ${R.arNum(C.doors.length)}`;
   note.querySelector('p').textContent = d.content.text; note.classList.remove('on'); void note.offsetWidth; note.classList.add('on');
   clearTimeout(note.t); note.t = setTimeout(() => note.classList.remove('on'), 7000);
   if (opened >= 6 && !last.g.visible) { last.g.visible = true; last.slot = Math.ceil(pos / 9) + 3; last.g.position.set(0, 3.1, -last.slot * 9 - 6); }
@@ -109,7 +109,8 @@ async function finale() {
   finished = true; note.classList.remove('on');
   R.sound.pad([196, 246.94, 293.66, 392], 9, 0.045);
   await R.wait(1400);
-  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 70, duration: 1300 });
+  await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 80, duration: 1300 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 75 : 58; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();

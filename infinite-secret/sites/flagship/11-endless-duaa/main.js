@@ -21,6 +21,7 @@ async function finale() {
   R.sound.pad([174.61, 220, 261.63, 349.23], 12, 0.04);
   await R.wait(1500);
   await R.reveal(R.$('#final p'), C.final, 'blur', { stagger: 120, duration: 1600 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 R.sound.toggle();
 R.loop((dt, t) => {

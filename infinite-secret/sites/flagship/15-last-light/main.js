@@ -35,14 +35,14 @@ function drawRoom(w, h) {
   // floorboards
   x.globalAlpha = 0.35; for (let i = 0; i < 14; i++) L([[i / 14, 0.8], [i / 14 - 0.05, 1]]); x.globalAlpha = 1;
   // the notes, written on the wall by hand
-  x.fillStyle = '#ffe2b2'; x.textAlign = 'center';
-  const fam = getComputedStyle(document.body).getPropertyValue('--font-display') || 'serif';
+  x.fillStyle = '#ffe2b2'; x.textAlign = 'center'; x.direction = 'rtl';
+  const fam = getComputedStyle(document.body).getPropertyValue('--font-ar') || 'serif';
   C.notes.forEach((n) => {
-    const fs = Math.max(12, Math.min(17, w / 70)); x.font = `${fs}px ${fam}`;
+    const fs = Math.max(14, Math.min(20, w / 58)); x.font = `${fs}px ${fam}`;
     const words = n.text.split(' '), lines = []; let line = '';
-    for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (x.measureText(tl).width > w * 0.2 && line) { lines.push(line); line = wd; } else line = tl; }
+    for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (x.measureText(tl).width > Math.max(150, w * 0.2) && line) { lines.push(line); line = wd; } else line = tl; }
     lines.push(line);
-    lines.forEach((l, i) => x.fillText(l, n.at[0] * w, n.at[1] * h + 60 + i * fs * 1.35));
+    lines.forEach((l, i) => x.fillText(l, n.at[0] * w, n.at[1] * h + 60 + i * fs * 1.7));
   });
   return c;
 }
@@ -54,7 +54,8 @@ async function finale() {
   finished = true;
   R.sound.pad([196, 246.94, 293.66, 392], 10, 0.045);
   await R.wait(2200);
-  await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 60, duration: 1100 });
+  await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 80, duration: 1100 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 R.sound.toggle();
 R.loop((dt, t) => {

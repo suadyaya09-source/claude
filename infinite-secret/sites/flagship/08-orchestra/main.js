@@ -34,7 +34,7 @@ function play(o, i) {
 function showStep(i) {
   if (i <= stepShown) return; stepShown = i;
   const el = R.$('#step'); el.classList.remove('on');
-  setTimeout(() => { el.textContent = R.t(C.steps[i]); el.classList.add('on'); }, 300);
+  setTimeout(() => { el.textContent = C.steps[i].text; el.classList.add('on'); }, 300);
 }
 async function finale() {
   done = true; R.$('#step').classList.remove('on');
@@ -42,7 +42,8 @@ async function finale() {
   melody.forEach((m, k) => setTimeout(() => { const o = orbs[m]; R.sound.tone(o.f, 3, { gain: 0.07 }); R.sound.tone(o.f * 0.5, 3, { gain: 0.04, type: 'triangle' }); o.glow = 1; rings.push({ x: o.x, y: o.y, r: o.size, c: o.c, life: 1 }); }, 1200 + k * 420));
   setTimeout(() => R.sound.pad([146.83, 220, 293.66, 369.99], 8, 0.04), 1200 + melody.length * 420);
   await R.wait(1600);
-  await R.reveal(R.$('#final p'), R.t(C.final), 'rise', { stagger: 70, duration: 1100 });
+  await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 80, duration: 1100 });
+  R.signoff(R.$('#final p'), C.signature);
 }
 S.canvas.addEventListener('pointerdown', (e) => {
   let best = -1, bd = 1e9;
@@ -50,7 +51,6 @@ S.canvas.addEventListener('pointerdown', (e) => {
   if (best >= 0 && bd < orbs[best].size * 2.2) play(orbs[best], best);
 });
 R.sound.toggle();
-R.onLang(() => { if (stepShown >= 0) R.$('#step').textContent = R.t(C.steps[stepShown]); if (done) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 let ghostT = 0;
 R.loop((dt, t) => {
