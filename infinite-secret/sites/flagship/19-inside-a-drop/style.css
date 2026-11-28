@@ -1,0 +1,7 @@
+canvas.stage { cursor: zoom-in; }
+#caption { position: fixed; bottom: 10vh; left: 0; right: 0; text-align: center; margin: 0 auto; max-width: min(24em, 86vw); font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 28px); line-height: 1.35; opacity: 0; transition: opacity 1s; pointer-events: none; z-index: 5; color: #f2fbfc; text-shadow: 0 0 18px rgba(4,30,38,.9); }
+.is-ar #caption { font-family: var(--font-ar); line-height: 1.8; }
+#caption.on { opacity: 1; }
+#final { position: fixed; top: 9vh; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 19em; font-family: var(--font-display); font-size: clamp(24px, 3.4vw, 42px); line-height: 1.22; color: var(--fg); }
+.is-ar #final p { font-family: var(--font-ar); line-height: 1.7; }

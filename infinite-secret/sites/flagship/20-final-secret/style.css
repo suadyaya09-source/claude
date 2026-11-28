@@ -1,0 +1,10 @@
+canvas.stage { cursor: pointer; }
+#stage { position: fixed; bottom: 12vh; left: 0; right: 0; text-align: center; margin: 0; font-size: clamp(20px, 2.6vw, 30px); font-style: italic; opacity: 0; transition: opacity 1.4s; pointer-events: none; z-index: 5; padding: 0 8vw; }
+.is-ar #stage { font-family: var(--font-ar); font-style: normal; }
+#stage.on { opacity: .85; }
+#final { position: fixed; bottom: 7vh; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 0 8vw; }
+#final p { margin: 0 auto; max-width: 25em; font-size: clamp(19px, 2.3vw, 28px); line-height: 1.4; font-style: italic; text-shadow: 0 0 16px #000; }
+.is-ar #final p { font-family: var(--font-ar); font-style: normal; line-height: 1.85; }
+#final .coda { margin-top: 18px; font-size: 12px; letter-spacing: .4em; text-transform: uppercase; color: var(--accent); opacity: 0; transition: opacity 2.5s; }
+.is-ar #final .coda { letter-spacing: 0; font-size: 18px; font-family: var(--font-ar); text-transform: none; }
+#final .coda.on { opacity: .85; }

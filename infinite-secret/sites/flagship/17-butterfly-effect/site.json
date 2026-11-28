@@ -1,0 +1,4 @@
+{
+ "palette": {"bg": "#ecebe6", "fg": "#252421", "accent": "#e2577a", "soft": "#d7d5cd"},
+ "fonts": {"ar": "markazi-text", "arText": "noto-naskh-arabic", "arWeights": ["400", "600"]}
+}

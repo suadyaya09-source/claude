@@ -1,0 +1,12 @@
+{
+ "hint": "touch a mirror to turn it · guide the light to the crystal",
+ "levels": [
+  {"cols": 5, "rows": 4, "src": [0, 1, "E"], "target": [4, 3], "mirrors": [[2, 1, "\\"], [2, 3, "\\"]], "decoys": [[3, 0], [1, 3]],
+   "line": "Light always finds a way, if something is willing to turn toward it."},
+  {"cols": 6, "rows": 5, "src": [0, 0, "E"], "target": [5, 4], "mirrors": [[3, 0, "\\"], [3, 2, "\\"], [5, 2, "\\"]], "decoys": [[1, 3], [4, 4], [1, 1]],
+   "line": "Every mirror here needed only a small change of angle. Most things do."},
+  {"cols": 7, "rows": 5, "src": [0, 4, "N"], "target": [6, 2], "mirrors": [[0, 1, "/"], [3, 1, "\\"], [3, 3, "/"], [1, 3, "\\"], [1, 0, "/"], [6, 0, "\\"]], "decoys": [[5, 3], [4, 4]],
+   "line": ""}
+ ],
+ "final": "This puzzle was never impossible. It only needed patience, curiosity, and someone willing to keep turning things toward the light. That someone is you."
+}

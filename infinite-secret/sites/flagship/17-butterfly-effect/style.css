@@ -1,0 +1,5 @@
+canvas.stage { cursor: pointer; }
+#whisper { position: fixed; top: 10vh; left: 0; right: 0; text-align: center; margin: 0; font-family: var(--font-ar); font-size: clamp(24px, 3vw, 34px); opacity: 0; transition: opacity 1.4s; pointer-events: none; z-index: 5; }
+#whisper.on { opacity: .8; }
+#final { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none; padding: 14vh 8vw 8vh; background: linear-gradient(to top, rgba(250,248,243,.95) 45%, rgba(250,248,243,0)); }
+#final p { margin: 0 auto; max-width: 22em; font-family: var(--font-ar); font-weight: 600; font-size: clamp(24px, 3.2vw, 40px); line-height: 1.6; color: #1e1d1a; }

@@ -1,0 +1,5 @@
+{
+ "palette": {"bg": "#f5efe3", "fg": "#2a2018", "accent": "#9d2b2b", "soft": "#e7dcc8"},
+ "fonts": {"display": "playfair-display", "text": "lora", "italic": true, "textItalic": true, "ar": "aref-ruqaa", "arText": "amiri"},
+ "bodyClass": "scroll"
+}
