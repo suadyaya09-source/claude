@@ -30,11 +30,16 @@
 .len-l.layout-column .msgbox, .len-xl.layout-column .msgbox { width: min(18em, 84vw); }
 .layout-column .message { font-size: clamp(21px, 4.4vw, 34px); line-height: 1.9; }
 .layout-scatter .msgbox { inset: 50% 0 auto 0; transform: translateY(-50%); margin: 0 auto; width: min(20em, 88vw); text-align: center; align-items: center; }
-.layout-scatter .message { word-spacing: .2em; }
+.layout-scatter .message { word-spacing: .06em; }
+.type-heavy .title { font-size: 21px; opacity: .8; }
+.type-heavy .message, .type-heavy.len-s .message, .type-heavy.verse .message, .type-heavy .sig { font-family: var(--font-ar-text); }
 .layout-edge .msgbox { bottom: 8vh; inset-inline: 7vw; text-align: start; max-width: 26em; }
 .layout-edge { --vx: 50%; --vy: 85%; }
 .layout-edge .kicker::before { content: ''; display: block; width: 48px; height: 1px; background: var(--accent); margin-bottom: 14px; }
 .owns-text .message { clip-path: inset(50%); opacity: 0 !important; height: 1px; }
+/* the world draws the words itself: kicker and signature step below them */
+.owns-text .msgbox { inset: auto 0 max(64px, 9vh) 0 !important; transform: none !important; width: auto !important; margin: 0 auto; text-align: center; align-items: center; }
+.owns-text .kicker { order: 2; margin: .6em 0 0; }
 @media (max-width: 640px) {
   .layout-low-left .msgbox, .layout-high-right .msgbox { inset-inline: 7vw; width: auto; }
   .layout-high-right .msgbox { top: 13vh; }

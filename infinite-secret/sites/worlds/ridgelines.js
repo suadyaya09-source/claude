@@ -4,7 +4,7 @@ export default function (api) {
   const { ctx, pal, rand, noise, P, R } = api;
   const L = rand.int(36, 54), S = 160;
   const lift = Array.from({ length: L }, () => new Float32Array(S));
-  let raised = 0;
+  let raised = 0, quiet = 1;
   const rough = rand.range(2, 5);
   return {
     frame(dt, t) {
@@ -17,6 +17,8 @@ export default function (api) {
         }
       }
       api.progress(raised / (L * S * gap * 0.12));
+      // once the words arrive the landscape steps back so it never competes with them
+      quiet = R.lerp(quiet, api.revealed ? 0.32 : 1, Math.min(1, dt * 0.8));
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
       for (let l = 0; l < L; l++) {
         const y = top + l * gap;
@@ -29,7 +31,7 @@ export default function (api) {
         }
         ctx.lineTo(x1, y + 2); ctx.lineTo(x0, y + 2); ctx.closePath();
         ctx.fillStyle = pal.bg; ctx.fill();
-        ctx.strokeStyle = R.rgba(l % 9 === 4 ? pal.accent : pal.fg, 0.9); ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = R.rgba(l % 9 === 4 ? pal.accent : pal.fg, 0.9 * quiet); ctx.lineWidth = 1.2; ctx.stroke();
       }
     },
   };

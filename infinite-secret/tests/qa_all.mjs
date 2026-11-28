@@ -65,7 +65,7 @@ async function check(d) {
     }
     // wait for the ending: the signature (or the flagship's last words) on screen
     const fc = flagContent(d);
-    const endings = d.kind === 'flagship' ? [fc.signature, fc.coda, fc.end].filter(Boolean).map((s) => s.replaceAll('{frame}', '').replaceAll('{name}', 'لينا').trim().slice(0, 12)) : [];
+    const endings = d.kind === 'flagship' ? [fc.signature, fc.coda, fc.end, fc.after, fc.for, fc.last2].filter(Boolean).map((s) => s.replaceAll('{frame}', '').replaceAll('{name}', 'لينا').trim().slice(0, 12)) : [];
     const deadline = Date.now() + (d.kind === 'flagship' ? 30000 : 14000);
     let seenEnd = false;
     while (Date.now() < deadline) {

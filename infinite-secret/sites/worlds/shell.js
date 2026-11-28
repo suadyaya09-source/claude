@@ -17,6 +17,8 @@ const text = S.message;
 const len = text.replace(/\s+/g, ' ').length;
 document.body.classList.add(len <= 70 ? 'len-s' : len <= 150 ? 'len-m' : len <= 250 ? 'len-l' : 'len-xl');
 if (text.includes('\n')) document.body.classList.add('verse');
+// very heavy display faces are for titles only: messages and signatures use the text face
+if (['badeen', 'lalezar', 'rakkas', 'vibes'].includes(S.typeId)) document.body.classList.add('type-heavy');
 
 const stage = R.makeCanvas(document.body, { ctx: cfg.context, dpr: Math.min(cfg.dprMax, window.devicePixelRatio || 1), alpha: false, glOptions: cfg.glOptions });
 const veil = R.el('div', { class: 'veil' });
@@ -69,7 +71,9 @@ async function doReveal() {
 }
 function scatter() {
   msg.querySelectorAll('.u').forEach((u) => {
-    u.animate([{ transform: 'none' }, { transform: `translate(${(rand() - 0.5) * 14}px, ${(rand() - 0.5) * 18}px)` }],
+    // a hand-placed feel only: small enough that lines never interleave and the
+    // reading order of the sentence stays obvious
+    u.animate([{ transform: 'none' }, { transform: `translate(${(rand() - 0.5) * 6}px, ${(rand() - 0.5) * 5}px) rotate(${(rand() - 0.5) * 2.4}deg)` }],
       { duration: 2400, easing: 'cubic-bezier(.2,.7,.1,1)', fill: 'forwards' });
   });
 }
