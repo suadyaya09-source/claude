@@ -1,0 +1,6 @@
+{
+  "_note": "Edit these to personalise every experience at once. {name} in any content file is replaced at build time.",
+  "name": { "en": "Lina", "ar": "لينا" },
+  "signature": { "en": "", "ar": "" },
+  "signatureNote": "Leave empty to keep every page unsigned, or add a short sign-off (for example a first name) that will appear discreetly at the end of each experience."
+}

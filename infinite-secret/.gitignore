@@ -1,0 +1,7 @@
+out/
+dist/
+node_modules/
+engine/qr/_cache/
+__pycache__/
+*.pyc
+out_render.log
