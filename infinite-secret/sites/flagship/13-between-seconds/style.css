@@ -1,5 +1,5 @@
 #reason { position: fixed; top: 16vh; left: 0; right: 0; text-align: center; z-index: 5; pointer-events: none; padding: 0 8vw; }
-#reason .no { font: 11px var(--font-text); letter-spacing: .28em; opacity: .5; margin-bottom: 14px; }
+#reason .no { font: 11px var(--font-ar-text); letter-spacing: .28em; opacity: .5; margin-bottom: 14px; }
 #reason p { text-shadow: 0 0 22px #0f121a, 0 0 6px #0f121a, 0 0 2px #0f121a; margin: 0 auto; max-width: 17em; font-size: clamp(26px, 3.8vw, 48px); line-height: 1.15; transition: opacity .7s, filter .7s; }
 #reason.off p { opacity: 0; filter: blur(8px); }
 #timeline { position: fixed; left: 8vw; right: 8vw; bottom: 11vh; height: 44px; z-index: 6; touch-action: none; cursor: ew-resize; }
@@ -7,6 +7,6 @@
 #timeline .marks i { position: absolute; top: 50%; width: 1px; height: 12px; transform: translate(-50%, -50%); background: rgba(236,232,223,.45); }
 #timeline .marks i.seen { background: var(--accent); height: 18px; }
 #timeline .head { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); border: 1px solid var(--accent); background: rgba(233,196,106,.15); }
-#timeline .head span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font: 10px var(--font-text); letter-spacing: .1em; color: var(--accent); white-space: nowrap; }
+#timeline .head span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font: 10px var(--font-ar-text); letter-spacing: .1em; color: var(--accent); white-space: nowrap; }
 #final { position: fixed; inset: 0; display: grid; place-items: center; z-index: 7; pointer-events: none; padding: 0 9vw; }
-#final p { text-shadow: 0 0 26px #0f121a, 0 0 8px #0f121a; margin: 0; max-width: 17em; text-align: center; font-size: clamp(28px, 4.2vw, 56px); line-height: 1.15; font-style: italic; }
+#final p { text-shadow: 0 0 26px #0f121a, 0 0 8px #0f121a; margin: 0; max-width: 17em; text-align: center; font-size: clamp(28px, 4.2vw, 56px); line-height: 1.15; font-style: normal; }

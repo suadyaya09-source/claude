@@ -76,7 +76,7 @@ function page({ title, lang, palette, fonts, site, body = '', three = false, bod
   const htmlLang = 'ar';
   const v = (name, pkg, fallback) => (pkg ? `--${name}:'${familyOf(pkg)}',${fallback};` : '');
   const vars = `--bg:${palette.bg};--fg:${palette.fg};--accent:${palette.accent};--soft:${palette.soft};` +
-    v('font-display', fonts.display, 'Georgia,serif') + v('font-text', fonts.text, 'Georgia,serif') +
+    v('font-display', fonts.display || fonts.ar, 'serif') + v('font-text', fonts.text || fonts.arText || fonts.ar, 'serif') +
     v('font-ar', fonts.ar, "'Noto Naskh Arabic',serif") + v('font-ar-text', fonts.arText || fonts.ar, 'serif');
   const icon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="${palette.bg}"/><circle cx="8" cy="8" r="3" fill="${palette.accent}"/></svg>`)}`;
   const importmap = three ? `<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>\n` : '';

@@ -106,7 +106,7 @@ R.loop((dt, t) => {
   if (P.idle() > 8 && !solved && t - ghostT > 2.6) { ghostT = t; const m = [...grid.cells.values()].find((x) => x.want && x.cur !== x.want); if (m) { const [mx, my] = c(m.x, m.y); click(mx, my); } }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('line', { title: R.SITE.title.en, min: QA ? 300 : 2000 }).then(() => {
+R.intro('line', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(C.hint);
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { L = C.levels.length - 1; load(L); for (const m of grid.cells.values()) if (m.want) m.cur = m.want; const m = [...grid.cells.values()].find((x) => x.want); m.cur = m.cur === '/' ? '\\' : '/'; trace(); const { cell, ox, oy } = geo(); click(ox + (m.x + 0.5) * cell, oy + (m.y + 0.5) * cell); }

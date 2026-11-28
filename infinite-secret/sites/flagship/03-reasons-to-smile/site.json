@@ -1,4 +1,16 @@
 {
- "palette": {"bg": "#f3eee5", "fg": "#1b1a17", "accent": "#cf472d", "soft": "#e2d9c9"},
- "fonts": {"display": "fraunces", "text": "inter", "italic": true, "ar": "el-messiri", "arText": "noto-naskh-arabic"}
+ "palette": {
+  "bg": "#f3eee5",
+  "fg": "#1b1a17",
+  "accent": "#cf472d",
+  "soft": "#e2d9c9"
+ },
+ "fonts": {
+  "ar": "el-messiri",
+  "arText": "noto-naskh-arabic",
+  "arWeights": [
+   "400",
+   "700"
+  ]
+ }
 }

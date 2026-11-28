@@ -41,7 +41,7 @@ function appendPS() {
   psIndex++;
   if (psIndex >= C.postscripts.length) { psIndex = 0; cycle++; letter.append(...C.passages.map((it, i) => sectionFor(it, it.fx, i + 1))); }
 }
-R.langSwitch(); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => letter.querySelectorAll('section').forEach(paint));
 const lingerSeen = new WeakSet();
 let lastY = scrollY, noteT = 0;
@@ -67,7 +67,7 @@ let lastInput = performance.now();
 const idle = () => (performance.now() - lastInput) / 1000;
 ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true }));
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('veil', { title: R.t(R.SITE.title), min: QA ? 300 : 2000 }).then(() => {
+R.intro('veil', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(R.t(C.hint));
   addEventListener('scroll', () => h.hide(), { once: true });
   if (QA) setTimeout(() => { const sign = letter.querySelector('.fx-sign'); scrollTo(0, sign.offsetTop - innerHeight * 0.25); }, 300);

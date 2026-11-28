@@ -18,13 +18,13 @@ body { background: radial-gradient(ellipse at 50% 30%, #3a2c22 0%, var(--bg) 70%
 .leaf .face.backside { transform: rotateY(180deg); }
 .leaf .shade { position: absolute; inset: 0; pointer-events: none; backface-visibility: hidden; }
 
-.text { font-family: var(--font-display); font-size: clamp(17px, 2.3vw, 29px); line-height: 1.38; font-style: italic; color: var(--fg); margin: 0; }
+.text { font-family: var(--font-ar); font-size: clamp(17px, 2.3vw, 29px); line-height: 1.38; font-style: normal; color: var(--fg); margin: 0; }
 .text[lang="ar"] { font-family: var(--font-ar); font-style: normal; line-height: 1.95; direction: rtl; text-align: right; font-size: clamp(17px, 2.2vw, 27px); }
-.label { margin-top: auto; padding-top: 1.2em; font: italic 13px/1.4 var(--font-text); opacity: .55; }
+.label { margin-top: auto; padding-top: 1.2em; font: 13px/1.4 var(--font-ar-text); opacity: .55; }
 .label[lang="ar"] { font-family: var(--font-ar); font-style: normal; direction: rtl; text-align: right; font-size: 15px; }
-.folio-no { position: absolute; bottom: 4.5%; font: 12px var(--font-text); opacity: .45; }
+.folio-no { position: absolute; bottom: 4.5%; font: 12px var(--font-ar-text); opacity: .45; }
 .left .folio-no, .leaf.back .folio-no { left: 8%; } .right .folio-no, .leaf.fwd .folio-no { right: 8%; }
-h1.book-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 4vw, 54px); line-height: 1.05; margin: 0 0 .6em; font-style: italic; color: var(--accent); }
+h1.book-title { font-family: var(--font-ar); font-weight: 400; font-size: clamp(26px, 4vw, 54px); line-height: 1.05; margin: 0 0 .6em; font-style: normal; color: var(--accent); }
 h1.book-title[lang="ar"] { font-family: var(--font-ar); font-style: normal; direction: rtl; text-align: right; line-height: 1.5; }
 .ornament { width: 40px; height: 1px; background: var(--accent); margin: 0 0 1.4em; opacity: .7; }
 [lang="ar"] + .ornament, .ar-page .ornament { margin-inline-start: auto; }
@@ -39,17 +39,24 @@ h1.book-title[lang="ar"] { font-family: var(--font-ar); font-style: normal; dire
 .mode-slow .ink .u.on { opacity: 1; }
 canvas.foil { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.6s; cursor: grab; }
 .last .ink .u { opacity: 0; }
-.signed { margin-top: 1.2em; font-family: var(--font-display); font-style: italic; color: var(--accent); font-size: clamp(16px, 2vw, 24px); opacity: 0; transition: opacity 2s; }
+.signed { margin-top: 1.2em; font-family: var(--font-ar); font-style: normal; color: var(--accent); font-size: clamp(16px, 2vw, 24px); opacity: 0; transition: opacity 2s; }
 .signed[lang="ar"] { font-family: var(--font-ar); font-style: normal; direction: rtl; text-align: right; }
 .signed.on { opacity: 1; }
 #nav { position: fixed; bottom: max(3vh, env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 26px; color: #efe3cf; z-index: 20; }
 #nav button { font-size: 30px; width: 44px; height: 44px; border-radius: 50%; color: #efe3cf; opacity: .7; }
 #nav button:disabled { opacity: .15; }
-#folio { font: 12px var(--font-text); letter-spacing: .25em; opacity: .6; }
+#folio { font: 12px var(--font-ar-text); letter-spacing: .25em; opacity: .6; }
 @media (max-width: 700px) {
   #book { width: 92vw; aspect-ratio: .7; transform: none; }
   .page.left { display: none; }
-  .page.right, .leaf.fwd { left: 0; right: auto; width: 100%; }
-  .leaf.fwd { transform-origin: 0 50%; }
+  .page.right, .leaf.fwd, .leaf.back { left: 0; right: auto; width: 100%; }
+  .leaf.back { transform-origin: 100% 50%; }
   .spine { display: none; }
 }
+
+.text { text-align: right; line-height: 1.95; font-family: var(--font-ar-text); }
+h1.book-title { font-family: var(--font-ar); font-weight: 700; text-align: right; line-height: 1.5; }
+.label { text-align: right; font-size: 14px; }
+.signed { text-align: right; font-family: var(--font-ar); font-size: clamp(18px, 2.2vw, 26px); }
+.ornament { margin-inline-start: 0; margin-left: auto; }
+.left .folio-no, .leaf.back .folio-no { left: 8%; right: auto; }

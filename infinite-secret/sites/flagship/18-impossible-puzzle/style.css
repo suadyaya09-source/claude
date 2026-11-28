@@ -1,7 +1,7 @@
 canvas.stage { cursor: pointer; }
-#level { position: fixed; top: max(24px, env(safe-area-inset-top)); left: 26px; font: 12px var(--font-text); letter-spacing: .3em; text-transform: uppercase; opacity: .5; z-index: 5; }
-#line { position: fixed; bottom: 11vh; left: 0; right: 0; text-align: center; margin: 0; font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 26px); opacity: 0; transition: opacity 1.2s; pointer-events: none; z-index: 5; padding: 0 8vw; }
+#level { position: fixed; top: max(24px, env(safe-area-inset-top)); left: 26px; font: 12px var(--font-ar-text);  opacity: .5; z-index: 5; }
+#line { position: fixed; bottom: 11vh; left: 0; right: 0; text-align: center; margin: 0; font-family: var(--font-ar); font-size: clamp(18px, 2.2vw, 26px); opacity: 0; transition: opacity 1.2s; pointer-events: none; z-index: 5; padding: 0 8vw; }
 #line.on { opacity: .9; }
 #final { position: fixed; inset: 0; display: grid; place-items: center; z-index: 6; pointer-events: none; padding: 0 9vw; background: radial-gradient(ellipse, rgba(11,13,19,.85) 20%, rgba(11,13,19,0) 70%); opacity: 0; transition: opacity 1.6s; }
 #final.on { opacity: 1; }
-#final p { margin: 0; max-width: 18em; text-align: center; font-family: var(--font-display); font-size: clamp(26px, 3.8vw, 48px); line-height: 1.2; letter-spacing: -.01em; }
+#final p { margin: 0; max-width: 18em; text-align: center; font-family: var(--font-ar); font-size: clamp(26px, 3.8vw, 48px); line-height: 1.2; letter-spacing: -.01em; }

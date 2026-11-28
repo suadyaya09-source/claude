@@ -93,7 +93,7 @@ R.loop((dt, t) => {
   ctx.globalCompositeOperation = 'source-over';
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('dot', { title: R.SITE.title.en, min: QA ? 300 : 2200 }).then(() => {
+R.intro('dot', { title: R.SITE.title.ar, min: QA ? 300 : 2200 }).then(() => {
   const h = R.hint(C.hint);
   S.canvas.addEventListener('pointermove', () => h.hide(), { once: true });
   if (QA) { for (let i = 0; i < 4; i++) { done[i] = true; lit++; } }

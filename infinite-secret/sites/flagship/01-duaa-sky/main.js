@@ -88,9 +88,9 @@ function tap(x, y) {
   card.style.top = `${R.clamp(sy + 26, 12, innerHeight - card.offsetHeight - 12)}px`;
   card.classList.add('on'); cardTimer = 7;
   R.sound.bell(notes[(found * 2) % notes.length], { gain: 0.08 });
-  if (!best.found) { best.found = true; found++; paintCount(); if (found >= 7 && !gathering) setTimeout(gather, 2600); }
+  if (!best.found) { best.found = true; found++; paintCount(); if (found >= 8 && !gathering) setTimeout(gather, 6500); }
 }
-const paintCount = () => { count.textContent = `${found} / ${special.length} ${R.t(C.found)}`; };
+const paintCount = () => { count.textContent = `${R.arNum(found)} / ${R.arNum(special.length)} ${C.found}`; };
 paintCount();
 
 // ---- the name constellation
@@ -137,12 +137,13 @@ async function showFinal() {
   finalShown = true;
   const nameEl = R.$('#name'), p = R.$('#final p');
   nameEl.textContent = R.nameOf(); nameEl.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 2000, fill: 'forwards' });
-  await R.reveal(p, R.t(C.final), 'blur', { duration: 1400, stagger: 90 });
+  await R.reveal(p, C.final, 'rise', { duration: 1400, stagger: 110 });
+  const sg = R.$('#final .sig'); sg.textContent = C.signature; sg.animate([{ opacity: 0 }, { opacity: 0.85 }], { duration: 1800, fill: 'forwards' });
 }
 
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => { paintCount(); if (finalShown) { R.$('#final p').textContent = R.t(C.final); R.$('#name').textContent = R.nameOf(); } card.classList.remove('on'); });
 
 let ghostT = 0;
@@ -151,6 +152,9 @@ R.loop((dt, t) => {
   yaw += vyaw; pitch = R.clamp(pitch + vpitch, -0.9, 0.9);
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
   starMat.uniforms.uTime.value = t;
+  // every prayer that is discovered lights the sky a little more
+  const glow = found / special.length;
+  renderer.setClearColor(new THREE.Color().setHSL(0.62, 0.45, 0.02 + glow * 0.09));
   for (const s of special) {
     const k = s.found ? 0.6 : 1;
     s.sp.scale.setScalar((7 + Math.sin(t * 1.6 + s.phase) * 2.2) * k);
@@ -179,7 +183,7 @@ R.loop((dt, t) => {
 });
 
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('iris', { title: R.t(R.SITE.title), min: QA ? 300 : 2200 }).then(() => {
+R.intro('iris', { title: R.SITE.title.ar, min: QA ? 300 : 2200 }).then(() => {
   const h = R.hint(R.t(C.hint));
   stage.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { special.slice(0, 7).forEach((s) => { s.found = true; }); found = 7; paintCount(); setTimeout(gather, 600); }

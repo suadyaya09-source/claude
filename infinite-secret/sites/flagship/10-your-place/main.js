@@ -73,7 +73,7 @@ R.loop((dt, t) => {
 });
 S.onResize(() => {});
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('dot', { title: R.SITE.title.en, min: QA ? 300 : 2000 }).then(() => {
+R.intro('dot', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(C.hint);
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) influence = 15.8;

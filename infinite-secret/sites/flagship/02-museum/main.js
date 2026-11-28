@@ -109,7 +109,7 @@ function showPlaque(i) {
   if (i === shown) return; shown = i;
   if (i < 0 || i >= rooms) { plaque.classList.remove('on'); return; }
   const r = C.rooms[i];
-  plaque.querySelector('.no').textContent = `No. ${String(i + 1).padStart(2, '0')}`;
+  plaque.querySelector('.no').textContent = `القاعة ${R.arNum(String(i + 1).padStart(2, '0'))}`;
   plaque.querySelector('h2').textContent = r.title; plaque.querySelector('.medium').textContent = r.medium; plaque.querySelector('p').textContent = R.fmt(r.text);
   plaque.classList.remove('on'); void plaque.offsetWidth; plaque.classList.add('on');
   R.sound.bell([261.63, 293.66, 329.63, 392, 440, 523.25][i], { gain: 0.05 });
@@ -120,7 +120,8 @@ async function dedicate() {
   const h = R.$('#dedication h1'), p = R.$('#dedication p');
   h.textContent = R.nameOf(); h.animate([{ opacity: 0, filter: 'blur(12px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 3200, fill: 'forwards', delay: 900 });
   await R.wait(2600);
-  await R.reveal(p, R.t(C.final), 'rise', { stagger: 55 });
+  await R.reveal(p, C.final, 'rise', { stagger: 70 });
+  const sg = R.$('#dedication .sig'); sg.textContent = C.signature; sg.animate([{ opacity: 0 }, { opacity: 0.9 }], { duration: 1800, fill: 'forwards' });
 }
 
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 70 : 52; camera.updateProjectionMatrix(); }
@@ -152,7 +153,7 @@ R.loop((dt, t) => {
   renderer.render(scene, camera);
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('line', { title: R.SITE.title.en, min: QA ? 300 : 2000 }).then(() => {
+R.intro('line', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(C.hint);
   addEventListener('wheel', () => h.hide(), { once: true }); addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) pos = maxPos - 0.02;

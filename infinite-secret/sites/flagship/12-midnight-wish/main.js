@@ -92,7 +92,7 @@ async function finale() {
   R.sound.pad([196, 261.63, 329.63, 392], 9, 0.04);
   await R.reveal(R.$('#final p'), R.t(C.final), 'blur', { stagger: 80, duration: 1400 });
 }
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => { if (current >= 0) paintPhase(current); if (finished) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 R.loop((dt, t) => {
@@ -105,7 +105,7 @@ R.loop((dt, t) => {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('iris', { title: R.t(R.SITE.title), min: QA ? 300 : 2000 }).then(() => {
+R.intro('iris', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(R.t(C.hint));
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { [0, 1, 2, 3].forEach((i) => seen.add(i)); sunA = Math.PI; }

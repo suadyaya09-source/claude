@@ -147,7 +147,7 @@ R.loop((dt, t) => {
   renderer.render(scene, camera);
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('line', { title: R.SITE.title.en, min: QA ? 300 : 2000 }).then(() => {
+R.intro('line', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(C.hint);
   addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { opened = 5; openDoor(doors[0]); setTimeout(() => { last.g.position.z = camera.position.z - 9; openDoor(last); }, 1500); }

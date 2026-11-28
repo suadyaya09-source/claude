@@ -74,7 +74,7 @@ R.loop((dt, t) => {
   }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('count', { title: R.SITE.title.en, min: QA ? 300 : 2000 }).then(() => {
+R.intro('count', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(C.hint);
   tl.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { for (let i = 0; i < 7; i++) { seen.add(i); marks.children[i].classList.add('seen'); } target = 7.5 / N; }

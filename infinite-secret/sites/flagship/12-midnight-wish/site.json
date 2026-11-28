@@ -1,4 +1,16 @@
 {
- "palette": {"bg": "#020309", "fg": "#ebe8e0", "accent": "#c9d6ff", "soft": "#12152a"},
- "fonts": {"display": "cormorant-garamond", "text": "jost", "italic": true, "ar": "amiri", "arText": "amiri"}
+ "palette": {
+  "bg": "#020309",
+  "fg": "#ebe8e0",
+  "accent": "#c9d6ff",
+  "soft": "#12152a"
+ },
+ "fonts": {
+  "ar": "amiri",
+  "arText": "amiri",
+  "arWeights": [
+   "400",
+   "700"
+  ]
+ }
 }

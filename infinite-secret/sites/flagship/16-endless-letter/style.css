@@ -5,33 +5,33 @@ body.scroll { overflow-y: auto; }
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .14 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), var(--bg); }
 #letter { max-width: 760px; margin: 0 auto; padding: 0 8vw; }
 section { min-height: 92vh; display: grid; align-content: center; padding: 10vh 0; position: relative; }
-section p { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 3.6vw, 42px); line-height: 1.32; color: var(--fg); }
+section p { margin: 0; font-family: var(--font-ar); font-size: clamp(24px, 3.6vw, 42px); line-height: 1.32; color: var(--fg); }
 .is-ar section p { font-family: var(--font-ar); line-height: 1.85; font-size: clamp(24px, 3.4vw, 40px); }
-section .orn { position: absolute; inset-inline-start: -4vw; top: 50%; font-family: var(--font-display); font-size: 12px; letter-spacing: .3em; color: var(--accent); opacity: .55; transform: translateY(-50%) rotate(-90deg); transform-origin: left center; }
+section .orn { position: absolute; inset-inline-start: -4vw; top: 50%; font-family: var(--font-ar); font-size: 12px; letter-spacing: .3em; color: var(--accent); opacity: .55; transform: translateY(-50%) rotate(-90deg); transform-origin: left center; }
 .is-ar section .orn { transform: translateY(-50%) rotate(90deg); transform-origin: right center; }
-.fx-salute p { font-size: clamp(48px, 9vw, 110px); font-style: italic; color: var(--accent); }
+.fx-salute p { font-size: clamp(48px, 9vw, 110px); font-style: normal; color: var(--accent); }
 .is-ar .fx-salute p { font-style: normal; }
 .fx-salute .u { display: inline-block; opacity: calc(var(--p) * 3 - var(--i) * .25); transform: translateY(calc((1 - min(1, var(--p) * 2.5)) * 40px)); }
-.fx-ink p::first-letter { float: left; font-size: 3.6em; line-height: .8; padding: .08em .12em 0 0; color: var(--accent); font-style: italic; }
+.fx-ink p::first-letter { float: left; font-size: 3.6em; line-height: .8; padding: .08em .12em 0 0; color: var(--accent); font-style: normal; }
 .is-ar .fx-ink p::first-letter { float: none; font-size: inherit; padding: 0; }
 .fx-ink p { clip-path: inset(0 0 calc((1 - min(1, var(--p) * 2.2)) * 100%) 0); }
 .fx-words .u { opacity: .1; transition: opacity .6s, filter .6s; filter: blur(2px); }
 .fx-words .u.on { opacity: 1; filter: none; }
 .fx-split p { display: grid; gap: .4em; }
 .fx-split .a { transform: translateX(calc((1 - min(1, var(--p) * 2.4)) * -14vw)); opacity: min(1, calc(var(--p) * 2.4)); }
-.fx-split .b { transform: translateX(calc((1 - min(1, var(--p) * 2.4)) * 14vw)); opacity: min(1, calc(var(--p) * 2.4)); color: var(--accent); font-style: italic; }
+.fx-split .b { transform: translateX(calc((1 - min(1, var(--p) * 2.4)) * 14vw)); opacity: min(1, calc(var(--p) * 2.4)); color: var(--accent); font-style: normal; }
 .is-ar .fx-split .b { font-style: normal; }
 .fx-focus p { filter: blur(calc(max(0, (abs(var(--p) - .5) - .12)) * 22px)); opacity: calc(1.25 - abs(var(--p) - .5) * 2); }
 .fx-linger .u { display: inline-block; transition: letter-spacing 2.4s ease, opacity 2s; }
 .fx-linger.on .slow { letter-spacing: .12em; color: var(--accent); }
 .fx-linger.on .quick { opacity: .35; }
-.fx-sign p { font-style: italic; }
+.fx-sign p { font-style: normal; }
 .fx-sign .name { margin-top: .6em; font-size: clamp(34px, 6vw, 64px); color: var(--accent); }
 .is-ar .fx-sign p, .is-ar .fx-sign .name { font-style: normal; }
 .fx-sign svg { width: min(340px, 70vw); height: 80px; margin-top: 10px; }
 .fx-sign svg path { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 900; stroke-dashoffset: calc(900 - var(--p) * 1400); }
 .fx-ps { min-height: 70vh; }
-.fx-ps p { font-size: clamp(20px, 2.6vw, 30px); font-style: italic; opacity: min(1, calc(var(--p) * 3)); }
+.fx-ps p { font-size: clamp(20px, 2.6vw, 30px); font-style: normal; opacity: min(1, calc(var(--p) * 3)); }
 .is-ar .fx-ps p { font-style: normal; }
 #progress { position: fixed; inset-inline-start: 0; top: 0; bottom: 0; width: 2px; background: rgba(42,32,24,.06); z-index: 5; }
 #progress i { display: block; width: 100%; background: var(--accent); height: var(--h, 0%); }

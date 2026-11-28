@@ -52,7 +52,7 @@ async function finale() {
 }
 addEventListener('pointerdown', advance);
 addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') advance(); });
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => { if (stage >= C.stages.length - 1) makeName(); if (stage >= 0 && !finished) R.$('#stage').textContent = R.t(C.stages[stage]); if (finished) { R.$('#final p').textContent = R.t(C.final); R.$('#final .coda').textContent = R.t(C.coda); } });
 let lastAdvance = 0;
 const P = R.pointer(window);
@@ -80,7 +80,7 @@ R.loop((dt, t) => {
   if (!finished && P.idle() > 6 && t - lastAdvance > 5.5) { lastAdvance = t; advance(); }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('dot', { title: R.t(R.SITE.title), min: QA ? 300 : 2400 }).then(() => {
+R.intro('dot', { title: R.SITE.title.ar, min: QA ? 300 : 2400 }).then(() => {
   const h = R.hint(R.t(C.hint));
   addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { stage = C.stages.length - 2; advance(); }

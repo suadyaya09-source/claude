@@ -5,9 +5,9 @@ body { touch-action: none; }
   box-shadow: 0 30px 80px rgba(0,0,0,.45); opacity: 0; transform: translateY(14px); transition: opacity .8s, transform .8s cubic-bezier(.2,.7,.1,1);
 }
 #plaque.on { opacity: 1; transform: none; }
-#plaque .no { font: 11px/1 var(--font-text); letter-spacing: .3em; opacity: .55; margin-bottom: 12px; }
-#plaque h2 { margin: 0 0 6px; font-size: 30px; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
-#plaque .medium { font-size: 13px; font-style: italic; opacity: .65; margin-bottom: 14px; }
+#plaque .no { font: 11px/1 var(--font-ar-text); letter-spacing: .3em; opacity: .55; margin-bottom: 12px; }
+#plaque h2 { margin: 0 0 6px; font-size: 30px; font-style: normal; font-weight: 400; letter-spacing: -.01em; }
+#plaque .medium { font-size: 13px; font-style: normal; opacity: .65; margin-bottom: 14px; }
 #plaque p { margin: 0; font-size: 15px; line-height: 1.6; }
 #rail { position: fixed; z-index: 20; inset-inline-start: 26px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
 #rail i { display: block; width: 18px; height: 1px; background: var(--fg); opacity: .25; transition: opacity .5s, width .5s; }
@@ -15,6 +15,14 @@ body { touch-action: none; }
 #dedication { position: fixed; z-index: 21; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 8vw; grid-template-rows: auto auto; }
 #dedication h1 { transform: translateY(-6.5vh); font-size: clamp(40px, 7vw, 96px); }
 #dedication p { transform: translateY(8vh); text-shadow: 0 2px 18px rgba(0,0,0,.8); }
-#dedication h1 { margin: 0 0 18px; font-size: clamp(48px, 9vw, 120px); font-weight: 400; font-style: italic; color: var(--accent); opacity: 0; text-shadow: 0 0 40px rgba(210,170,107,.35); }
-#dedication p { margin: 0 auto; max-width: 30em; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.55; opacity: 0; font-style: italic; }
+#dedication h1 { margin: 0 0 18px; font-size: clamp(48px, 9vw, 120px); font-weight: 400; font-style: normal; color: var(--accent); opacity: 0; text-shadow: 0 0 40px rgba(210,170,107,.35); }
+#dedication p { margin: 0 auto; max-width: 30em; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.55; opacity: 0; font-style: normal; }
 @media (max-width: 640px) { #plaque { inset-inline: 6vw; bottom: 6vh; width: auto; } #plaque h2 { font-size: 24px; } }
+
+#plaque { text-align: right; }
+#plaque h2 { font-weight: 700; font-size: 30px; }
+#plaque p { font-size: 16px; line-height: 1.9; }
+#plaque .medium { font-size: 14px; }
+#dedication h1 { font-weight: 700; }
+#dedication p { line-height: 1.9; font-size: clamp(18px, 2.2vw, 24px); }
+#dedication .sig { margin-top: 16px; transform: translateY(8vh); font-family: var(--font-ar); color: var(--accent); font-size: 20px; opacity: 0; }

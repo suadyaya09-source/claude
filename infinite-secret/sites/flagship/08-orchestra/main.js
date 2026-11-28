@@ -49,7 +49,7 @@ S.canvas.addEventListener('pointerdown', (e) => {
   orbs.forEach((o, i) => { const d = Math.hypot(o.x - e.clientX, o.y - e.clientY); if (d < bd) { bd = d; best = i; } });
   if (best >= 0 && bd < orbs[best].size * 2.2) play(orbs[best], best);
 });
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => { if (stepShown >= 0) R.$('#step').textContent = R.t(C.steps[stepShown]); if (done) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 let ghostT = 0;
@@ -86,7 +86,7 @@ R.loop((dt, t) => {
   if (!done && P.idle() > 8 && t - ghostT > 1.3) { ghostT = t; play(orbs[next], next); }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('dot', { title: R.t(R.SITE.title), min: QA ? 300 : 2000 }).then(() => {
+R.intro('dot', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(R.t(C.hint));
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { step = melody.length - 1; play(orbs[melody[step]], melody[step]); }

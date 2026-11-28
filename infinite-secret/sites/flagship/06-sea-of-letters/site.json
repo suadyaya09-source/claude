@@ -1,4 +1,16 @@
 {
- "palette": {"bg": "#020d18", "fg": "#d9eef8", "accent": "#8fd6ff", "soft": "#0c2a40"},
- "fonts": {"ar": "reem-kufi", "arText": "tajawal"}
+ "palette": {
+  "bg": "#020d18",
+  "fg": "#d9eef8",
+  "accent": "#8fd6ff",
+  "soft": "#0c2a40"
+ },
+ "fonts": {
+  "ar": "reem-kufi",
+  "arText": "tajawal",
+  "arWeights": [
+   "400",
+   "700"
+  ]
+ }
 }

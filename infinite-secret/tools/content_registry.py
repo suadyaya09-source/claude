@@ -41,6 +41,11 @@ def wgrams(s, n=3):
     return {' '.join(w[i:i + n]) for i in range(max(1, len(w) - n + 1))}
 
 
+# short interface strings and signatures may repeat by design
+UI_KEYS = {'en', 'signature', 'coda', 'for', 'after', 'label', 'name', 'hint', 'found', 'opened', 'gather', 'roomNames',
+           'inhale', 'exhale', 'next', 'end', 'finalTitle', 'finalMedium', 'medium', 'title', 'choices', 'from', 'kind', 'scene', 'mode', 'fx'}
+
+
 def collect():
     items = []
     for f in sorted((ROOT / 'content/ar').glob('*.json')):
@@ -58,7 +63,7 @@ def collect():
                     walk(x, f'{path}[{i}]')
             elif isinstance(v, dict):
                 for k, x in v.items():
-                    if not k.startswith('_') and k not in ('en',):
+                    if not k.startswith('_') and k not in UI_KEYS:
                         walk(x, f'{path}.{k}' if path else k)
         walk(data, '')
     return items

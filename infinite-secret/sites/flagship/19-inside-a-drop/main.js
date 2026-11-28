@@ -65,7 +65,7 @@ function drawWorld(w, sx, sy, scale, t) {
   }
   ctx.restore();
 }
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(() => { if (mode === 'world' && active >= 0) caption.textContent = R.t({ en: worlds[active].en, ar: worlds[active].ar }); if (finished) R.$('#final p').textContent = R.t(C.final); });
 const P = R.pointer(S.canvas);
 let ghostT = 0;
@@ -112,7 +112,7 @@ R.loop((dt, t) => {
   }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('iris', { title: R.t(R.SITE.title), min: QA ? 300 : 2000 }).then(() => {
+R.intro('iris', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(R.t(C.hint));
   S.canvas.addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { [0, 1, 2, 3].forEach((i) => visited.add(i)); finale(); }

@@ -4,11 +4,12 @@ import * as R from './core.js';
 const C = R.SITE.content;
 const book = R.$('#book'), L = R.$('.page.left'), Rt = R.$('.page.right');
 const single = () => innerWidth <= 700;
-// a list of page specs; on wide screens they pair into spreads (EN left, AR right)
+// a list of page specs; on wide screens they pair into spreads
+// an Arabic book: in a spread the first page sits on the right
 const pages = [
-  { kind: 'title', lang: 'en' }, { kind: 'title', lang: 'ar' },
-  ...C.pages.flatMap((p, i) => [{ kind: 'mode', i, lang: 'en' }, { kind: 'mode', i, lang: 'ar' }]),
-  { kind: 'last', lang: 'en' }, { kind: 'last', lang: 'ar' },
+  { kind: 'title', slot: 'a' }, { kind: 'title', slot: 'b' },
+  ...C.pages.flatMap((p, i) => [{ kind: 'mode', i, slot: 'a' }, { kind: 'mode', i, slot: 'b' }]),
+  { kind: 'last', slot: 'a' }, { kind: 'last', slot: 'b' },
 ];
 const done = new Set();
 let cur = 0, busy = false;
@@ -20,31 +21,33 @@ function render(el, idx, live = true) {
   el.className = el.className.replace(/\bmode-\S+|\bdone\b|\blast\b/g, '').trim();
   const spec = pages[idx];
   if (!spec) return;
-  const lang = spec.lang;
-  const folio = R.el('div', { class: 'folio-no' }, String(idx + 1));
+  const lang = 'ar';
+  const folio = R.el('div', { class: 'folio-no' }, R.arNum(idx + 1));
   if (spec.kind === 'title') {
-    el.append(R.el('h1', { class: 'book-title', lang }, R.SITE.title[lang]), R.el('div', { class: 'ornament' }), R.el('p', { class: 'text', lang }, C.epigraph[lang]));
+    if (spec.slot === 'a') el.append(R.el('h1', { class: 'book-title', lang }, R.SITE.title.ar), R.el('div', { class: 'ornament' }), R.el('p', { class: 'text', lang }, C.epigraph));
+    else el.append(R.el('div', { class: 'ornament' }), R.el('p', { class: 'text', lang }, C.epigraph2));
   } else if (spec.kind === 'mode') {
-    const p = C.pages[spec.i], key = `${spec.i}-${lang}`;
+    const p = C.pages[spec.i], key = `${spec.i}-${spec.slot}`;
     el.classList.add(`mode-${p.mode}`);
-    const ink = R.el('p', { class: 'text ink', lang }, R.fmt(p[lang]).replaceAll('{name}', R.nameOf(lang)));
-    el.append(ink, R.el('div', { class: 'label', lang }, p.label[lang]));
+    const ink = R.el('p', { class: 'text ink', lang }, p[spec.slot]);
+    el.append(ink, R.el('div', { class: 'label', lang }, p.label));
     if (done.has(key)) { el.classList.add('done'); el.style.setProperty('--heat', 1); if (p.mode === 'slow') R.splitText(ink, ink.textContent, 'word').forEach((u) => u.classList.add('on')); }
     else if (live) interact(el, ink, p.mode, key);
     else if (p.mode === 'slow') R.splitText(ink, ink.textContent, 'word');
   } else {
     el.classList.add('last');
-    const ink = R.el('p', { class: 'text ink', lang }, C.last[lang]);
-    const signed = R.el('div', { class: 'signed', lang }, C.for[lang].replace('{name}', R.nameOf(lang)));
-    el.append(ink, signed);
-    if (live) writeLast(ink, signed); else R.splitText(ink, ink.textContent, lang === 'ar' ? 'word' : 'char');
+    const ink = R.el('p', { class: 'text ink', lang }, spec.slot === 'a' ? C.last : C.last2);
+    el.append(ink);
+    const signed = R.el('div', { class: 'signed', lang }, spec.slot === 'b' ? C.for : '');
+    el.append(signed);
+    if (live) writeLast(ink, signed); else R.splitText(ink, ink.textContent, 'word');
   }
   el.append(folio);
 }
 
 function interact(page, ink, mode, key) {
   const finish = () => { if (done.has(key)) return; done.add(key); page.classList.add('done'); R.sound.bell(lang(key) === 'ar' ? 392 : 329.63, { gain: 0.06 }); };
-  const lang = (k) => k.split('-')[1];
+  const lang = (k) => (k.endsWith('a') ? 'ar' : 'ar2');
   if (mode === 'light') {
     page.append(R.el('div', { class: 'glow' }));
     let travel = 0;
@@ -84,15 +87,15 @@ function interact(page, ink, mode, key) {
 }
 async function writeLast(ink, signed) {
   await R.wait(400);
-  const units = R.splitText(ink, ink.textContent, ink.lang === 'ar' ? 'word' : 'char');
-  for (const u of units) { if (!u.isConnected) return; u.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600, fill: 'forwards' }); await R.wait(ink.lang === 'ar' ? 160 : 38); }
+  const units = R.splitText(ink, ink.textContent, 'word');
+  for (const u of units) { if (!u.isConnected) return; u.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 600, fill: 'forwards' }); await R.wait(150); }
   signed.classList.add('on');
   R.sound.pad([196, 246.94, 293.66], 6, 0.035);
 }
 
 function show() {
-  if (single()) { render(Rt, cur); L.innerHTML = ''; } else { render(L, cur * 2); render(Rt, cur * 2 + 1); }
-  R.$('#folio').textContent = `${cur + 1} / ${count()}`;
+  if (single()) { render(Rt, cur); L.innerHTML = ''; } else { render(Rt, cur * 2); render(L, cur * 2 + 1); }
+  R.$('#folio').textContent = `${R.arNum(cur + 1)} / ${R.arNum(count())}`;
   R.$('#prev').disabled = cur === 0; R.$('#next').disabled = cur >= count() - 1;
 }
 async function turn(dir) {
@@ -100,26 +103,30 @@ async function turn(dir) {
   if (busy || next < 0 || next >= count()) return;
   busy = true;
   R.sound.noise(0.5, 0.03, 1800);
-  const leaf = R.el('div', { class: `leaf ${dir > 0 ? 'fwd' : 'back'}` });
-  const front = R.el('div', { class: `face front page ${dir > 0 ? 'right' : 'left'}` }), back = R.el('div', { class: `face backside page ${dir > 0 ? 'left' : 'right'}` });
+  // Arabic binding: going forward, the left page lifts and turns over to the right
+  const fwd = dir > 0, sg = single();
+  const leaf = R.el('div', { class: `leaf ${fwd || sg ? 'back' : 'fwd'}` });
+  const front = R.el('div', { class: `face front page ${fwd || sg ? 'left' : 'right'}` }), back = R.el('div', { class: `face backside page ${fwd || sg ? 'right' : 'left'}` });
   const shade = R.el('div', { class: 'shade' });
   leaf.append(front, back, shade); book.append(leaf);
-  const p = per();
-  if (dir > 0) { render(front, single() ? cur : cur * 2 + 1, false); render(back, single() ? next : next * 2, false); if (!single()) render(Rt, next * 2 + 1); else render(Rt, next, false); }
-  else { render(front, cur * 2, false); render(back, next * 2 + 1, false); render(L, next * 2); }
-  const anim = leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${dir > 0 ? -180 : 180}deg)` }], { duration: 1150, easing: 'cubic-bezier(.45,.05,.25,1)' });
+  let from = 0, to = 180;
+  if (sg) {
+    if (fwd) { render(front, cur, false); render(back, next, false); render(Rt, next, false); }
+    else { render(front, next, false); render(back, cur, false); from = 180; to = 0; }
+  } else if (fwd) { render(front, cur * 2 + 1, false); render(back, next * 2, false); render(L, next * 2 + 1); }
+  else { render(front, cur * 2, false); render(back, next * 2 + 1, false); render(Rt, next * 2); to = -180; }
+  const anim = leaf.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: 1150, easing: 'cubic-bezier(.45,.05,.25,1)' });
   shade.animate([{ background: 'rgba(0,0,0,0)' }, { background: 'rgba(40,25,10,.28)' }, { background: 'rgba(0,0,0,0)' }], { duration: 1150 });
   await anim.finished.catch(() => {});
   leaf.remove();
   cur = next; show(); busy = false;
-  void p;
 }
 R.$('#next').addEventListener('click', () => turn(1));
 R.$('#prev').addEventListener('click', () => turn(-1));
-addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') turn(1); if (e.key === 'ArrowRight') turn(-1); });
 let sx = null;
 addEventListener('pointerdown', (e) => { sx = e.clientX; });
-addEventListener('pointerup', (e) => { if (sx != null && Math.abs(e.clientX - sx) > 70 && !e.target.closest('canvas')) turn(e.clientX < sx ? 1 : -1); sx = null; });
+addEventListener('pointerup', (e) => { if (sx != null && Math.abs(e.clientX - sx) > 70 && !e.target.closest('canvas')) turn(e.clientX > sx ? 1 : -1); sx = null; });
 addEventListener('resize', () => { cur = Math.min(cur, count() - 1); show(); });
 document.body.classList.add('scroll'); document.body.style.overflow = 'hidden';
 R.sound.toggle();
@@ -137,8 +144,8 @@ setInterval(() => {
 }, 3500);
 
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('veil', { title: `${R.SITE.title.en} · ${R.SITE.title.ar}`, min: QA ? 300 : 2000 }).then(() => {
+R.intro('veil', { title: R.SITE.title.ar, min: QA ? 300 : 2000 }).then(() => {
   const h = R.hint(R.t(C.hint));
   addEventListener('pointerdown', () => h.hide(), { once: true });
-  if (QA) { C.pages.forEach((p, i) => { done.add(`${i}-en`); done.add(`${i}-ar`); }); cur = count() - 2; show(); setTimeout(() => turn(1), 800); }
+  if (QA) { C.pages.forEach((p, i) => { done.add(`${i}-a`); done.add(`${i}-b`); }); cur = count() - 2; show(); setTimeout(() => turn(1), 800); }
 });

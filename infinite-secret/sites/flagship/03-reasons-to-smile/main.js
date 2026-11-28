@@ -18,7 +18,7 @@ const words = C.pairs.map((p, i) => {
 });
 const paint = () => {
   words.forEach((w) => { w.el.textContent = R.t(w.p.w); w.el.lang = R.lang; });
-  tally.textContent = `${opened.length} / ${words.length} ${R.t(C.opened)}`;
+  tally.textContent = `${R.arNum(opened.length)} / ${R.arNum(words.length)} ${C.opened}`;
   shelf.querySelectorAll('span').forEach((s) => { s.textContent = R.t(C.pairs[Number(s.dataset.i)].w); });
   if (current) sentence.textContent = current === 'final' ? R.t(C.final) : R.t(current.p.s);
 };
@@ -33,7 +33,7 @@ async function openWord(w) {
     w.open = true; w.el.classList.add('open'); opened.push(w);
     const s = R.el('span', { 'data-i': String(w.i) }, R.t(w.p.w)); shelf.appendChild(s);
   }
-  tally.textContent = `${opened.length} / ${words.length} ${R.t(C.opened)}`;
+  tally.textContent = `${R.arNum(opened.length)} / ${R.arNum(words.length)} ${C.opened}`;
   await R.reveal(sentence, R.t(w.p.s), 'rise', { stagger: 45, duration: 800 });
   if (opened.length >= 8 && !finished) { finished = true; setTimeout(finale, 4200); }
 }
@@ -42,10 +42,11 @@ async function finale() {
   sentence.classList.add('final');
   R.sound.pad([220, 277.18, 329.63, 440], 7, 0.04);
   words.forEach((w) => w.el.animate([{ opacity: 1 }, { opacity: w.open ? 1 : 0.18 }], { duration: 2400, fill: 'forwards' }));
-  await R.reveal(sentence, R.t(C.final), 'blur', { stagger: 80, duration: 1300 });
+  await R.reveal(sentence, C.final, 'blur', { stagger: 90, duration: 1300 });
+  const sg = R.el('div', { class: 'sig' }, C.signature); sentence.after(sg); sg.animate([{ opacity: 0 }, { opacity: 0.85 }], { duration: 1600, fill: 'forwards' });
 }
 addEventListener('pointermove', (e) => { targetX = (e.clientY / innerHeight - 0.5) * 0.5; vy = (e.clientX / innerWidth - 0.5) * 0.006; });
-R.langSwitch(); document.body.classList.add('has-lang'); R.sound.toggle();
+R.sound.toggle();
 R.onLang(paint);
 paint();
 const P = R.pointer(window);
@@ -69,7 +70,7 @@ R.loop((dt, t) => {
   }
 });
 const QA = new URLSearchParams(location.search).get('qa');
-R.intro('count', { title: R.t(R.SITE.title), min: QA ? 300 : 2200 }).then(() => {
+R.intro('count', { title: R.SITE.title.ar, min: QA ? 300 : 2200 }).then(() => {
   const h = R.hint(R.t(C.hint));
   addEventListener('pointerdown', () => h.hide(), { once: true });
   if (QA) { words.slice(0, 7).forEach((w) => { w.open = true; w.el.classList.add('open'); opened.push(w); }); openWord(words[8]); }

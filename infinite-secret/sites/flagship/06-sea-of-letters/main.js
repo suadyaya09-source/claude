@@ -44,22 +44,27 @@ function drop(x, y, r = 3, s = 120) {
 const P = R.pointer(S.canvas);
 let lastDrop = 0, drops = 0;
 const notes = R.scale(146.83, [0, 3, 5, 7, 10], 3);
-P.on('down', (p) => { drop(p.x, p.y, 4, 260); drops += 2; R.sound.tone(notes[drops % notes.length], 3, { gain: 0.05 }); R.sound.noise(0.6, 0.02, 600); });
-function whisper(i) {
-  if (i <= phaseShown || finished) return; phaseShown = i;
+let waveIdx = 0, lastWave = 0;
+function waveMessage() {
+  const now = performance.now();
+  if (now - lastWave < 2600 || finished) return;
+  lastWave = now;
   const el = R.$('#whisper'); el.classList.remove('on');
-  setTimeout(() => { el.textContent = C.whispers[i]; el.classList.add('on'); }, 600);
+  setTimeout(() => { el.textContent = C.waves[waveIdx % C.waves.length]; waveIdx++; el.classList.add('on'); }, 350);
 }
+P.on('down', (p) => { waveMessage(); drop(p.x, p.y, 4, 260); drops += 2; R.sound.tone(notes[drops % notes.length], 3, { gain: 0.05 }); R.sound.noise(0.6, 0.02, 600); });
+function whisper(i) { if (i <= phaseShown || finished) return; phaseShown = i; waveMessage(); }
 async function finale() {
   finished = true; R.$('#whisper').classList.remove('on');
   R.sound.pad([110, 146.83, 220, 277.18], 9, 0.045);
   await R.wait(1200);
-  await R.reveal(R.$('#final p'), R.fmt(C.final), 'rise', { stagger: 90, duration: 1200 });
+  await R.reveal(R.$('#final p'), C.final, 'rise', { stagger: 90, duration: 1200 });
+  const sg = R.$('#final .sig'); sg.textContent = C.signature; sg.animate([{ opacity: 0 }, { opacity: 0.85 }], { duration: 1800, fill: 'forwards' });
 }
 R.sound.toggle();
 R.loop((dt, t) => {
   if (P.down && t - lastDrop > 0.05) { lastDrop = t; drop(P.x, P.y, 3, 90); }
-  if (P.idle() > 6 && !finished && t - lastDrop > 1.1) { lastDrop = t; drop(S.w * (0.2 + 0.6 * rand()), S.h * (0.3 + 0.55 * rand()), 4, 220); drops++; }
+  if (P.idle() > 6 && !finished && t - lastDrop > 1.1) { lastDrop = t; drop(S.w * (0.2 + 0.6 * rand()), S.h * (0.3 + 0.55 * rand()), 4, 220); drops++; waveMessage(); }
   if (finished && rand() < 0.04) drop(rand() * S.w, rand() * S.h, 2, 60);
   // ambient swell
   if (rand() < 0.3) drop(rand() * S.w, rand() * S.h, 1, 18);

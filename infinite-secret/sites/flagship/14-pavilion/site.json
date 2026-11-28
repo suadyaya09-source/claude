@@ -1,5 +1,17 @@
 {
  "three": true,
- "palette": {"bg": "#ece4d8", "fg": "#221d17", "accent": "#c1613a", "soft": "#d8cdbd"},
- "fonts": {"ar": "reem-kufi", "arText": "ibm-plex-sans-arabic"}
+ "palette": {
+  "bg": "#ece4d8",
+  "fg": "#221d17",
+  "accent": "#c1613a",
+  "soft": "#d8cdbd"
+ },
+ "fonts": {
+  "ar": "reem-kufi",
+  "arText": "ibm-plex-sans-arabic",
+  "arWeights": [
+   "400",
+   "700"
+  ]
+ }
 }

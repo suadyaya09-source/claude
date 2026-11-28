@@ -1,4 +1,16 @@
 {
- "palette": {"bg": "#07060f", "fg": "#f1edff", "accent": "#ff8fc0", "soft": "#1c1830"},
- "fonts": {"display": "syne", "text": "manrope", "ar": "alexandria", "arText": "alexandria"}
+ "palette": {
+  "bg": "#07060f",
+  "fg": "#f1edff",
+  "accent": "#ff8fc0",
+  "soft": "#1c1830"
+ },
+ "fonts": {
+  "ar": "alexandria",
+  "arText": "alexandria",
+  "arWeights": [
+   "400",
+   "700"
+  ]
+ }
 }
