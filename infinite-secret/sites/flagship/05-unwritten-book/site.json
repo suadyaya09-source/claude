@@ -1,0 +1,4 @@
+{
+ "palette": {"bg": "#1b1511", "fg": "#2a1f14", "accent": "#8c2f1e", "soft": "#f1e8d6"},
+ "fonts": {"display": "cormorant-garamond", "text": "eb-garamond", "italic": true, "textItalic": true, "ar": "amiri", "arText": "amiri"}
+}

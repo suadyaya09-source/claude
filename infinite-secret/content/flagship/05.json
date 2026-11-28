@@ -1,0 +1,26 @@
+{
+ "hint": {"en": "turn the pages · each one asks for something different", "ar": "قلّبي الصفحات · كل صفحةٍ تطلب شيئًا مختلفًا"},
+ "epigraph": {"en": "Some books are written in ink. This one was written in intention, and then it waited for its reader.", "ar": "بعض الكتب تُكتب بالحبر، وهذا الكتاب كُتب بالنيّة، ثم انتظر قارئته."},
+ "pages": [
+  {"mode": "light", "label": {"en": "move the light across the page", "ar": "مرّري الضوء على الصفحة"},
+   "en": "Written in an ink you cannot see: you have a way of making the world feel properly lit.",
+   "ar": "مكتوبٌ بحبرٍ لا يُرى: لكِ طريقةٌ تجعل العالم يبدو مضاءً كما ينبغي."},
+  {"mode": "warm", "label": {"en": "hold the page to warm the ink", "ar": "اضغطي على الصفحة لتدفئي الحبر"},
+   "en": "Some words only appear when they are held for a while. These ones say: thank you for staying warm in a cold world.",
+   "ar": "بعض الكلمات لا تظهر إلا إذا أُمسكت قليلًا، وهذه تقول: شكرًا لأنكِ بقيتِ دافئةً في عالمٍ بارد."},
+  {"mode": "scratch", "label": {"en": "rub away the gold leaf", "ar": "امسحي ورق الذهب"},
+   "en": "Under the gold, the real treasure: the ordinary days you quietly make extraordinary.",
+   "ar": "تحت الذهب يختبئ الكنز الحقيقي: الأيام العادية التي تجعلينها استثنائيةً بهدوء."},
+  {"mode": "mirror", "label": {"en": "touch the page to turn the words around", "ar": "المسي الصفحة لتعتدل الكلمات"},
+   "en": "Seen from the other side, everything still points to the same conclusion: you are wonderful.",
+   "ar": "ومن الجهة الأخرى أيضًا، يشير كل شيءٍ إلى النتيجة نفسها: أنتِ رائعة."},
+  {"mode": "slow", "label": {"en": "read slowly; the words are waiting for you", "ar": "اقرئي ببطء، فالكلمات تنتظركِ"},
+   "en": "This page is slow on purpose. Good things deserve to arrive one word at a time, the way you did.",
+   "ar": "هذه الصفحة بطيئةٌ عن قصد، فالأشياء الجميلة تستحق أن تصل كلمةً كلمة، كما وصلتِ أنتِ."}
+ ],
+ "last": {
+  "en": "The rest of this book is unwritten, because its best chapters are still yours to live. I hope every one of them is beautiful.",
+  "ar": "بقية هذا الكتاب لم تُكتب بعد، لأن أجمل فصوله ما زالت تنتظر أن تعيشيها. أتمنى أن يكون كل فصلٍ منها جميلًا."
+ },
+ "for": {"en": "for {name}", "ar": "إلى {name}"}
+}

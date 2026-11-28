@@ -1,0 +1,616 @@
+{
+ "hint": {
+  "en": "touch a word to hear what it means",
+  "ar": "المسي كلمةً لتسمعي ما تعنيه"
+ },
+ "opened": {
+  "en": "opened",
+  "ar": "فُتحت"
+ },
+ "pairs": [
+  {
+   "w": {
+    "en": "patience",
+    "ar": "الصبر"
+   },
+   "s": {
+    "en": "Your patience turns long days into something gentler for everyone around you.",
+    "ar": "صبركِ يحوّل الأيام الطويلة إلى شيءٍ أرقّ لكل من حولكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "light",
+    "ar": "النور"
+   },
+   "s": {
+    "en": "There is a light you carry into rooms without noticing; others notice.",
+    "ar": "تحملين إلى الأماكن نورًا لا تنتبهين إليه، لكن الآخرين ينتبهون."
+   }
+  },
+  {
+   "w": {
+    "en": "courage",
+    "ar": "الشجاعة"
+   },
+   "s": {
+    "en": "Your courage rarely raises its voice, and it rarely needs to.",
+    "ar": "نادرًا ما ترفع شجاعتكِ صوتها، ونادرًا ما تحتاج إلى ذلك."
+   }
+  },
+  {
+   "w": {
+    "en": "morning",
+    "ar": "الصباح"
+   },
+   "s": {
+    "en": "I hope every morning offers you one small reason to begin happily.",
+    "ar": "أتمنى أن يقدّم لكِ كل صباحٍ سببًا صغيرًا لتبدئي سعيدة."
+   }
+  },
+  {
+   "w": {
+    "en": "home",
+    "ar": "البيت"
+   },
+   "s": {
+    "en": "Wherever you go, I hope you find a door that feels like coming home.",
+    "ar": "أينما ذهبتِ، أتمنى أن تجدي بابًا يشبه العودة إلى البيت."
+   }
+  },
+  {
+   "w": {
+    "en": "wonder",
+    "ar": "الدهشة"
+   },
+   "s": {
+    "en": "Never lose the wonder in the way you look at ordinary things.",
+    "ar": "لا تفقدي الدهشة في نظرتكِ إلى الأشياء العادية."
+   }
+  },
+  {
+   "w": {
+    "en": "kindness",
+    "ar": "اللطف"
+   },
+   "s": {
+    "en": "Kindness looks effortless on you, which is how I know it is real.",
+    "ar": "يبدو اللطف عليكِ بلا تكلّف، ولهذا أعرف أنه حقيقي."
+   }
+  },
+  {
+   "w": {
+    "en": "future",
+    "ar": "المستقبل"
+   },
+   "s": {
+    "en": "Your future is a story I would gladly read every chapter of.",
+    "ar": "مستقبلكِ حكايةٌ سأقرأ كل فصولها بسرور."
+   }
+  },
+  {
+   "w": {
+    "en": "laughter",
+    "ar": "الضحك"
+   },
+   "s": {
+    "en": "I hope laughter finds you often and stays a little longer each time.",
+    "ar": "أتمنى أن يزوركِ الضحك كثيرًا، وأن يطيل البقاء في كل مرة."
+   }
+  },
+  {
+   "w": {
+    "en": "strength",
+    "ar": "القوة"
+   },
+   "s": {
+    "en": "Your strength has a softness that makes it easy to trust.",
+    "ar": "في قوّتكِ ليونةٌ تجعل الثقة بها سهلة."
+   }
+  },
+  {
+   "w": {
+    "en": "dreams",
+    "ar": "الأحلام"
+   },
+   "s": {
+    "en": "Keep your dreams close; they look good on you.",
+    "ar": "أبقي أحلامكِ قريبة، فهي تليق بكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "moon",
+    "ar": "القمر"
+   },
+   "s": {
+    "en": "The moon borrows its light; you seem to make your own.",
+    "ar": "القمر يستعير ضوءه، وأنتِ تبدين كمن يصنع ضوءه بنفسه."
+   }
+  },
+  {
+   "w": {
+    "en": "garden",
+    "ar": "الحديقة"
+   },
+   "s": {
+    "en": "Wherever you stay long enough, something begins to grow.",
+    "ar": "حيثما بقيتِ وقتًا كافيًا، بدأ شيءٌ ما ينمو."
+   }
+  },
+  {
+   "w": {
+    "en": "music",
+    "ar": "الموسيقى"
+   },
+   "s": {
+    "en": "Some people are like a favourite song; the day goes better once they arrive.",
+    "ar": "بعض الناس كالأغنية المفضّلة، يتحسّن اليوم بمجرد حضورهم."
+   }
+  },
+  {
+   "w": {
+    "en": "horizon",
+    "ar": "الأفق"
+   },
+   "s": {
+    "en": "May your horizon keep moving further, and may you always enjoy the walk.",
+    "ar": "أتمنى أن يبتعد أفقكِ أكثر فأكثر، وأن تستمتعي دائمًا بالطريق إليه."
+   }
+  },
+  {
+   "w": {
+    "en": "rain",
+    "ar": "المطر"
+   },
+   "s": {
+    "en": "I hope even your rainy days come with a warm window to watch from.",
+    "ar": "أتمنى أن تأتي أيامكِ الممطرة ومعها نافذةٌ دافئة تطلّين منها."
+   }
+  },
+  {
+   "w": {
+    "en": "stars",
+    "ar": "النجوم"
+   },
+   "s": {
+    "en": "If the stars ever wrote letters, I think yours would be the first address.",
+    "ar": "لو كتبت النجوم رسائل، لظننتُ أن عنوانكِ أول العناوين."
+   }
+  },
+  {
+   "w": {
+    "en": "coffee",
+    "ar": "القهوة"
+   },
+   "s": {
+    "en": "Wishing you warm coffee, good company, and nowhere urgent to be.",
+    "ar": "أتمنى لكِ قهوةً دافئة، ورفقةً طيبة، ولا موعدًا مستعجلًا."
+   }
+  },
+  {
+   "w": {
+    "en": "journey",
+    "ar": "الرحلة"
+   },
+   "s": {
+    "en": "Every journey you take is lucky to be taken by you.",
+    "ar": "كل رحلةٍ تخوضينها محظوظةٌ بأنكِ من يخوضها."
+   }
+  },
+  {
+   "w": {
+    "en": "smile",
+    "ar": "الابتسامة"
+   },
+   "s": {
+    "en": "I wish you many reasons to smile and very few reasons to hide it.",
+    "ar": "أتمنى لكِ أسبابًا كثيرة للابتسام، وأسبابًا قليلة لإخفائها."
+   }
+  },
+  {
+   "w": {
+    "en": "sea",
+    "ar": "البحر"
+   },
+   "s": {
+    "en": "Some hearts are as deep as the sea and twice as calm. Yours is one of them.",
+    "ar": "بعض القلوب عميقةٌ كالبحر وأهدأ منه مرتين، وقلبكِ منها."
+   }
+  },
+  {
+   "w": {
+    "en": "books",
+    "ar": "الكتب"
+   },
+   "s": {
+    "en": "If your life were a book, I would want an early copy.",
+    "ar": "لو كانت حياتكِ كتابًا، لتمنيتُ أن أحصل على نسخةٍ مبكرة منه."
+   }
+  },
+  {
+   "w": {
+    "en": "spring",
+    "ar": "الربيع"
+   },
+   "s": {
+    "en": "May every year bring you a spring that arrives a little early.",
+    "ar": "أتمنى أن يحمل لكِ كل عامٍ ربيعًا يصل أبكر قليلًا."
+   }
+  },
+  {
+   "w": {
+    "en": "honesty",
+    "ar": "الصدق"
+   },
+   "s": {
+    "en": "Your honesty makes the ground feel steadier under everyone's feet.",
+    "ar": "صدقكِ يجعل الأرض أكثر ثباتًا تحت أقدام الجميع."
+   }
+  },
+  {
+   "w": {
+    "en": "calm",
+    "ar": "السكينة"
+   },
+   "s": {
+    "en": "There is a calm about you that makes noisy days easier to carry.",
+    "ar": "فيكِ سكينةٌ تجعل الأيام الصاخبة أخفّ حملًا."
+   }
+  },
+  {
+   "w": {
+    "en": "success",
+    "ar": "النجاح"
+   },
+   "s": {
+    "en": "Success will suit you; it already knows your measurements.",
+    "ar": "سيليق بكِ النجاح، فهو يعرف مقاسكِ مسبقًا."
+   }
+  },
+  {
+   "w": {
+    "en": "friendship",
+    "ar": "الصداقة"
+   },
+   "s": {
+    "en": "Your friendship is the kind people remember for decades.",
+    "ar": "صداقتكِ من النوع الذي يتذكّره الناس عقودًا."
+   }
+  },
+  {
+   "w": {
+    "en": "sunset",
+    "ar": "الغروب"
+   },
+   "s": {
+    "en": "I hope you get to watch many sunsets with nothing to worry about.",
+    "ar": "أتمنى أن تشاهدي غروبًا كثيرًا وليس في بالكِ ما يقلقكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "ideas",
+    "ar": "الأفكار"
+   },
+   "s": {
+    "en": "Your ideas deserve rooms full of people listening carefully.",
+    "ar": "أفكاركِ تستحق قاعاتٍ ملأى بمن يصغون باهتمام."
+   }
+  },
+  {
+   "w": {
+    "en": "gentleness",
+    "ar": "الرقّة"
+   },
+   "s": {
+    "en": "Gentleness is often mistaken for weakness; on you it looks like wisdom.",
+    "ar": "كثيرًا ما تُحسب الرقّة ضعفًا، أما عليكِ فتبدو حكمة."
+   }
+  },
+  {
+   "w": {
+    "en": "bridges",
+    "ar": "الجسور"
+   },
+   "s": {
+    "en": "You build bridges between people without ever calling it work.",
+    "ar": "تبنين الجسور بين الناس دون أن تسمّي ذلك عملًا."
+   }
+  },
+  {
+   "w": {
+    "en": "windows",
+    "ar": "النوافذ"
+   },
+   "s": {
+    "en": "You open windows in conversations, and fresh air comes in.",
+    "ar": "تفتحين في الأحاديث نوافذ، فيدخلها هواءٌ جديد."
+   }
+  },
+  {
+   "w": {
+    "en": "promises",
+    "ar": "الوعود"
+   },
+   "s": {
+    "en": "May the promises life made you be kept generously.",
+    "ar": "أتمنى أن تفي الحياة بوعودها لكِ بسخاء."
+   }
+  },
+  {
+   "w": {
+    "en": "heart",
+    "ar": "القلب"
+   },
+   "s": {
+    "en": "Your heart is a good place for the world to rest its head.",
+    "ar": "قلبكِ مكانٌ طيب يُسند إليه العالم رأسه."
+   }
+  },
+  {
+   "w": {
+    "en": "seasons",
+    "ar": "الفصول"
+   },
+   "s": {
+    "en": "Whatever season you are in, I hope it is kind to you.",
+    "ar": "أيًّا كان الفصل الذي تعيشينه، أتمنى أن يكون لطيفًا معكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "silence",
+    "ar": "الصمت"
+   },
+   "s": {
+    "en": "Even your silences feel considerate.",
+    "ar": "حتى صمتكِ يبدو مراعيًا لمن حولكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "compass",
+    "ar": "البوصلة"
+   },
+   "s": {
+    "en": "When the way is unclear, I hope your heart stays a reliable compass.",
+    "ar": "حين تحتارين في الطريق، أتمنى أن يبقى قلبكِ بوصلةً لا تخطئ."
+   }
+  },
+  {
+   "w": {
+    "en": "wings",
+    "ar": "الأجنحة"
+   },
+   "s": {
+    "en": "May you always find the space you need to open your wings.",
+    "ar": "أتمنى أن تجدي دائمًا المساحة التي تحتاجينها لتفردي جناحيكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "secrets",
+    "ar": "الأسرار"
+   },
+   "s": {
+    "en": "This whole collection is a secret, and the secret is how admired you are.",
+    "ar": "هذه المجموعة كلها سرّ، والسرّ هو كم أنتِ محلّ إعجاب."
+   }
+  },
+  {
+   "w": {
+    "en": "tomorrow",
+    "ar": "الغد"
+   },
+   "s": {
+    "en": "Tomorrow is lucky; it gets to meet you.",
+    "ar": "الغد محظوظ، فهو سيلتقي بكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "gratitude",
+    "ar": "الامتنان"
+   },
+   "s": {
+    "en": "Gratitude is the word I keep returning to whenever you are mentioned.",
+    "ar": "الامتنان هو الكلمة التي أعود إليها كلما ذُكرتِ."
+   }
+  },
+  {
+   "w": {
+    "en": "lanterns",
+    "ar": "الفوانيس"
+   },
+   "s": {
+    "en": "You leave small lanterns behind you for whoever walks the path next.",
+    "ar": "تتركين خلفكِ فوانيس صغيرة لمن يسلك الطريق بعدكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "celebration",
+    "ar": "الاحتفال"
+   },
+   "s": {
+    "en": "You deserve a celebration that has nothing to do with the calendar.",
+    "ar": "تستحقين احتفالًا لا علاقة له بالتقويم."
+   }
+  },
+  {
+   "w": {
+    "en": "waves",
+    "ar": "الموج"
+   },
+   "s": {
+    "en": "May the difficult waves pass beneath you and the good ones carry you forward.",
+    "ar": "أتمنى أن تعبر الأمواج الصعبة من تحتكِ، وأن تحملكِ الطيبة منها إلى الأمام."
+   }
+  },
+  {
+   "w": {
+    "en": "poetry",
+    "ar": "الشعر"
+   },
+   "s": {
+    "en": "Some people read poetry. Some people are the reason it gets written.",
+    "ar": "بعض الناس يقرؤون الشعر، وبعضهم سببٌ في كتابته."
+   }
+  },
+  {
+   "w": {
+    "en": "trust",
+    "ar": "الثقة"
+   },
+   "s": {
+    "en": "People trust you with their worries, and you hold them carefully.",
+    "ar": "يأتمنكِ الناس على همومهم، فتحملينها بعناية."
+   }
+  },
+  {
+   "w": {
+    "en": "warmth",
+    "ar": "الدفء"
+   },
+   "s": {
+    "en": "Winter seems shorter near people like you.",
+    "ar": "يبدو الشتاء أقصر قرب أناسٍ مثلكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "path",
+    "ar": "الطريق"
+   },
+   "s": {
+    "en": "I hope your path is lined with people who are glad you passed.",
+    "ar": "أتمنى أن يصطفّ على طريقكِ أناسٌ يفرحون بمروركِ."
+   }
+  },
+  {
+   "w": {
+    "en": "hope",
+    "ar": "الأمل"
+   },
+   "s": {
+    "en": "Hope sits comfortably beside you, as if it knows it is welcome.",
+    "ar": "يجلس الأمل بجانبكِ مرتاحًا، كأنه يعرف أنه مرحّبٌ به."
+   }
+  },
+  {
+   "w": {
+    "en": "elegance",
+    "ar": "الأناقة"
+   },
+   "s": {
+    "en": "There is an elegance in how you treat people that no fashion can copy.",
+    "ar": "في طريقة معاملتكِ للناس أناقةٌ لا تقلّدها أي موضة."
+   }
+  },
+  {
+   "w": {
+    "en": "listening",
+    "ar": "الإصغاء"
+   },
+   "s": {
+    "en": "You listen in a way that makes people feel worth hearing.",
+    "ar": "تصغين بطريقةٍ تجعل الناس يشعرون أنهم يستحقون أن يُسمَعوا."
+   }
+  },
+  {
+   "w": {
+    "en": "clouds",
+    "ar": "الغيوم"
+   },
+   "s": {
+    "en": "May your clouds be the soft kind, the ones that make the sky more beautiful.",
+    "ar": "أتمنى أن تكون غيومكِ من النوع الناعم الذي يزيد السماء جمالًا."
+   }
+  },
+  {
+   "w": {
+    "en": "letters",
+    "ar": "الرسائل"
+   },
+   "s": {
+    "en": "If I wrote you a letter for every good thought, the post office would need more staff.",
+    "ar": "لو كتبتُ لكِ رسالةً عن كل فكرةٍ طيبة، لاحتاج البريد إلى موظفين إضافيين."
+   }
+  },
+  {
+   "w": {
+    "en": "roots",
+    "ar": "الجذور"
+   },
+   "s": {
+    "en": "May your roots be deep enough for storms and your branches free enough for sky.",
+    "ar": "أتمنى أن تكون جذوركِ عميقةً بما يكفي للعواصف، وأغصانكِ حرّةً بما يكفي للسماء."
+   }
+  },
+  {
+   "w": {
+    "en": "mirror",
+    "ar": "المرآة"
+   },
+   "s": {
+    "en": "I wish every mirror showed you what the rest of us see.",
+    "ar": "أتمنى أن تريكِ كل مرآةٍ ما نراه نحن."
+   }
+  },
+  {
+   "w": {
+    "en": "sparks",
+    "ar": "الشرارات"
+   },
+   "s": {
+    "en": "Your enthusiasm leaves sparks, and good things catch fire.",
+    "ar": "يترك حماسكِ شراراتٍ تشتعل بها الأشياء الجميلة."
+   }
+  },
+  {
+   "w": {
+    "en": "thresholds",
+    "ar": "العتبات"
+   },
+   "s": {
+    "en": "May every threshold you cross lead somewhere brighter.",
+    "ar": "أتمنى أن تقودكِ كل عتبةٍ تعبرينها إلى مكانٍ أكثر إشراقًا."
+   }
+  },
+  {
+   "w": {
+    "en": "maps",
+    "ar": "الخرائط"
+   },
+   "s": {
+    "en": "No map is needed to find good people; they are usually standing near you.",
+    "ar": "لا حاجة إلى خريطةٍ للعثور على الطيبين، فهم عادةً يقفون بقربكِ."
+   }
+  },
+  {
+   "w": {
+    "en": "echoes",
+    "ar": "الأصداء"
+   },
+   "s": {
+    "en": "Something you said once is probably still helping someone today.",
+    "ar": "ربما ما زالت كلمةٌ قلتِها يومًا تساعد أحدهم اليوم."
+   }
+  },
+  {
+   "w": {
+    "en": "always",
+    "ar": "دائمًا"
+   },
+   "s": {
+    "en": "Some words are too small for what they carry. Always is one of them.",
+    "ar": "بعض الكلمات أصغر مما تحمله، و«دائمًا» واحدةٌ منها."
+   }
+  }
+ ],
+ "final": {
+  "en": "Sixty words, sixty sentences, and still the most important thing fits in four: you are deeply loved.",
+  "ar": "ستون كلمة، وستون جملة، ومع ذلك فإن أهمّ ما يُقال يتّسع في كلمتين: أنتِ محبوبة."
+ }
+}
