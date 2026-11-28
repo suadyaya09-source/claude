@@ -2,6 +2,7 @@
 //   node tests/qa_all.mjs                  all 600
 //   node tests/qa_all.mjs slug1 slug2      a selection
 //   node tests/qa_all.mjs --workers 4
+//   node tests/qa_all.mjs --live            the deployed sites (manifest URLs) instead of dist/
 // For each site: opens it at 390x844 (touch, mobile), interacts, waits for the
 // ending, then checks
 //   - no page errors, console errors or failed requests
@@ -29,6 +30,7 @@ const args = process.argv.slice(2);
 const wi = args.indexOf('--workers');
 const WORKERS = wi >= 0 ? Number(args[wi + 1]) : 3;
 const named = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--workers');
+const LIVE = args.includes('--live');
 let picks = named.length ? manifest.destinations.filter((d) => named.includes(d.slug)) : manifest.destinations;
 const shots = path.join(ROOT, 'out/qa');
 fs.mkdirSync(shots, { recursive: true });
@@ -39,8 +41,12 @@ const flagContent = (d) => {
 };
 
 const port = 8000 + Math.floor(Math.random() * 900);
-const server = spawn('node', [path.join(ROOT, 'tools/serve.mjs'), `--port=${port}`], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 700));
+const server = LIVE ? null : spawn('node', [path.join(ROOT, 'tools/serve.mjs'), `--port=${port}`], { stdio: 'ignore' });
+if (!LIVE) await new Promise((r) => setTimeout(r, 700));
+// local: our static server; live: the real address of each site, exactly as its QR code holds it
+const urlOf = (d) => (LIVE ? d.url : `http://localhost:${port}/${d.slug}/`);
+const own = (u) => (LIVE ? u.startsWith(manifest.baseUrl) : u.includes(`localhost:${port}`));
+const short = (u) => (LIVE ? u.slice(manifest.baseUrl.length) : u.split(`${port}`)[1]);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ar' });
 
@@ -50,12 +56,14 @@ async function check(d) {
   const errors = [], failed = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-  page.on('requestfailed', (r) => { if (r.url().includes(`localhost:${port}`)) failed.push(r.url().split(`${port}`)[1]); });
-  page.on('response', (r) => { if (r.status() >= 400 && r.url().includes(`localhost:${port}`)) failed.push(`${r.status()} ${r.url().split(`${port}`)[1]}`); });
+  page.on('requestfailed', (r) => { if (own(r.url())) failed.push(short(r.url())); });
+  page.on('response', (r) => { if (r.status() >= 400 && own(r.url())) failed.push(`${r.status()} ${short(r.url())}`); });
   const t0 = Date.now();
   const res = { index: d.index, frame: d.frame, slug: d.slug, kind: d.kind, world: d.world || null, category: d.category || null, problems: [] };
   try {
-    await page.goto(`http://localhost:${port}/${d.slug}/?qa=reveal`, { waitUntil: 'load', timeout: 30000 });
+    const resp = await page.goto(`${urlOf(d)}?qa=reveal`, { waitUntil: 'load', timeout: 45000 });
+    res.status = resp ? resp.status() : 0;
+    if (res.status !== 200) res.problems.push(`HTTP ${res.status}`);
     await page.waitForTimeout(1500);
     // a visitor: a few touches, a drag
     for (let i = 0; i < 9; i++) {
@@ -79,7 +87,7 @@ async function check(d) {
       await page.waitForTimeout(700);
     }
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: path.join(shots, `${d.slug}-b.png`) });
+    await page.screenshot({ path: path.join(shots, LIVE ? `live-${d.slug}.png` : `${d.slug}-b.png`) });
     const info = await page.evaluate(() => {
       const html = document.documentElement;
       const msg = document.querySelector('.message') || document.querySelector('[data-final]');
@@ -138,12 +146,12 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: WORKERS }, worker));
 await browser.close();
-server.kill();
+if (server) server.kill();
 results.sort((a, b) => a.index - b.index);
-const out = path.join(shots, 'qa_all.json');
+const out = path.join(shots, LIVE ? 'qa_live.json' : 'qa_all.json');
 const prev = fs.existsSync(out) && named.length ? JSON.parse(fs.readFileSync(out, 'utf8')).results : [];
 const merged = named.length ? [...prev.filter((p) => !named.includes(p.slug)), ...results].sort((a, b) => a.index - b.index) : results;
-fs.writeFileSync(out, JSON.stringify({ generated: new Date().toISOString(), viewport: '390x844 mobile touch', checked: merged.length, ok: merged.filter((r) => r.ok).length, results: merged }, null, 1));
+fs.writeFileSync(out, JSON.stringify({ generated: new Date().toISOString(), target: LIVE ? manifest.baseUrl : 'local dist/', viewport: '390x844 mobile touch', checked: merged.length, ok: merged.filter((r) => r.ok).length, results: merged }, null, 1));
 const bad = results.filter((r) => !r.ok);
 console.log(`${results.length - bad.length}/${results.length} passed`);
 process.exit(bad.length ? 1 : 0);

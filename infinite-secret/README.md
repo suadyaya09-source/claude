@@ -231,50 +231,31 @@ npm run test:qa                   # every site on a phone-sized browser (about a
 python3 tools/qa_diversity.py     # are the 600 meaningfully different?
 ```
 
-## Deploy: what is needed from you
+## Deployment
 
-The QR codes in the current render point to
-`https://suadyaya09-source.github.io/claude/<slug>/`, which is the GitHub Pages
-address of this repository. **Nothing is published yet, so the codes do not
-open anything until you do one of the following.**
+The sites are published with GitHub Pages from this public repository:
+`https://suadyaya09-source.github.io/claude/<slug>/`, the exact addresses in the
+QR codes.
 
-GitHub Pages is free for public repositories; for a private repository it needs
-a paid plan (GitHub Pro, Team or Enterprise). This repository is private.
+- Workflow: `../.github/workflows/infinite-secret-pages.yml`, on every push to
+  `main` that touches `infinite-secret/` (or by hand from the Actions tab). It
+  builds the 600 sites from source, refuses to publish if anything other than
+  those 600 folders would be included (the studio, the words, the manifest, the
+  film and the validation data are never published), then deploys.
+- Repository setting: Settings → Pages → Source: **GitHub Actions**.
+- After a deploy: `npm run check:live` requests all 600 URLs and checks each
+  serves its own page; `node tests/qa_all.mjs --live` runs the full phone QA
+  against the production URLs.
+- Every page carries `noindex, nofollow`. The repository itself is public, so
+  its source (including the messages) can be read on GitHub.
 
-**Option A, keep the current URLs (no re-render needed):**
-
-1. Either upgrade the account to GitHub Pro, or make the repository public
-   (Settings → General → Danger Zone → Change visibility). Making it public
-   publishes the source, including every message, so choose this only if you are
-   comfortable with that.
-2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Merge the branch `claude/busy-hawking-bel2lb` into `main` (the workflow runs on
-   pushes to `main`), or run the workflow "infinite-secret pages" by hand from the
-   Actions tab on `main` once the branch is merged.
-4. Run `npm run check:live` (or the studio's Deployment tab). It requests all 600
-   URLs and confirms each serves its page. Only then are the QR codes live.
-
-**Option B, another free host (the source stays private), for example
-Cloudflare Pages or Netlify:**
-
-1. Create the project there and note the address it gives you (for example
-   `https://<project>.pages.dev`).
-2. Put that address in `project.config.json` → `baseUrl`, then run
-   `./pipeline.sh all`. The URLs live inside the QR codes, so the film must be
-   re-rendered and validated again (about 25 minutes).
-3. Upload `dist/` (drag-and-drop works on both) or connect the repository with
-   build command `cd infinite-secret && npm ci && npm run build` and output
-   directory `infinite-secret/dist`.
-4. Run `npm run check:live`.
-
-For one subdomain per site instead of one path per site, set `urlTemplate` to
-for example `https://{slug}.example.com/` (a domain you own, with a wildcard
-DNS record); every `dist/<slug>/` folder is independent and can be served from
-its own origin as-is.
+**To move hosts later** (Cloudflare Pages, Netlify, your own domain): set
+`baseUrl` (and optionally `urlTemplate`, e.g. `https://{slug}.example.com/`) in
+`project.config.json` and run `./pipeline.sh all`, because the URLs live inside
+the QR codes and the film must be re-rendered.
 
 ## Honest limits
 
-- The destinations are not live yet: publishing needs one of the steps above.
 - Phone cameras differ from the decoders used here. The 2160p master, shown full
   screen, gives the most margin when scanning a paused frame.
 - OpenCV's QR detector rarely reads artistic halftone codes, so it is reported
