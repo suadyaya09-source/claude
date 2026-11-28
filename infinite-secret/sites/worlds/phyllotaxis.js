@@ -4,18 +4,23 @@ export default function (api) {
   const { ctx, pal, rand, P, R } = api;
   const golden = 137.50776 + rand.range(-0.35, 0.35) * (rand() < 0.3 ? 1 : 0);
   const maxN = rand.int(900, 1500), shape = rand.pick(['dot', 'petal', 'ring']);
+  // where the bloom grows: centred, rising from the lower edge, or leaning in from a corner
+  const comp = rand.pick(['center', 'rise', 'corner']), side = rand() < 0.5 ? 0 : 1;
   let n = 0, rate = 0, spin = 0, lastTone = 0;
   const notes = R.scale(261.63, [0, 4, 7, 11, 14], 2);
   return {
     frame(dt, t) {
-      const w = api.w, h = api.h, cx = w / 2, cy = h / 2;
+      const w = api.w, h = api.h, m = Math.min(w, h);
+      const cx = comp === 'center' ? w / 2 : comp === 'rise' ? w / 2 : (side ? w * 0.92 : w * 0.08);
+      const cy = comp === 'center' ? h / 2 : comp === 'rise' ? h * 1.02 : h * 0.12;
+      const R0 = comp === 'center' ? m * 0.42 : comp === 'rise' ? Math.max(w * 0.62, m * 0.7) : m * 0.78;
       const target = P.down || P.ghost || api.revealed ? 260 : 6;
       rate += (target - rate) * Math.min(1, dt * 2.5);
       n = Math.min(maxN, n + rate * dt);
       spin += dt * 0.04;
       api.progress(n / maxN);
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
-      const c = Math.min(w, h) * 0.42 / Math.sqrt(maxN);
+      const c = R0 / Math.sqrt(maxN);
       const count = Math.floor(n);
       for (let i = count; i >= 1; i--) {
         const a = i * golden * Math.PI / 180 + spin, r = c * Math.sqrt(i);

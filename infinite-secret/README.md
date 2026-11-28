@@ -188,8 +188,8 @@ Run on the final render (2026-11-28 19:21:18), with the final URLs.
 | Module styles | 326 frames in the most artistic style; the rest use a wider data halo and/or a calmer surround, in blocks |
 | Content registry | 893 messages, 0 duplicates or near-duplicates, 0 Latin letters or placeholders |
 | Sites built | 600 / 600 |
-| Phone QA (390×844, touch), all 600 sites | QA_RESULT |
-| Visual diversity | DIV_RESULT |
+| Phone QA (390×844, touch), all 600 sites | 600 / 600 passed: no JS errors or failed requests, `lang=ar dir=rtl`, ending and signature reached, Arabic only (no Latin letters or placeholders), no letter-split Arabic, no letter-spacing on Arabic, no horizontal overflow, message inside the screen |
+| Visual diversity | 570 distinct world + palette + type combinations for 570 generated sites, 570 distinct messages, no neighbouring frames in the same world; ending screenshots: median nearest-neighbour distance 97 of 640 hash bits, 19 close pairs, all between two sites of the same world |
 
 These checks show the codes decode with zxing and zbar on these files. They do
 **not** yet show that the URLs open anything: nothing is deployed (see below).
@@ -227,7 +227,7 @@ npm ci
 pip install -r requirements.txt   # plus libzbar0 for zbar
 ./pipeline.sh all                 # sites -> film -> validation (about 25 min on 4 cores)
 npm run serve                     # http://localhost:8080/<slug>/
-npm run test:qa                   # every site on a phone-sized browser (about 40 min)
+npm run test:qa                   # every site on a phone-sized browser (about an hour)
 python3 tools/qa_diversity.py     # are the 600 meaningfully different?
 ```
 
@@ -283,5 +283,8 @@ its own origin as-is.
 - The automated phone tests run in Chromium with a phone viewport and touch; real
   iPhone Safari was not available here. The pages avoid features Safari lacks
   (colour fallbacks are provided before `color-mix`, no letter-spacing on Arabic).
+- Generated sites that share a world share its algorithm: they differ in seed,
+  composition, palette, typefaces, layout, reveal, words and signature, so two of
+  them can still rhyme visually. The diversity check above lists the closest pairs.
 - The 2160p and 1080p masters are too large for git. The committed copy is the
   shareable cut; `./pipeline.sh film` regenerates every master.

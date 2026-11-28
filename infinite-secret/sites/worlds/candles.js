@@ -4,16 +4,23 @@ export const config = { context: '2d' };
 export default function (api) {
   const { ctx, pal, rand, P, R } = api;
   const n = rand.int(5, 9);
+  // how the candles stand: a row, an arc, a cluster to one side, or two tiers
+  const arr = rand.pick(['row', 'arc', 'cluster', 'tiers']), side = rand() < 0.5 ? -1 : 1;
   let candles = [], lit = 0, ghostT = 0, wind = 0;
   function build() {
     candles = [];
     const w = api.w, h = api.h, span = Math.min(w * 0.86, 760);
     for (let i = 0; i < n; i++) {
       const u = n === 1 ? 0.5 : i / (n - 1);
-      candles.push({ x: w / 2 - span / 2 + u * span + (rand() - 0.5) * 18, base: h * (0.78 + 0.08 * Math.sin(u * Math.PI)), hgt: h * rand.range(0.1, 0.22), wd: rand.range(16, 26), on: 0, lit: false, ph: rand() * 6 });
+      let x = w / 2 - span / 2 + u * span + (rand() - 0.5) * 18, base = h * (0.78 + 0.08 * Math.sin(u * Math.PI)), hgt = h * rand.range(0.1, 0.22);
+      if (arr === 'arc') { const a = Math.PI * (0.15 + 0.7 * u); x = w / 2 - Math.cos(a) * span * 0.5; base = h * 0.6 + Math.sin(a) * h * 0.22; hgt = h * rand.range(0.07, 0.13); }
+      else if (arr === 'cluster') { x = w / 2 + side * (w * 0.22 + (rand() - 0.5) * w * 0.36); base = h * rand.range(0.74, 0.9); hgt = h * rand.range(0.06, 0.26); }
+      else if (arr === 'tiers') { const back = i % 2 === 0; x = w / 2 - span * 0.42 + u * span * 0.84; base = h * (back ? 0.72 : 0.86); hgt = h * (back ? rand.range(0.14, 0.24) : rand.range(0.06, 0.12)); }
+      candles.push({ x, base, hgt, wd: rand.range(16, 26), on: 0, lit: false, ph: rand() * 6 });
     }
   }
   build(); api.stage.onResize(build);
+  candles.sort((a, b) => a.base - b.base);
   const notes = R.scale(220, [0, 2, 4, 7, 9], 2);
   function light(x) {
     let best = null, bd = 1e9;

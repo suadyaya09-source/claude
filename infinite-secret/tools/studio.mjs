@@ -129,7 +129,7 @@ async function api(req, res, url) {
     const after = before.map((e) => (e.id === id ? { ...e, text: text.trim() } : e));
     wr(file, after);
     const reg = await registry();
-    if (reg.code !== 0) { wr(file, before); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
+    if (reg.code !== 0) { wr(file, before); await registry(); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
     const slugs = usersOf(id);
     const b = slugs.length ? await rebuild(slugs) : { code: 0, out: 'not used by any site yet' };
     return send(res, b.code ? 500 : 200, { ok: !b.code, rebuilt: slugs, log: b.out.slice(-1500), registry: reg.out.slice(-600) });
@@ -147,7 +147,7 @@ async function api(req, res, url) {
       if (missing.length) return send(res, 400, { error: `keys the page needs are missing: ${missing.join(', ')}` });
       wr(file, next);
       const reg = await registry();
-      if (reg.code !== 0) { wr(file, before); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
+      if (reg.code !== 0) { wr(file, before); await registry(); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
       const d = manifest().destinations.find((x) => x.kind === 'flagship' && x.id === parts[1]);
       const b = await rebuild([d.slug]);
       return send(res, b.code ? 500 : 200, { ok: !b.code, rebuilt: [d.slug], log: b.out.slice(-1500) });
@@ -177,7 +177,7 @@ async function api(req, res, url) {
     if (Object.keys(o).length) next[slug] = o; else delete next[slug];
     wr('content/overrides.json', next);
     const reg = await registry();
-    if (reg.code !== 0) { wr('content/overrides.json', before); if (poolFile) wr(poolFile, poolBefore); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
+    if (reg.code !== 0) { wr('content/overrides.json', before); if (poolFile) wr(poolFile, poolBefore); await registry(); return send(res, 422, { error: 'the registry refused this text', detail: reg.out }); }
     const b = await rebuild([slug]);
     if (b.code) { wr('content/overrides.json', before); if (poolFile) wr(poolFile, poolBefore); await rebuild([slug]); return send(res, 500, { error: 'build failed, change undone', log: b.out.slice(-2000) }); }
     return send(res, 200, { ok: true, rebuilt: [slug], override: next[slug] || null });
