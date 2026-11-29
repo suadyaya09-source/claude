@@ -1,0 +1,16 @@
+import { open, shot, stroke, tap, sleep, waitFor, state, OUT } from './lib.mjs';
+const T = await open('phone', { dpr: 3 });
+await sleep(800);
+await stroke(T, [[90, 300], [320, 300], [320, 620], [90, 620], [92, 304]], { tremor: 0.4 });
+await sleep(1200);
+const s1 = await state(T);
+await T.page.screenshot({ path: `${OUT}/fig-walk.png`, clip: { x: Math.max(0, s1.fig.x - 60), y: Math.max(0, s1.fig.y - 80), width: 120, height: 110 } });
+await waitFor(T, () => window.__app.sheet.door && window.__app.sheet.door.touchable, null, 25000);
+const s = await state(T);
+await T.page.screenshot({ path: `${OUT}/fig-knock.png`, clip: { x: Math.max(0, s.fig.x - 60), y: Math.max(0, s.fig.y - 80), width: 120, height: 110 } });
+await sleep(2500);
+await T.page.screenshot({ path: `${OUT}/fig-wait.png`, clip: { x: Math.max(0, s.fig.x - 60), y: Math.max(0, s.fig.y - 80), width: 120, height: 110 } });
+await tap(T, s.door.q.x, s.door.q.y);
+await sleep(1800);
+await T.page.screenshot({ path: `${OUT}/fig-open.png`, clip: { x: Math.max(0, s.fig.x - 60), y: Math.max(0, s.fig.y - 80), width: 120, height: 110 } });
+await T.browser.close();

@@ -1,0 +1,17 @@
+{
+  "name": "sheet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A sheet of paper.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "python3 -m http.server 8765 --directory dist",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/aref-ruqaa": "5.2.5",
+    "esbuild": "0.24.2",
+    "three": "0.170.0"
+  }
+}
