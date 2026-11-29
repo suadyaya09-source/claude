@@ -504,7 +504,7 @@ export class Sheet {
       });
     }
     this.scuff = (this.scuff || 0) + 1;
-    this.app.audio.knock(this.pan(q.x), soft ? 0.65 : 1);
+    this.app.audio.knock(this.pan(q.x), soft ? 0.4 : 0.6);
     this.app.audio.dust(this.pan(q.x));
   }
 
@@ -538,9 +538,25 @@ export class Sheet {
     const xr = this.SW - Math.max(20, ins.r + 16);
     const y1 = Math.max(ins.t, 8) + size * 1.55;
     const rv = (t0, dur) => clamp((now - t0) / dur, 0, 1);
-    handwrite(ctx, NOTE1, xr, y1, size, k, opts.fullNote ? 1 : rv(this.noteT0, 1500));
-    handwrite(ctx, NOTE2, xr - size * 0.2, y1 + size * 1.22, size * 0.74, k, opts.fullNote ? 1 : rv(this.noteT0 + 1650, 1100));
-    if (this.note3T0) handwrite(ctx, NOTE3, xr - size * 0.1, y1 + size * 2.4, size * 0.78, k, opts.fullNote ? 1 : rv(this.note3T0, 1100), `rgba(${INK},0.8)`, -0.035);
+    const r1 = opts.fullNote ? 1 : rv(this.noteT0, 1500), r2 = opts.fullNote ? 1 : rv(this.noteT0 + 1650, 1100);
+    const r3 = this.note3T0 ? (opts.fullNote ? 1 : rv(this.note3T0, 1100)) : 0;
+    const writeNotes = (c, kk) => {
+      handwrite(c, NOTE1, xr, y1, size, kk, r1);
+      handwrite(c, NOTE2, xr - size * 0.2, y1 + size * 1.22, size * 0.74, kk, r2);
+      if (this.note3T0) handwrite(c, NOTE3, xr - size * 0.1, y1 + size * 2.4, size * 0.78, kk, r3, `rgba(${INK},0.8)`, -0.035);
+    };
+    if (r1 >= 1 && r2 >= 1 && (!this.note3T0 || r3 >= 1)) {
+      // once written, the words are kept as an image
+      const key = `${k}|${this.note3T0 ? 3 : 2}`;
+      const caches = this.noteCaches || (this.noteCaches = {});
+      if (!caches[key]) {
+        const c = document.createElement('canvas');
+        c.width = Math.round(this.SW * k); c.height = Math.round(Math.min(this.SH, y1 + size * 3.6) * k);
+        writeNotes(c.getContext('2d'), k);
+        caches[key] = c;
+      }
+      ctx.drawImage(caches[key], 0, 0);
+    } else writeNotes(ctx, k);
     const M = this.app.model;
     // north, and once there is a house, its scale
     const bx = Math.max(26, ins.l + 22), by = this.SH - Math.max(ins.b, 6) - 34;
@@ -615,13 +631,13 @@ export class Sheet {
     if (opts.figure) this.fig.draw(ctx, k, now);
     if (opts.dot) {
       ctx.fillStyle = `rgba(${INK},${opts.dot.a == null ? 0.9 : opts.dot.a})`;
-      ctx.beginPath(); ctx.arc(opts.dot.x * k, opts.dot.y * k, Math.max(2.2, 0.22 / M.m) * k, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(opts.dot.x * k, opts.dot.y * k, Math.max(4.2, 0.36 / M.m) * k, 0, 7); ctx.fill();
     }
     if (this.dot && !opts.dot) {
       const a = 1 - clamp((now - this.dot.t0) / 2200, 0, 1);
       if (a > 0) {
         ctx.fillStyle = `rgba(${INK},${0.9 * a})`;
-        ctx.beginPath(); ctx.arc(this.dot.x * k, this.dot.y * k, Math.max(2.2, 0.22 / M.m) * k, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(this.dot.x * k, this.dot.y * k, Math.max(4.2, 0.36 / M.m) * k, 0, 7); ctx.fill();
       }
     }
   }
@@ -908,7 +924,9 @@ class Figure {
     const side = add(add(q, mul(nOut, h * 0.21)), V(0, h * 0.52));
     const up = add(add(q, mul(nOut, h * 0.05)), V(-face * h * 0.17, 0));
     const down = add(q, V(-face * h * 0.1, h * 1.07));
-    const p = V((side.x * ws + up.x * wu + down.x * wd) / sum, (side.y * ws + up.y * wu + down.y * wd) / sum);
+    let p = V((side.x * ws + up.x * wu + down.x * wd) / sum, (side.y * ws + up.y * wu + down.y * wd) / sum);
+    // never off the edge of the sheet
+    p = V(clamp(p.x, h * 0.3, this.s.SW - h * 0.3), clamp(p.y, h * 1.05, this.s.SH - 3));
     return { p, face, crouch: wu / sum, reachUp: wd / sum };
   }
 
@@ -931,7 +949,7 @@ class Figure {
     const c = closestOnPath(p, this.s.loop.pts, true, this.s.loop.S);
     const nOut = this.outNormalAt(c.s);
     this.cancelKnock();
-    const stand = add(add(c.q, mul(nOut, this.h * 0.55)), V(0, this.h * 0.45 * Math.max(0, nOut.y)));
+    const stand = add(add(c.q, mul(nOut, this.h * 0.95)), V(0, this.h * 0.5 * Math.max(0, nOut.y)));
     this.walkToArc(c.s, stand, () => { this.mode = 'point'; this.target = p; this.t = 0; this.puzzled = !!puzzled; });
   }
   watch(p) {

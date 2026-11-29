@@ -448,7 +448,7 @@ export class World {
     const sc = this.deskSheet.w / (S.SW * M.m);
     const p = this.player.pos;
     this.deskSheet.dot.position.set(p.x * sc, 0.0009, p.y * sc);
-    const r = Math.max(2.2, 0.22 / M.m) * this.deskSheet.w / S.SW;
+    const r = Math.max(4.2, 0.36 / M.m) * this.deskSheet.w / S.SW;
     this.deskSheet.dot.scale.setScalar(r);
   }
 
