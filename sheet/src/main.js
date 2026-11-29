@@ -31,6 +31,8 @@ class App {
       catch (e) { console.warn('3D unavailable', e); this.world = null; }
     }, 30);
     window.addEventListener('resize', () => this.measure());
+    // some browsers only let sound start on the release of a touch
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => this.audio.unlock(), { passive: true });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
     document.addEventListener('dblclick', (e) => e.preventDefault());

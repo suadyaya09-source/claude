@@ -71,8 +71,8 @@ export class World {
     const s = new THREE.DirectionalLight(0xffe2b8, 3);
     s.castShadow = true;
     s.shadow.mapSize.set(2048, 2048);
-    s.shadow.bias = -0.0005;
-    s.shadow.normalBias = 0.025;
+    s.shadow.bias = -0.0004;
+    s.shadow.normalBias = 0.018;
     s.shadow.radius = 2.5;
     this.sun = s;
     this.scene.add(s); this.scene.add(s.target);
@@ -136,6 +136,38 @@ export class World {
       this.neigh.add(m);
       const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.2), new THREE.MeshBasicMaterial({ color: 0x3a2e24 }));
       win.position.set(0, h * 0.15, d / 2 + 0.01); m.add(win);
+    }
+    // date palms toward the evening sun, too far to shade the house
+    const frondMat = new THREE.MeshStandardMaterial({ color: 0x4f6a3a, roughness: 0.85, side: THREE.DoubleSide });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 1 });
+    for (let i = 0; i < 9; i++) {
+      const a = sunAz + (rnd() - 0.5) * 1.9;
+      const rr = R + 16 + rnd() * 38;
+      const hgt = 7 + rnd() * 6;
+      const palm = new THREE.Group();
+      const lean = (rnd() - 0.5) * 0.12;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.28, hgt, 9, 6), trunkMat);
+      trunk.position.y = hgt / 2;
+      palm.add(trunk);
+      const crown = new THREE.Group(); crown.position.y = hgt; palm.add(crown);
+      for (let f = 0; f < 15; f++) {
+        const L = 2.6 + rnd() * 1.4;
+        const geo = new THREE.PlaneGeometry(0.5, L, 1, 8);
+        const pos = geo.attributes.position;
+        for (let k = 0; k < pos.count; k++) {
+          const y = pos.getY(k) + L / 2, t = y / L;
+          pos.setXYZ(k, pos.getX(k) * (1 - t * 0.85) * (0.6 + Math.sin(t * Math.PI) * 0.7), y, -t * t * L * 0.55);
+        }
+        geo.computeVertexNormals();
+        const fr = new THREE.Mesh(geo, frondMat);
+        fr.rotation.order = 'YXZ';
+        fr.rotation.y = (f / 15) * Math.PI * 2 + rnd() * 0.3;
+        fr.rotation.x = -0.35 - rnd() * 0.9;
+        crown.add(fr);
+      }
+      palm.rotation.z = lean;
+      palm.position.set(cx + Math.sin(a) * rr, 0, cz - Math.cos(a) * rr);
+      this.neigh.add(palm);
     }
   }
 
@@ -253,7 +285,7 @@ export class World {
     this.skyU.sunDir.value.copy(d);
     this.skyU.horizon.value.setRGB(0.95, 0.7 + 0.1 * warm, 0.48 + 0.2 * warm);
     this.skyU.zenith.value.setRGB(0.45 + 0.05 * (1 - warm), 0.6 + 0.04 * warm, 0.78 + 0.03 * warm);
-    this.hemi.intensity = 0.24 + 0.16 * smooth(alt / 10);
+    this.hemi.intensity = 0.32 + 0.18 * smooth(alt / 10);
     this._bounce();
     this.deskDirty = true;
   }
@@ -405,7 +437,7 @@ export class World {
   refreshDesk(force) {
     if (!this.deskSheet) return;
     const now = clock.now();
-    if (!force && (!this.deskDirty || now - (this.deskAt || 0) < 500)) return;
+    if (!force && (!this.deskDirty || now - (this.deskAt || 0) < 900)) return;
     this.deskAt = now; this.deskDirty = false;
     this.app.sheet.renderTo(this.deskCanvas, this.deskK, { fullNote: true, figure: true, interior: true });
     this.deskTex.needsUpdate = true;
@@ -753,7 +785,7 @@ export class World {
 
   obstacles() {
     const M = this.M;
-    const segs = M.wallSegs(false, this.doorState !== 'closed').filter(() => true);
+    const segs = M.wallSegs(false, false);
     const ch = this.chair.parent === this.furn ? V(this.chair.position.x, this.chair.position.z) : null;
     const out = segs.slice();
     if (M.desk) {
@@ -968,6 +1000,7 @@ export class World {
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
     this.app.audio.setListener(cam.position, f, u);
     if (this.mode !== 'off') {
+      this._adapt();
       this.neigh.visible = cam.position.y < PAPER_Y - 0.05;
       const near = clamp((cam.position.y - PAPER_Y) / 7, 0, 1);
       this.mats.poche.color.lerpColors(this.pocheNear || (this.pocheNear = new THREE.Color(0xa8977e)), this.pocheFar || (this.pocheFar = new THREE.Color(0x1c2134)), near);
@@ -1079,6 +1112,23 @@ export class World {
       if (p.life > 0 || !p.dust) keep.push(p); else { this.scene.remove(p.m); p.m.material.dispose(); }
     }
     this.particles = keep.length > 400 ? keep.slice(-400) : keep;
+  }
+
+  // if frames come slowly, draw fewer pixels rather than drop the moment
+  _adapt() {
+    const P = this.perf || (this.perf = { last: performance.now(), n: 0, acc: 0, level: 0 });
+    const real = performance.now(), d = real - P.last;
+    P.last = real;
+    if (d > 0 && d < 400) { P.acc += d; P.n++; }
+    if (P.n < 50) return;
+    const avg = P.acc / P.n;
+    P.n = 0; P.acc = 0;
+    const levels = [this.dpr, Math.min(this.dpr, 1.5), Math.min(this.dpr, 1.2), 1];
+    if (avg > 36 && P.level < levels.length - 1) {
+      P.level++;
+      this.renderer.setPixelRatio(levels[P.level]);
+      this.renderer.setSize(this.W, this.H, false);
+    }
   }
 
   project(x, y, z) {

@@ -94,6 +94,10 @@ function wallPiece(G, gIn, gOut, gCap, a, d, nIn, t, spanIn, spanOut, ops, uOff,
   for (const [ua, ub, va, vb] of faceRects(spanOut[0], spanOut[1], HH, ops)) {
     G.quad(gOut, P(ua, va, -t / 2), P(ub, va, -t / 2), P(ub, vb, -t / 2), P(ua, vb, -t / 2), nO, [[(ua + uOff) * S, va * S], [(ub + uOff) * S, va * S], [(ub + uOff) * S, vb * S], [(ua + uOff) * S, vb * S]]);
   }
+  // footings below the floor, so no sunlight slips in where wall meets floor
+  const F = -0.35;
+  G.quad(gIn, P(spanIn[0], F, t / 2), P(spanIn[1], F, t / 2), P(spanIn[1], 0, t / 2), P(spanIn[0], 0, t / 2), nI);
+  G.quad(gOut, P(spanOut[0], F, -t / 2), P(spanOut[1], F, -t / 2), P(spanOut[1], 0, -t / 2), P(spanOut[0], 0, -t / 2), nO);
   for (const o of ops) {
     const tS = t * S;
     G.quad(gIn, P(o.u0, o.v0, t / 2), P(o.u0, o.v0, -t / 2), P(o.u0, o.v1, -t / 2), P(o.u0, o.v1, t / 2), D3, [[0, o.v0 * S], [tS, o.v0 * S], [tS, o.v1 * S], [0, o.v1 * S]]);

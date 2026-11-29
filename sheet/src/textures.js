@@ -73,8 +73,8 @@ export function makeMaterials(renderer) {
     const n = 512;
     const f = fbm(n, 11);
     const col = shade([242, 233, 216], f, n, 0.07, 3, (x, n, r) => {
-      x.globalAlpha = 0.05;
-      for (let i = 0; i < 70; i++) {
+      x.globalAlpha = 0.022;
+      for (let i = 0; i < 60; i++) {
         x.strokeStyle = r() > 0.5 ? '#fff8ea' : '#b8a685';
         x.lineWidth = 6 + r() * 14;
         x.beginPath(); const cx = r() * n, cy = r() * n, rad = 30 + r() * 90, a = r() * 6;
@@ -223,6 +223,8 @@ export function makeMaterials(renderer) {
   M.brass = new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.35, metalness: 0.85 });
   M.poche = new THREE.MeshBasicMaterial({ color: 0x1c2134 });
   M.graphite = new THREE.MeshBasicMaterial({ color: 0x4a4740, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  // walls are closed solids for the sun: every face casts, so corners cannot leak
+  for (const k of ['plaster', 'plasterOut', 'poche', 'wood', 'woodDark']) M[k].shadowSide = THREE.DoubleSide;
   for (const k of Object.keys(M)) {
     const m = M[k];
     for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = aniso;

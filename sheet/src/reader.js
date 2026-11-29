@@ -26,6 +26,9 @@ export class Reader {
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.098, 20, 16), mats.skin); skull.scale.set(0.95, 1.05, 1.02); skull.position.y = 0.1; head.add(skull);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.102, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), mats.cap); cap.position.y = 0.115; head.add(cap);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.04, 6), mats.skin); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.09, 0.098); head.add(nose);
+    const hair = new THREE.MeshStandardMaterial({ color: 0x2a221d, roughness: 0.95 });
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.094, 16, 10, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.42), hair);
+    beard.scale.set(0.98, 1.08, 1.06); beard.position.set(0, 0.095, 0.012); head.add(beard);
     const limb = (r0, r1, L, mat) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, L, 10), mat); m.position.y = -L / 2; g.add(m); const j = new THREE.Mesh(new THREE.SphereGeometry(r0, 10, 8), mat); g.add(j); return { g, m, L }; };
     const arms = {};
     for (const s of [-1, 1]) {
@@ -109,9 +112,25 @@ export class Reader {
       if (this.t > this.nextTurn) { this.turnPage(ctx); this.nextTurn = this.t + 9 + Math.random() * 7; }
       if (this.t > this.nextGlance) { this.glance(); this.nextGlance = this.t + 14 + Math.random() * 6; }
     } else if (this.state === 'home') {
-      if (this.t > this.nextTurn) { this.nextTurn = this.t + 12 + Math.random() * 8; }
+      // when someone comes to the desk, a glance up, then back to the paper
+      if (ctx && ctx.player) {
+        const d = Math.hypot(ctx.player.x - this.pos.x, ctx.player.y - this.pos.y);
+        if (d < 2.6 && this.noticed == null) this.noticed = this.t;
+        if (d > 4) this.noticed = null;
+      }
     }
     this.apply(dt);
+    if (this.state === 'home' && this.noticed != null && ctx && ctx.player) {
+      const u = this.t - this.noticed;
+      const w = smooth(u / 0.7) * (1 - smooth((u - 2.4) / 0.9));
+      if (w > 0) {
+        const dx = ctx.player.x - this.pos.x, dz = ctx.player.y - this.pos.y;
+        let a = Math.atan2(dx, dz) - this.heading;
+        while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
+        this.head.rotation.y = clamp(a, -0.9, 0.9) * w;
+        this.head.rotation.x = this.cur.head * (1 - w) + (-0.1) * w;
+      }
+    }
   }
 
   glance() {
