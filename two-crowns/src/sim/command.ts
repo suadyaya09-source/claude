@@ -29,9 +29,13 @@ export function normalizeAr(s: string): string {
     .trim();
 }
 
-const NUM_WORDS: Record<string, number> = {
-  واحد: 1, اثنين: 2, اثنان: 2, ثلاث: 3, ثلاثه: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, سته: 6, ست: 6, سبع: 7, سبعه: 7, ثمان: 8, ثمانيه: 8, تسع: 9, تسعه: 9, عشر: 10, عشره: 10,
-  مايه: 100, ميه: 100, مئه: 100, مائه: 100, الف: 1000, الفين: 2000, الفان: 2000, الاف: 1000,
+const UNIT_WORDS_NUM: Record<string, number> = {
+  واحد: 1, واحده: 1, اثنين: 2, اثنان: 2, ثلاث: 3, ثلاثه: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, سبعه: 7,
+  ثمان: 8, ثماني: 8, ثمانيه: 8, تسع: 9, تسعه: 9, عشر: 10, عشره: 10, عشرين: 20, عشرون: 20, ثلاثين: 30, اربعين: 40, خمسين: 50,
+};
+const SCALE_WORDS: Record<string, number> = {
+  مايه: 100, ميه: 100, مايتين: 200, ميتين: 200, ميتي: 200, ميتان: 200, مايتي: 200,
+  الف: 1000, الفا: 1000, الفي: 2000, الفين: 2000, الفان: 2000, الاف: 1000, الوف: 1000,
 };
 
 function numbers(s: string): number[] {
@@ -43,8 +47,28 @@ function numbers(s: string): number[] {
     if (m[2]) v *= 1000;
     if (Number.isFinite(v)) out.push(v);
   }
-  if (!out.length) {
-    for (const [w, v] of Object.entries(NUM_WORDS)) if (new RegExp(`(^|\\s)${w}(\\s|$)`).test(s)) out.push(v);
+  if (out.length) return out;
+  // number words: "ثلاثه الاف", "الفي", "خمسمايه", "مئتي"
+  const words = s.split(' ');
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i].replace(/^و/, '');
+    const compound = w.match(/^(ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)(مايه|ميه)$/);
+    if (compound) {
+      out.push((UNIT_WORDS_NUM[compound[1]] ?? 1) * 100);
+      continue;
+    }
+    if (UNIT_WORDS_NUM[w] !== undefined) {
+      const nxt = words[i + 1]?.replace(/^و/, '');
+      if (nxt && (nxt === 'الاف' || nxt === 'الف' || nxt === 'الوف')) {
+        out.push(UNIT_WORDS_NUM[w] * 1000);
+        i++;
+      } else if (nxt && (nxt === 'مايه' || nxt === 'ميه')) {
+        out.push(UNIT_WORDS_NUM[w] * 100);
+        i++;
+      } else out.push(UNIT_WORDS_NUM[w]);
+      continue;
+    }
+    if (SCALE_WORDS[w] !== undefined) out.push(SCALE_WORDS[w]);
   }
   return out;
 }

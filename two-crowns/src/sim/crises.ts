@@ -109,6 +109,13 @@ function scale(c: Ctx): number {
 function cost(c: Ctx, base: number) {
   return Math.round(base * scale(c));
 }
+function refundGold(c: Ctx, amount: number) {
+  credit(c.f, 'refund', Math.max(0, amount));
+}
+function ministerFactorFor(c: Ctx, port: 'justice' | 'finance' | 'intelligence') {
+  const m = charById(c.state, c.f.council[port]);
+  return m && m.alive ? (m.stats[port === 'intelligence' ? 'itg' : port === 'finance' ? 'ste' : 'int'] - 10) / 10 : -0.6;
+}
 function canPay(c: Ctx, amount: number) {
   return c.f.treasury >= amount;
 }
@@ -1332,6 +1339,636 @@ export const TEMPLATES: Template[] = [
       } },
     ],
   },
+  // ======================= MORE NATURE & ECONOMY =======================
+  {
+    id: 'harshWinter',
+    cat: 'nature',
+    cooldown: months(12),
+    chance: (c) => (Math.floor(c.state.day / 30) % 12 === 0 && own(c).some((p) => p.terrain === 'mountains' || p.terrain === 'hills') ? 0.18 * sev(c) : 0),
+    setup: (c) => {
+      const cold = own(c).filter((p) => p.terrain === 'mountains' || p.terrain === 'hills');
+      return cold.length ? { provs: cold.map((p) => p.id) } : null;
+    },
+    title: () => 'شتاء قارس في الجبال',
+    body: (c, d) => `ثلوج لم يعرفها الشيوخ منذ عقود أغلقت مسالك ${num(d.provs.length)} أقاليم جبلية. الحطب نفد، والقرى المعزولة تحرق أبوابها لتتدفأ.`,
+    options: (c) => [
+      { id: 'fuel', label: 'قوافل الحطب والمؤن', desc: `نحو ${gold(cost(c, 350))}`, cost: cost(c, 350), ai: 1, run: (cx, dd) => {
+        spendGold(cx, cost(cx, 350));
+        for (const id of dd.provs) cx.state.provinces[id].loyalty = clamp(cx.state.provinces[id].loyalty + 6, 0, 100);
+        return 'شقت القوافل الثلج بصعوبة، ووصلت إلى معظم القرى.';
+      } },
+      { id: 'nothing', label: 'الجبال تعرف كيف تنجو', desc: 'وفيات واستياء', ai: 0.5, run: (cx, dd) => {
+        for (const id of dd.provs) {
+          const p = cx.state.provinces[id];
+          const before = popTotal(p);
+          p.pop.farmers = Math.round(p.pop.farmers * 0.992);
+          cx.state.demo.deaths += before - popTotal(p);
+          p.unrest = clamp(p.unrest + 8, 0, 100);
+        }
+        return 'ذاب الثلج في الربيع عن قبور جديدة.';
+      } },
+    ],
+  },
+  {
+    id: 'granaryRot',
+    cat: 'nature',
+    cooldown: months(18),
+    chance: (c) => (c.f.granary > 50000 && own(c).every((p) => p.buildings.granary < 2) ? 0.03 : 0),
+    title: () => 'السوس في الأهراء',
+    body: (c) => `فتح الخزّانون أهراء الدولة فوجدوا السوس والرطوبة قد نخرا جزءًا كبيرًا من ${num(c.f.granary)} حصة مخزونة.`,
+    options: (c) => [
+      { id: 'save', label: 'تجفيف الحبوب ونقلها فورًا', desc: `نحو ${gold(cost(c, 200))}؛ ننقذ معظمها`, cost: cost(c, 200), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 200));
+        cx.f.granary *= 0.88;
+        return 'أُنقذ معظم المخزون، وضاع قليله.';
+      } },
+      { id: 'sell', label: 'بيع ما يمكن بيعه بأي سعر', desc: 'مال قليل وخسارة المخزون', ai: 0.6, run: (cx) => {
+        const sold = cx.f.granary * 0.5;
+        cx.f.granary -= sold + cx.f.granary * 0.2;
+        gainGold(cx, sold * BASE_GRAIN_PRICE * cx.f.priceLevel * 0.4, 'grainSale');
+        return 'بيعت الحبوب المصابة لتجار العلف بثمن بخس.';
+      } },
+      { id: 'nothing', label: 'تركها كما هي', desc: 'يضيع نحو نصفها', ai: 0.2, run: (cx) => {
+        cx.f.granary *= 0.55;
+        return 'انتشر السوس، وضاع نصف ما ادخرته الدولة.';
+      } },
+    ],
+  },
+  {
+    id: 'marketFire',
+    cat: 'nature',
+    cooldown: months(36),
+    chance: () => 0.006,
+    setup: (c) => ({ prov: c.f.capital }),
+    title: () => 'حريق في سوق العاصمة',
+    body: (c) => `اندلع حريق في سوق ${c.state.provinces[c.f.capital].settlement.name} الكبير، والتهم دكاكين العطارين والوراقين قبل أن يُحاصر.`,
+    options: (c) => [
+      { id: 'rebuild', label: 'إعادة بناء السوق على نفقة العرش', desc: `نحو ${gold(cost(c, 600))}`, cost: cost(c, 600), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 600));
+        groupShock(cx, 'merchants', 8);
+        return 'عاد السوق أجمل مما كان، ونُقش اسم العرش على بوابته الجديدة.';
+      } },
+      { id: 'relief', label: 'إعفاء التجار المتضررين من المكوس', desc: 'دخل أقل هذا العام', ai: 0.8, run: (cx) => {
+        cx.f.taxes.trade = Math.max(0.02, cx.f.taxes.trade - 0.02);
+        groupShock(cx, 'merchants', 6);
+        return 'أعفي المتضررون، وبنوا دكاكينهم بأيديهم.';
+      } },
+      { id: 'nothing', label: 'ليصلح التجار ما أفسدته النار', desc: 'التجار يخسرون', ai: 0.3, run: (cx) => {
+        cx.f.merchantCapital *= 0.92;
+        const cap = cx.state.provinces[cx.f.capital];
+        cap.prosperity = clamp(cap.prosperity - 0.06, 0.02, 1);
+        groupShock(cx, 'merchants', -8);
+        return 'بقي الرماد في السوق أشهرًا.';
+      } },
+    ],
+  },
+  {
+    id: 'caravanVenture',
+    cat: 'economy',
+    cooldown: months(30),
+    chance: (c) => (c.f.treasury > cost(c, 1500) ? 0.02 : 0),
+    title: () => 'قافلة إلى بلاد بعيدة',
+    body: () => 'تاجر جوّال يعرض على الديوان شراكة في قافلة كبرى إلى ممالك ما وراء البحر والرمال. يعد بأرباح مضاعفة، ولا يضمن عودة الجمال.',
+    options: (c) => [
+      { id: 'invest', label: 'المشاركة بحصة كبيرة', desc: `نحو ${gold(cost(c, 1200))}`, cost: cost(c, 1200), ai: 0.8, run: (cx) => {
+        const paid = spendGold(cx, cost(cx, 1200));
+        schedule(cx, months(cx.rng.int(10, 16)), 'caravanReturn', { paid, luck: cx.rng.float() });
+        return 'خرجت القافلة تحمل الرايات وأحلام الربح.';
+      } },
+      { id: 'small', label: 'حصة صغيرة', desc: `نحو ${gold(cost(c, 300))}`, cost: cost(c, 300), ai: 1, run: (cx) => {
+        const paid = spendGold(cx, cost(cx, 300));
+        schedule(cx, months(cx.rng.int(10, 16)), 'caravanReturn', { paid, luck: cx.rng.float() });
+        return 'شاركنا بقدر لا يضر إن ضاع.';
+      } },
+      { id: 'decline', label: 'الاعتذار', desc: 'لا ربح ولا خسارة', ai: 0.7, run: () => 'مضى التاجر يبحث عن شريك آخر.' },
+    ],
+  },
+  {
+    id: 'guildPetition',
+    cat: 'economy',
+    cooldown: months(20),
+    chance: (c) => (c.f.taxes.trade > 0.09 && c.f.groups.merchants.loyalty < 55 ? 0.06 : 0.01),
+    title: () => 'عريضة نقابة التجار',
+    body: (c) => `نقابة التجار تقول إن المكوس (${pct(c.f.taxes.trade)}) تدفع القوافل إلى طرق الممالك المجاورة. يعرضون قرضًا ميسّرًا للعرش إن خُففت.`,
+    options: (c) => [
+      { id: 'lower', label: 'تخفيف المكوس مقابل قرض ميسّر', desc: 'مكوس أقل، وقرض بفائدة منخفضة', ai: 1, run: (cx) => {
+        cx.f.taxes.trade = Math.max(0.03, cx.f.taxes.trade - 0.025);
+        const amt = cost(cx, 1500);
+        if (cx.f.merchantCapital > amt) {
+          cx.f.merchantCapital -= amt;
+          credit(cx.f, 'loan', amt);
+          cx.f.loans.push({ id: nextId(cx.state), lender: { kind: 'merchants', id: -1, name: 'نقابة التجار' }, principal: amt, rate: 0.04, startDay: cx.state.day, dueDay: cx.state.day + months(36), missed: 0 });
+        }
+        groupShock(cx, 'merchants', 10);
+        mconf(cx, 8);
+        return 'خُففت المكوس، وقدمت النقابة قرضًا بفائدة رمزية.';
+      } },
+      { id: 'charter', label: 'منحهم امتيازات بدل تخفيض المكوس', desc: 'محاكم تجارية وإعفاءات', ai: 0.8, run: (cx) => {
+        cx.f.policies.merchantCharter = true;
+        groupShock(cx, 'merchants', 6);
+        groupShock(cx, 'farmers', -3);
+        return 'صدرت امتيازات التجار، وتململ الفلاحون من التمييز.';
+      } },
+      { id: 'refuse', label: 'رفض العريضة', desc: 'الخزينة أولًا', ai: 0.5, run: (cx) => {
+        groupShock(cx, 'merchants', -8);
+        mconf(cx, -6);
+        return 'رُدت العريضة. بعض القوافل غيّرت طريقها.';
+      } },
+    ],
+  },
+  {
+    id: 'silverShortage',
+    cat: 'economy',
+    cooldown: months(30),
+    chance: (c) => (c.f.treasury < cost(c, 800) && c.f.coinPurity > 0.8 ? 0.04 : 0),
+    title: () => 'شحّ الفضة',
+    body: () => 'دار السك تشكو قلة الفضة، والأسواق تتعامل بالمقايضة في بعض الأقاليم. وزير المال يقترح خلط الدينار بمعدن أرخص.',
+    options: (c) => [
+      { id: 'debase', label: 'خلط الدينار', desc: 'مال الآن، وغلاء لاحقًا', ai: 0.6, run: (cx) => {
+        const amt = cost(cx, 700);
+        cx.f.coinPurity = clamp(cx.f.coinPurity - 0.08, 0.5, 1);
+        gainGold(cx, 0);
+        credit(cx.f, 'seigniorage', amt);
+        mconf(cx, -10);
+        return `سُك الدينار الجديد، ودخل الخزينة ${gold(amt)}. التجار يزنون العملة الآن قبل قبولها.`;
+      } },
+      { id: 'austerity', label: 'تقشف في نفقات البلاط والأشغال', desc: 'لا ضرر على العملة', ai: 1, run: (cx) => {
+        cx.f.spending.court = Math.max(0.5, cx.f.spending.court - 0.3);
+        cx.f.spending.maintenance = Math.max(0.6, cx.f.spending.maintenance - 0.2);
+        groupShock(cx, 'nobles', -5);
+        return 'شُدّت الأحزمة في القصر. الأعيان يتهامسون عن بخل العرش.';
+      } },
+    ],
+  },
+  {
+    id: 'tradeFair',
+    cat: 'economy',
+    cooldown: months(24),
+    chance: (c) => (c.f.merchantConfidence > 55 && c.f.treasury > cost(c, 900) ? 0.03 : 0),
+    title: () => 'موسم السوق الكبرى',
+    body: (c) => `يقترح التجار إقامة سوق كبرى في ${c.state.provinces[c.f.capital].settlement.name} يُدعى إليها تجار الممالك جميعًا.`,
+    options: (c) => [
+      { id: 'host', label: 'إقامة السوق الكبرى', desc: `نحو ${gold(cost(c, 700))} الآن، وتجارة أنشط لاحقًا`, cost: cost(c, 700), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 700));
+        mconf(cx, 10);
+        const cap = cx.state.provinces[cx.f.capital];
+        cap.prosperity = clamp(cap.prosperity + 0.08, 0, 1);
+        prestige(cx, 4);
+        return 'توافد التجار من كل صوب، وعرفت الممالك اسم عاصمتنا.';
+      } },
+      { id: 'decline', label: 'ليس الآن', desc: '', ai: 0.5, run: () => 'أُجلت السوق إلى عام آخر.' },
+    ],
+  },
+
+  // ======================= MORE POLITICS & COURT =======================
+  {
+    id: 'taxRevolt',
+    cat: 'politics',
+    cooldown: months(12),
+    urgent: true,
+    chance: (c) => (own(c).some((p) => p.unrest > 55 && !p.rebels) && c.f.taxes.land + c.f.taxes.poll * 3 > 0.2 ? 0.12 : 0),
+    setup: (c) => {
+      const p = own(c).filter((x) => x.unrest > 55 && !x.rebels).sort((a, b) => b.unrest - a.unrest)[0];
+      return p ? { prov: p.id } : null;
+    },
+    title: () => 'جباة يُطردون من القرى',
+    body: (c, d) => `أهل ${provName(c.state.provinces[d.prov])} طردوا جباة الخراج بالعصي، وأقسموا ألا يدفعوا درهمًا حتى يُرفع عنهم الظلم. الأمر لم يصبح ثورة بعد.`,
+    options: (c) => [
+      { id: 'lower', label: 'تخفيف الضرائب عن الإقليم', desc: 'نخسر جزءًا من الدخل ونكسب الولاء', ai: 1, run: (cx, dd) => {
+        const p = cx.state.provinces[dd.prov];
+        p.unrest = Math.max(0, p.unrest - 22);
+        p.loyalty = clamp(p.loyalty + 8, 0, 100);
+        cx.f.taxes.land = Math.max(0.03, cx.f.taxes.land - 0.005);
+        return 'عاد الجباة بوجوه أخرى ومطالب أخف.';
+      } },
+      { id: 'troops', label: 'إرسال الجند لفرض الجباية', desc: 'هيبة… أو شرارة', ai: 0.6, run: (cx, dd) => {
+        const p = cx.state.provinces[dd.prov];
+        if (cx.rng.chance(0.45)) {
+          p.rebels = { strength: Math.round(popTotal(p) * 0.015), cause: 'peasant', leader: -1, progress: 15, since: cx.state.day };
+          return 'دخل الجند القرى، فحمل الفلاحون المناجل. صارت ثورة.';
+        }
+        p.unrest = Math.max(0, p.unrest - 10);
+        groupShock(cx, 'farmers', -6);
+        return 'دُفعت الضرائب تحت السيوف، وبقي الغضب تحت الرماد.';
+      } },
+      { id: 'notables', label: 'التفاوض مع وجهاء الإقليم', desc: 'نتيجة رهن مهارة الديوان', ai: 0.9, run: (cx, dd) => {
+        const p = cx.state.provinces[dd.prov];
+        const ok = cx.rng.chance(0.4 + ministerFactorFor(cx, 'justice') * 0.2);
+        if (ok) {
+          p.unrest = Math.max(0, p.unrest - 15);
+          return 'اتفق القاضي مع الوجهاء على جدول للدفع وعفو عن المعتدين.';
+        }
+        p.unrest = clamp(p.unrest + 5, 0, 100);
+        return 'فشلت المفاوضات، وخرج الوجهاء أكثر عنادًا.';
+      } },
+    ],
+  },
+  {
+    id: 'noblesFeud',
+    cat: 'politics',
+    cooldown: months(20),
+    chance: (c) => (c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.role === 'noble').length >= 2 ? 0.02 : 0),
+    setup: (c) => {
+      const n = c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.role === 'noble');
+      if (n.length < 2) return null;
+      return { a: n[0].id, b: n[1].id };
+    },
+    title: () => 'ثأر بين بيتين',
+    body: (c, d) => `قُتل رجل من أتباع ${charName(charById(c.state, d.a))} على يد رجال ${charName(charById(c.state, d.b))}. البيتان يحشدان الأتباع، وكلٌّ يطلب حكم العرش لصالحه.`,
+    options: () => [
+      { id: 'arbitrate', label: 'تحكيم القاضي ودفع الدية', desc: 'عدل قد لا يرضي أحدًا', ai: 1, run: (cx, dd) => {
+        const good = cx.rng.chance(0.5 + ministerFactorFor(cx, 'justice') * 0.25);
+        for (const id of [dd.a, dd.b]) addMemory(charById(cx.state, id)!, cx.state.day, 'arbitrated', good ? 4 : -6, 0.3);
+        legit(cx, good ? 3 : 0);
+        return good ? 'قبل البيتان حكم القاضي، ودُفعت الدية في مجلس العرش.' : 'صدر الحكم، وخرج البيتان غير راضيين.';
+      } },
+      { id: 'sideA', label: 'الانحياز إلى البيت الأول', desc: 'حليف ممتن وخصم لدود', ai: 0.5, run: (cx, dd) => {
+        addMemory(charById(cx.state, dd.a)!, cx.state.day, 'favored', 20, 0.2);
+        addMemory(charById(cx.state, dd.b)!, cx.state.day, 'wronged', -30, 0.1);
+        return 'مال العرش إلى البيت الأول. البيت الثاني لن ينسى.';
+      } },
+      { id: 'ignore', label: 'تركهم يتقاتلون', desc: 'اضطراب في الأقاليم', ai: 0.4, run: (cx) => {
+        for (const p of own(cx).slice(0, 3)) p.unrest = clamp(p.unrest + 8, 0, 100);
+        groupShock(cx, 'nobles', -4);
+        return 'سالت الدماء بين البيتين أشهرًا قبل أن يتعبا.';
+      } },
+    ],
+  },
+  {
+    id: 'heirQuestion',
+    cat: 'court',
+    cooldown: months(36),
+    chance: (c) => {
+      const h = charById(c.state, c.f.heir);
+      return h && ageOf(h, c.state.day) < 12 && c.state.characters.some((x) => x.alive && x.faction === c.f.id && x.family === c.f.dynasty && ageOf(x, c.state.day) >= 20 && x.id !== c.f.ruler) ? 0.03 : 0;
+    },
+    setup: (c) => {
+      const adult = c.state.characters.find((x) => x.alive && x.faction === c.f.id && x.family === c.f.dynasty && ageOf(x, c.state.day) >= 20 && x.id !== c.f.ruler);
+      return adult ? { adult: adult.id, heir: c.f.heir } : null;
+    },
+    title: () => 'سؤال الوراثة',
+    body: (c, d) => `ولي العهد ${charName(charById(c.state, d.heir))} طفل صغير. بعض الأعيان يهمسون: ماذا لو رحل العاهل غدًا؟ ويقترحون تسمية ${charName(charById(c.state, d.adult))} وليًا للعهد بدلًا منه.`,
+    options: () => [
+      { id: 'keep', label: 'الإبقاء على ولي العهد الصغير', desc: 'وفاء للأصول، ومخاطرة الوصاية', ai: 1, run: (cx, dd) => {
+        const a = charById(cx.state, dd.adult);
+        if (a) addMemory(a, cx.state.day, 'passedOver', -12, 0.15);
+        return 'ثبت العرش على الأصول. الكبار في الأسرة يحسبون السنين.';
+      } },
+      { id: 'designate', label: 'تسمية القريب البالغ وليًا للعهد', desc: 'استقرار الخلافة وجرح في البيت', ai: 0.6, run: (cx, dd) => {
+        cx.f.heir = dd.adult;
+        const a = charById(cx.state, dd.adult);
+        if (a) {
+          a.role = 'heir';
+          a.secret = a.secret === 'pretender' ? 'none' : a.secret;
+          addMemory(a, cx.state.day, 'designated', 30, 0.1);
+        }
+        legit(cx, -3);
+        return 'صدر المرسوم بولاية العهد للقريب البالغ.';
+      } },
+    ],
+  },
+  {
+    id: 'poetSatire',
+    cat: 'society',
+    cooldown: months(24),
+    chance: (c) => (c.f.legitimacy < 50 ? 0.04 : 0.01),
+    title: () => 'قصيدة هجاء',
+    body: () => 'شاعر ذائع الصيت نظم قصيدة يهجو فيها العرش، والصبيان يرددونها في الأزقة. يقول فيها إن التاج أثقل من الرأس الذي يحمله.',
+    options: (c) => [
+      { id: 'imprison', label: 'سجن الشاعر', desc: 'تسكت القصيدة… أو تشتهر', ai: 0.4, run: (cx) => {
+        groupShock(cx, 'scholars', -10);
+        legit(cx, cx.rng.chance(0.5) ? -4 : 1);
+        return 'سُجن الشاعر، وصارت القصيدة تُروى همسًا في كل بيت.';
+      } },
+      { id: 'reward', label: 'استدعاؤه ومكافأته', desc: `نحو ${gold(cost(c, 120))}؛ قد يمدح بدل أن يهجو`, cost: cost(c, 120), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 120));
+        legit(cx, 3);
+        groupShock(cx, 'scholars', 4);
+        return 'خرج الشاعر من المجلس بصرّة دنانير، ونظم قصيدة مدح بعد أسبوع.';
+      } },
+      { id: 'ignore', label: 'الترفع عن الرد', desc: 'الشعر يمر، أو يبقى', ai: 0.7, run: (cx) => {
+        legit(cx, -2);
+        return 'تجاهل العرش القصيدة. بعض الناس رأوا فيه حلمًا، وبعضهم ضعفًا.';
+      } },
+    ],
+  },
+  {
+    id: 'studentProtest',
+    cat: 'society',
+    cooldown: months(24),
+    chance: (c) => (own(c).some((p) => p.buildings.madrasa > 0) && c.f.groups.scholars.loyalty < 40 ? 0.05 : 0),
+    title: () => 'طلاب المدرسة في الشوارع',
+    body: () => 'طلاب المدرسة الكبرى أضربوا عن الدروس وخرجوا يطالبون بإطلاق أستاذ اعتُقل بسبب خطبة، وبزيادة أوقاف العلم.',
+    options: (c) => [
+      { id: 'concede', label: 'إطلاق الأستاذ وزيادة الأوقاف', desc: 'رضا العلماء وكلفة', cost: cost(c, 200), ai: 0.9, run: (cx) => {
+        spendGold(cx, cost(cx, 200));
+        cx.f.spending.education = Math.min(2, cx.f.spending.education + 0.2);
+        groupShock(cx, 'scholars', 12);
+        return 'عاد الطلاب إلى حلقاتهم، وعاد الأستاذ إلى كرسيه.';
+      } },
+      { id: 'crackdown', label: 'تفريقهم بالقوة', desc: 'هدوء مؤقت وحقد طويل', ai: 0.4, run: (cx) => {
+        groupShock(cx, 'scholars', -15, 18);
+        legit(cx, -3);
+        return 'فُرّق الطلاب، وأُغلقت المدرسة شهرًا.';
+      } },
+      { id: 'dialogue', label: 'مجلس حوار مع كبار العلماء', desc: 'وسط بين الأمرين', ai: 1, run: (cx) => {
+        groupShock(cx, 'scholars', 5);
+        return 'جلس العرش مع العلماء، واتُّفق على أمور وأُجّلت أخرى.';
+      } },
+    ],
+  },
+  {
+    id: 'folkHero',
+    cat: 'society',
+    cooldown: months(30),
+    chance: (c) => (c.f.poverty > 0.35 ? 0.03 : 0.005),
+    setup: (c) => {
+      const p = own(c).filter((x) => x.id !== c.f.capital).sort((a, b) => b.unrest - a.unrest)[0];
+      return p ? { prov: p.id } : null;
+    },
+    title: () => 'لص الفقراء',
+    body: (c, d) => `في ${provName(c.state.provinces[d.prov])} عصابة يقودها رجل يسلب قوافل الأعيان ويوزع ما يأخذ على الفقراء. صار الناس ينشدون له الأغاني.`,
+    options: () => [
+      { id: 'hunt', label: 'مطاردته وتعليقه عبرة', desc: 'الأعيان يرضون والعامة يحزنون', ai: 0.6, run: (cx, dd) => {
+        groupShock(cx, 'nobles', 5);
+        groupShock(cx, 'farmers', -6);
+        cx.state.provinces[dd.prov].unrest = clamp(cx.state.provinces[dd.prov].unrest + 6, 0, 100);
+        return 'قُبض عليه بعد أشهر من المطاردة، وصار قبره مزارًا.';
+      } },
+      { id: 'pardon', label: 'العفو عنه وتجنيد رجاله', desc: 'جند جدد وغضب الأعيان', ai: 0.7, run: (cx, dd) => {
+        const a = cx.state.armies.find((x) => x.faction === cx.f.id);
+        if (a) a.units.scouts += 150;
+        const p = cx.state.provinces[dd.prov];
+        p.pop.farmers = Math.max(0, p.pop.farmers - 150);
+        groupShock(cx, 'farmers', 5);
+        groupShock(cx, 'nobles', -6);
+        return 'دخل الرجل وأتباعه في خدمة العرش طلائعَ على الحدود.';
+      } },
+      { id: 'ignore', label: 'تجاهله', desc: 'القوافل تعاني', ai: 0.3, run: (cx) => {
+        mconf(cx, -4);
+        return 'استمر الرجل في عمله، واتسعت أسطورته.';
+      } },
+    ],
+  },
+  {
+    id: 'clergyScholars',
+    cat: 'society',
+    cooldown: months(30),
+    chance: () => 0.012,
+    title: () => 'خلاف المنبر والمدرسة',
+    body: () => 'كبار الفقهاء يطالبون بإخراج كتب الفلك والطب اليوناني من مناهج المدارس، والعلماء يرون في ذلك نكسة للعقل. الطرفان يريدان كلمة العرش.',
+    options: () => [
+      { id: 'clergy', label: 'الانحياز إلى الفقهاء', desc: 'المؤسسة الدينية ترضى', ai: 0.6, run: (cx) => {
+        groupShock(cx, 'clergy', 10);
+        groupShock(cx, 'scholars', -12);
+        return 'أُخرجت الكتب من المناهج، وهاجر بعض العلماء إلى ممالك أخرى.';
+      } },
+      { id: 'scholars', label: 'الانحياز إلى العلماء', desc: 'العلم يزدهر والمنابر تعاتب', ai: 0.6, run: (cx) => {
+        groupShock(cx, 'scholars', 10);
+        groupShock(cx, 'clergy', -10);
+        return 'بقيت الكتب، وأضيف إليها شرح جديد بأمر العرش.';
+      } },
+      { id: 'compromise', label: 'لجنة مشتركة', desc: 'لا يرضى أحد تمامًا', ai: 1, run: (cx) => {
+        groupShock(cx, 'scholars', 2);
+        groupShock(cx, 'clergy', 2);
+        return 'تشكلت لجنة، ومضت السنون في المداولة.';
+      } },
+    ],
+  },
+
+  // ======================= MORE MILITARY =======================
+  {
+    id: 'veterans',
+    cat: 'military',
+    cooldown: months(24),
+    chance: (c) => (c.state.wars.some((w) => w.ended && c.state.day - w.ended < 120 && (w.attackers.includes(c.f.id) || w.defenders.includes(c.f.id))) ? 0.2 : 0),
+    title: () => 'قدامى المحاربين',
+    body: () => 'عاد الجند من الحرب، ومعهم الجرحى والأرامل. وفد منهم يطالب بمعاشات أو أرض، ويذكّر بما بذلوه.',
+    options: (c) => [
+      { id: 'pensions', label: 'معاشات للجرحى والأرامل', desc: `نحو ${gold(cost(c, 400))}`, cost: cost(c, 400), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 400));
+        groupShock(cx, 'soldiers', 10);
+        legit(cx, 2);
+        return 'خُصصت المعاشات، وهتف الجند للعرش في ساحة العرض.';
+      } },
+      { id: 'land', label: 'منحهم أراضي على الحدود', desc: 'الأعيان يخسرون أرضًا', ai: 0.7, run: (cx) => {
+        groupShock(cx, 'soldiers', 8);
+        groupShock(cx, 'nobles', -6);
+        return 'وُزعت أراضٍ على الحدود، وصار المحاربون فلاحين يحرسون التخوم.';
+      } },
+      { id: 'refuse', label: 'الاعتذار لضيق الخزينة', desc: 'الجند يتذكرون', ai: 0.4, run: (cx) => {
+        groupShock(cx, 'soldiers', -10);
+        return 'انصرف الوفد صامتًا. في الحرب القادمة سيكون حماسهم أقل.';
+      } },
+    ],
+  },
+  {
+    id: 'armorers',
+    cat: 'military',
+    cooldown: months(36),
+    chance: () => 0.01,
+    title: () => 'صنّاع الدروع',
+    body: () => 'جماعة من صنّاع الدروع والسيوف هربوا من حرب في بلاد بعيدة، ويعرضون صنعتهم على العرش مقابل ورش وأمان.',
+    options: (c) => [
+      { id: 'hire', label: 'إيواؤهم وتمويل ورشهم', desc: `نحو ${gold(cost(c, 500))}؛ عتاد أفضل للجيش`, cost: cost(c, 500), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 500));
+        for (const a of armiesOf(cx.state, cx.f.id)) a.equipment = clamp(a.equipment + 0.12, 0, 1);
+        const cap = cx.state.provinces[cx.f.capital];
+        cap.buildings.workshop = Math.min(3, cap.buildings.workshop + 1);
+        return 'اشتعلت الأفران في دور الصناعة، وتحسّن عتاد الجند.';
+      } },
+      { id: 'decline', label: 'صرفهم بلطف', desc: '', ai: 0.4, run: () => 'مضى الصنّاع إلى مملكة أخرى. ربما مملكة خصم.' },
+    ],
+  },
+  {
+    id: 'mercenaries',
+    cat: 'military',
+    cooldown: months(24),
+    chance: (c) => (warsOf(c.state, c.f.id).length > 0 ? 0.08 : 0.01),
+    title: () => 'سرية مرتزقة',
+    body: (c) => `قائد مرتزقة يعرض سريّته (نحو ${num(1500)} مقاتل محنّك) مقابل ${gold(cost(c, 1100))} مقدمًا ورواتب كاملة. ولاؤهم لمن يدفع.`,
+    options: (c) => [
+      { id: 'hire', label: 'استئجار السرية', desc: 'رجال جاهزون الآن، وولاء رقيق', cost: cost(c, 1100), ai: 0.8, run: (cx) => {
+        const paid = spendGold(cx, cost(cx, 1100));
+        if (paid < cost(cx, 1100) * 0.9) return 'لم تكفِ الخزينة، فانصرف المرتزقة.';
+        const cap = cx.state.provinces[cx.f.capital];
+        const a = cx.state.armies.find((x) => x.faction === cx.f.id && x.location === cap.id);
+        if (a) {
+          // hired men from beyond the map: recorded as immigrants
+          a.units.infantry += 900;
+          a.units.cavalry += 400;
+          a.units.archers += 200;
+          cx.state.demo.immigrated += 1500;
+          a.loyalty = clamp(a.loyalty - 0.1, 0, 1);
+          a.experience = clamp(a.experience + 0.05, 0, 1);
+          return 'دخل المرتزقة العاصمة بخيولهم وأعلامهم الغريبة.';
+        }
+        refundGold(cx, paid);
+        return 'لا جيش في العاصمة يضمّهم إليه؛ ردّ الديوان المال.';
+      } },
+      { id: 'decline', label: 'رفض العرض', desc: '', ai: 0.6, run: () => 'مضى المرتزقة يبحثون عن حرب أخرى — ربما عند خصومنا.' },
+    ],
+  },
+  {
+    id: 'deserterBands',
+    cat: 'military',
+    cooldown: months(18),
+    chance: (c) => (armiesOf(c.state, c.f.id).some((a) => a.arrears > 1) ? 0.1 : 0),
+    setup: (c) => {
+      const p = own(c).filter((x) => x.id !== c.f.capital).sort((a, b) => b.unrest - a.unrest)[0];
+      return p ? { prov: p.id } : null;
+    },
+    title: () => 'عصابات الفارّين',
+    body: (c, d) => `جند فرّوا من الجيش لتأخر رواتبهم صاروا عصابات تنهب قرى ${provName(c.state.provinces[d.prov])}.`,
+    options: () => [
+      { id: 'amnesty', label: 'عفو عام لمن يعود', desc: 'يعود بعضهم، ويُكافأ الهاربون', ai: 1, run: (cx, dd) => {
+        const a = cx.state.armies.find((x) => x.faction === cx.f.id);
+        const p = cx.state.provinces[dd.prov];
+        const n = Math.min(400, Math.round(p.pop.farmers * 0.005));
+        if (a && n > 0) {
+          p.pop.farmers -= n;
+          a.units.infantry += n;
+        }
+        groupShock(cx, 'soldiers', 3);
+        return `عاد ${num(n)} من الفارّين إلى الصفوف بعد العفو.`;
+      } },
+      { id: 'hunt', label: 'مطاردتهم', desc: 'هيبة وكلفة', ai: 0.7, run: (cx, dd) => {
+        spendGold(cx, cost(cx, 150));
+        cx.state.provinces[dd.prov].unrest = Math.max(0, cx.state.provinces[dd.prov].unrest - 8);
+        return 'طوردت العصابات في الوديان حتى تفرقت.';
+      } },
+      { id: 'ignore', label: 'تجاهلهم', desc: 'القرى تدفع الثمن', ai: 0.3, run: (cx, dd) => {
+        const p = cx.state.provinces[dd.prov];
+        p.devastation = clamp(p.devastation + 0.1, 0, 1);
+        p.unrest = clamp(p.unrest + 10, 0, 100);
+        return 'استمر النهب، ولعن الناس الجيش والعرش معًا.';
+      } },
+    ],
+  },
+
+  // ======================= MORE DIPLOMACY =======================
+  {
+    id: 'asylum',
+    cat: 'diplomacy',
+    cooldown: months(36),
+    chance: (c) => (nbOf(c).some((n) => c.state.factions[n].stability < 40) ? 0.02 : 0.004),
+    setup: (c) => {
+      const ns = nbOf(c).filter((n) => c.state.factions[n].alive);
+      if (!ns.length) return null;
+      const n = ns.sort((a, b) => c.state.factions[a].stability - c.state.factions[b].stability)[0];
+      return { from: n };
+    },
+    title: () => 'أمير لاجئ',
+    body: (c, d) => `أمير من بيت ${c.state.factions[d.from].name} فرّ من بلاطه بعد خلاف مع العاهل، ويطلب اللجوء. يقول إن له في بلاده أنصارًا وحقًا في العرش.`,
+    options: () => [
+      { id: 'grant', label: 'منحه اللجوء', desc: 'ورقة في يدنا وعداوة جارنا', ai: 0.8, run: (cx, dd) => {
+        const o = cx.state.factions[dd.from];
+        addMemory(o.relations[cx.f.id], cx.state.day, 'harboredPretender', -25, 0.15);
+        const border = cx.state.provinces.filter((p) => p.owner === o.id && p.neighbors.some((n) => cx.state.provinces[n].owner === cx.f.id));
+        if (border.length) {
+          const p = cx.rng.pick(border);
+          if (!cx.f.relations[o.id].claimProvinces.includes(p.id)) cx.f.relations[o.id].claimProvinces.push(p.id);
+        }
+        prestige(cx, 2);
+        return `استقر الأمير في قصر للضيافة. في بلاط ${o.short} غضب، وفي يدنا ورقة.`;
+      } },
+      { id: 'refuse', label: 'الاعتذار', desc: 'نتجنب المشاكل', ai: 0.8, run: () => 'غادر الأمير إلى بلاط آخر.' },
+      { id: 'handover', label: 'تسليمه إلى بلاده', desc: 'ود جارنا، وسمعة باردة', ai: 0.4, run: (cx, dd) => {
+        const o = cx.state.factions[dd.from];
+        addMemory(o.relations[cx.f.id], cx.state.day, 'handedOver', 25, 0.15);
+        legit(cx, -2);
+        return `سُلّم الأمير إلى رسل ${o.short}. لم يُعرف بعدها ما حلّ به.`;
+      } },
+    ],
+  },
+  {
+    id: 'passage',
+    cat: 'diplomacy',
+    cooldown: months(24),
+    chance: (c) => (nbOf(c).some((n) => warsOf(c.state, n).length > 0 && !isAtWar(c.state, n, c.f.id)) ? 0.04 : 0),
+    setup: (c) => {
+      const n = nbOf(c).find((x) => warsOf(c.state, x).length > 0 && !isAtWar(c.state, x, c.f.id));
+      if (n === undefined) return null;
+      const war = warsOf(c.state, n)[0];
+      const enemy = (war.attackers.includes(n) ? war.defenders : war.attackers)[0];
+      return { from: n, enemy };
+    },
+    title: (c, d) => `${c.state.factions[d.from].short} يطلب الميرة`,
+    body: (c, d) => `${c.state.factions[d.from].name} في حرب مع ${c.state.factions[d.enemy]?.name ?? 'خصم'}، ويطلب شراء الحبوب والعلف منا لجيوشه.`,
+    options: (c) => [
+      { id: 'sell', label: 'البيع بسعر مرتفع', desc: 'مال، وعداوة الطرف الآخر', ai: 0.8, run: (cx, dd) => {
+        const amt = Math.min(cx.f.granary * 0.25, 60000);
+        cx.f.granary -= amt;
+        gainGold(cx, amt * BASE_GRAIN_PRICE * cx.f.priceLevel * 1.6, 'grainSale');
+        addMemory(cx.state.factions[dd.from].relations[cx.f.id], cx.state.day, 'supplied', 10, 0.3);
+        const e = cx.state.factions[dd.enemy];
+        if (e) addMemory(e.relations[cx.f.id], cx.state.day, 'suppliedEnemy', -15, 0.3);
+        return `بيعت ${num(amt)} حصة بربح وفير.`;
+      } },
+      { id: 'refuse', label: 'الحياد التام', desc: '', ai: 0.8, run: () => 'أعلن الديوان حياده، وردّ الرسول.' },
+    ],
+  },
+  {
+    id: 'envoyInsult',
+    cat: 'diplomacy',
+    cooldown: months(30),
+    chance: (c) => (nbOf(c).some((n) => c.f.relations[n].opinion < -30) ? 0.025 : 0),
+    setup: (c) => {
+      const n = nbOf(c).find((x) => c.f.relations[x].opinion < -30);
+      return n === undefined ? null : { from: n };
+    },
+    title: () => 'سفير متعجرف',
+    body: (c, d) => `سفير ${c.state.factions[d.from].name} سخر في مجلس العرش من ${c.f.name} أمام الأعيان، وقال إن ممالك الرمل لا تستحق السفراء.`,
+    options: () => [
+      { id: 'expel', label: 'طرد السفير', desc: 'كرامة، وقطيعة', ai: 0.8, run: (cx, dd) => {
+        prestige(cx, 4);
+        addMemory(cx.state.factions[dd.from].relations[cx.f.id], cx.state.day, 'expelled', -15, 0.3);
+        return 'طُرد السفير قبل غروب الشمس.';
+      } },
+      { id: 'apology', label: 'المطالبة باعتذار رسمي', desc: '', ai: 0.8, run: (cx, dd) => {
+        const o = cx.state.factions[dd.from];
+        if (militaryPower(cx.state, cx.f.id) > militaryPower(cx.state, o.id) * 0.8 && cx.rng.chance(0.6)) {
+          prestige(cx, 3);
+          return `وصل اعتذار ${o.short} مكتوبًا.`;
+        }
+        prestige(cx, -2);
+        return `تجاهل ${o.short} المطالبة.`;
+      } },
+      { id: 'ignore', label: 'الصبر عليه', desc: 'الأعيان يرون ضعفًا', ai: 0.4, run: (cx) => {
+        groupShock(cx, 'nobles', -4);
+        return 'ابتلع المجلس الإهانة.';
+      } },
+    ],
+  },
+  {
+    id: 'embargoThreat',
+    cat: 'diplomacy',
+    cooldown: months(30),
+    chance: (c) => (c.f.taxes.trade > 0.1 && nbOf(c).some((n) => militaryPower(c.state, n) > militaryPower(c.state, c.f.id) * 1.4) ? 0.025 : 0),
+    setup: (c) => {
+      const n = nbOf(c).find((x) => militaryPower(c.state, x) > militaryPower(c.state, c.f.id) * 1.4);
+      return n === undefined ? null : { from: n };
+    },
+    title: (c, d) => `${c.state.factions[d.from].short} يهدد بالحظر`,
+    body: (c, d) => `${c.state.factions[d.from].name} يطالب بخفض المكوس على تجاره، وإلا أغلق حدوده في وجه قوافلنا.`,
+    options: () => [
+      { id: 'comply', label: 'خفض المكوس لهم', desc: 'دخل أقل وسلام تجاري', ai: 0.8, run: (cx, dd) => {
+        cx.f.taxes.trade = Math.max(0.03, cx.f.taxes.trade - 0.02);
+        addTreaty(cx.state, 'trade', cx.f.id, dd.from);
+        prestige(cx, -2);
+        return 'خُفضت المكوس ووُقّع اتفاق تجاري.';
+      } },
+      { id: 'refuse', label: 'الرفض', desc: 'نخاطر بالحظر', ai: 0.6, run: (cx, dd) => {
+        const o = cx.state.factions[dd.from];
+        if (cx.rng.chance(0.55)) {
+          o.relations[cx.f.id].embargo = true;
+          return `نفّذ ${o.short} تهديده وأغلق الحدود.`;
+        }
+        return `لم ينفّذ ${o.short} تهديده… بعد.`;
+      } },
+    ],
+  },
+
 ];
 
 export const TEMPLATE_BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]));
@@ -1355,6 +1992,16 @@ export function runScheduled(state: GameState, rng: Rng) {
           gainGold(c, amt, 'windfall');
           addEvent(state, 'mine.rich', [f.id], [f.id], { amount: amt, prov: s.data.prov });
         } else addEvent(state, 'mine.poor', [f.id], [f.id], { prov: s.data.prov });
+        break;
+      }
+      case 'caravanReturn': {
+        const luck = s.data.luck as number;
+        if (luck < 0.3) addEvent(state, 'caravan.lost', [f.id], [f.id], { paid: s.data.paid });
+        else {
+          const ret = Math.round(s.data.paid * (luck < 0.7 ? 1.3 : 2.4));
+          credit(f, 'windfall', ret);
+          addEvent(state, 'caravan.returned', [f.id], [f.id], { paid: s.data.paid, ret });
+        }
         break;
       }
       case 'mineRoyalty':

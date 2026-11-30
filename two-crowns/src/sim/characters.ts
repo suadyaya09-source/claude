@@ -412,7 +412,9 @@ export function successionStep(state: GameState, rng: Rng) {
     // the ruler is dead
     state.stats.rulersDied++;
     const seat = seatOfFaction(state, f.id);
-    const heirId = pickHeirSimple(state, f);
+    // a designated heir (if still alive and of this house) takes precedence over the default law
+    const designated = charById(state, f.heir);
+    const heirId = designated && designated.alive && designated.faction === f.id && designated.imprisonedBy < 0 ? designated.id : pickHeirSimple(state, f);
     const heir = charById(state, heirId);
     if (!heir) {
       if (seat) {

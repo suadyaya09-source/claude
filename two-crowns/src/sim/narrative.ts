@@ -234,6 +234,10 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       return out(d.msg, d.ok ? (d.partial ? 'bad' : 'good') : 'bad');
     case 'mine.rich':
       return out(`المنجم في ${pname(state, d.prov)} غني بالفضة! دخل الخزينة ${gold(d.amount)}.`, 'good');
+    case 'caravan.returned':
+      return out(`عادت القافلة من البلاد البعيدة محمّلة: دخل الخزينة ${gold(d.ret)} مقابل ${gold(d.paid)} دُفعت.`, 'good');
+    case 'caravan.lost':
+      return out(`ضاعت القافلة في الرمال أو في البحر، ومعها ${gold(d.paid)}.`, 'bad');
     case 'mine.poor':
       return out(`عرق الفضة في ${pname(state, d.prov)} نفد سريعًا. ضاع الاستثمار.`, 'bad');
     case 'promise.broken':
