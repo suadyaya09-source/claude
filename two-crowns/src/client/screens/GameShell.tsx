@@ -3,7 +3,7 @@ import { go, setState, useApp, type ScreenId } from '../store';
 import { setReady } from '../net';
 import { Icon, Sheet, CommandBox, OrdersPanel, Meter, Stat, useView, Section } from '../ui/common';
 import { Emblem, Portrait } from '../ui/art';
-import { num, gold, pct, sign, seatTitle, STATUS_AR } from '../format';
+import { num, num1, gold, pct, sign, seatTitle, STATUS_AR } from '../format';
 import { sfx, setBattleMood, startMusic, stopMusic, setVolume } from '../audio';
 import { MapScreen } from './power';
 import { Military } from './power';
@@ -209,7 +209,7 @@ function Dashboard({ openDecree, openOrders }: { openDecree: () => void; openOrd
           <Stat k="الدين" v={num(r.debt)} d={r.debt ? `فائدة ${pct(r.loans.reduce((a: number, l: any) => a + l.rate * l.principal, 0) / Math.max(1, r.debt))}` : 'لا ديون'} />
           <Stat k="السكان" v={num(r.pop)} d={`${num(r.provincesCount)} أقاليم`} />
           <Stat k="الجيش" v={num(r.armyTotal)} d={`احتياط ${num(r.manpower)}`} />
-          <Stat k="الغذاء" v={`${num(r.foodMonths)} شهر`} tone={r.foodMonths < 1.5 ? 'bad' : ''} d={`الأسعار ×${r.foodIndex}`} />
+          <Stat k="الغذاء" v={`${num(r.foodMonths)} شهر`} tone={r.foodMonths < 1.5 ? 'bad' : ''} d={`الأسعار ×${num1(r.foodIndex)}`} />
           <Stat k="الهيبة" v={num(r.prestige)} d={`إنهاك الحرب ${num(r.warExhaustion)}`} />
         </div>
         <div className="col" style={{ gap: 6, marginTop: 10 }}>

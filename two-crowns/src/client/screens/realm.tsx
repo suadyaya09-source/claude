@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { order } from '../net';
 import { toast, setState, go } from '../store';
 import { Act, Meter, Section, Seg, Stat, Switch, useView } from '../ui/common';
-import { num, gold, pct, sign, INCOME_AR, EXPENSE_AR, GROUP_AR, KLASS_AR, BUILDING_AR, TERRAIN_AR, compact } from '../format';
+import { num, num1, gold, pct, sign, INCOME_AR, EXPENSE_AR, GROUP_AR, KLASS_AR, BUILDING_AR, TERRAIN_AR, compact } from '../format';
 import { ProvinceSheet } from './power';
 import { POLICY_AR, SPENDING_AR, TAX_AR } from '../../sim/constants';
 
@@ -71,7 +71,7 @@ export function Treasury() {
         <Stat k="الخزينة" v={num(r.treasury)} />
         <Stat k="الدين" v={num(r.debt)} tone={r.debt > r.treasury * 3 ? 'bad' : ''} />
         <Stat k="الناتج الشهري" v={num(r.gdp)} d={<span className={r.gdpGrowth >= 0 ? 'good' : 'bad'}>{r.gdpGrowth >= 0 ? '+' : ''}{pct(r.gdpGrowth)}</span>} />
-        <Stat k="التضخم السنوي" v={pct(r.inflation * 12)} tone={r.inflation * 12 > 0.06 ? 'bad' : ''} d={`مستوى الأسعار ×${r.priceLevel}`} />
+        <Stat k="التضخم السنوي" v={pct(r.inflation * 12)} tone={r.inflation * 12 > 0.06 ? 'bad' : ''} d={`مستوى الأسعار ×${num1(r.priceLevel)}`} />
         <Stat k="ثقة التجار" v={num(r.merchantConfidence)} />
         <Stat k="الفساد" v={pct(r.corruption)} tone={r.corruption > 0.2 ? 'bad' : ''} />
       </div>
@@ -162,7 +162,7 @@ export function Treasury() {
           <div className="grid3" style={{ marginBottom: 12 }}>
             <Stat k="المخزون كله" v={num(r.foodStock)} d={`يكفي ${num(r.foodMonths)} شهر`} />
             <Stat k="أهراء الدولة" v={num(r.granary)} />
-            <Stat k="سعر الحبوب" v={`×${r.foodIndex}`} tone={r.foodIndex > 1.5 ? 'bad' : ''} d={`${num(r.foodPrice * 100)} د/١٠٠ حصة`} />
+            <Stat k="سعر الحبوب" v={`×${num1(r.foodIndex)}`} tone={r.foodIndex > 1.5 ? 'bad' : ''} d={`${num(r.foodPrice * 100)} د/١٠٠ حصة`} />
           </div>
           <Section title="أوامر الغذاء">
             <label className="field">المبلغ: {gold(food)}<input className="range" type="range" min={100} max={Math.max(200, Math.round(r.treasury))} step={100} value={food} onChange={(e) => setFood(Number(e.target.value))} /></label>

@@ -105,6 +105,19 @@ describe('multiplayer server', () => {
     L.ws.close();
   });
 
+  it('blocks path traversal, sets security headers and limits payloads', async () => {
+    const r = await fetch(base + '/..%2F..%2F..%2Fetc%2Fpasswd');
+    const body = await r.text();
+    expect(body.includes('root:')).toBe(false);
+    const h = await fetch(base + '/api/health');
+    expect(h.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(h.headers.get('x-frame-options')).toBe('DENY');
+    const big = await fetch(base + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'saud', pad: 'x'.repeat(50_000) }) });
+    expect(big.status).toBeGreaterThanOrEqual(400);
+    const wrongJoin = await post('/api/rooms/ZZZZZZ/join', { invite: 'NOPE123456' });
+    expect(wrongJoin.status).toBe(400);
+  });
+
   it('recovers campaigns after a restart', async () => {
     await srv.close();
     srv = await startServer(0);

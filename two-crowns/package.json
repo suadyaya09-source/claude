@@ -16,10 +16,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "sim:batch": "node --disable-warning=ExperimentalWarning dist-server/batch.js",
-    "e2e": "node tests/e2e/run-e2e.mjs"
+    "e2e": "node tests/e2e/run-e2e.mjs",
+    "test:pg": "TEST_DATABASE_URL=postgres://tc:tc@127.0.0.1:5432/tc_test vitest run tests/unit/pg.test.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.15.0",
+    "@anthropic-ai/sdk": "1.15.0",
     "d3-delaunay": "6.0.6",
     "pg": "8.23.1",
     "ws": "8.23.1",

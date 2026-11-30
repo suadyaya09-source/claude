@@ -152,7 +152,7 @@ export function computeTrade(state: GameState, p: Province): number {
     routes++;
     if (td && td.data?.route === rid) tolled++;
   }
-  let t = p.pop.merchants * 0.55 + p.pop.artisans * 0.045;
+  let t = p.pop.merchants * 0.45 + p.pop.artisans * 0.04;
   t *= 1 + 0.25 * p.buildings.market + 0.2 * p.buildings.caravanserai + (p.coastal ? 0.3 * p.buildings.port : 0);
   t *= 1 + 0.33 * Math.min(3, routes);
   if (tolled) t *= 0.85;
@@ -386,7 +386,7 @@ export function financeStep(state: GameState, f: Faction, fig: MonthlyFigures, r
   pay(f, 'fleetPay', fleetBill);
   // 4. officials
   const nProv = state.provinces.filter((p) => p.owner === f.id).length;
-  const offBill = (officials * 0.055 + nProv * 25) * pl * f.spending.officialPay * dt;
+  const offBill = (officials * 0.065 + nProv * 28) * pl * f.spending.officialPay * dt;
   const offPaid = pay(f, 'officialPay', offBill);
   if (offBill - offPaid > offBill * 0.05) f.arrears.officials += offBill - offPaid;
   else f.arrears.officials = Math.max(0, f.arrears.officials * (1 - 0.2 * dt));
@@ -396,7 +396,7 @@ export function financeStep(state: GameState, f: Faction, fig: MonthlyFigures, r
   if (mBill - mPaid > 1) f.arrears.maintenance += mBill - mPaid;
   else f.arrears.maintenance = Math.max(0, f.arrears.maintenance * (1 - 0.1 * dt));
   // 6. court, welfare, education, intel, patronage
-  pay(f, 'court', (150 + pop * 0.00045) * pl * f.spending.court * dt);
+  pay(f, 'court', (160 + pop * 0.00055) * pl * f.spending.court * dt);
   pay(f, 'welfare', pop * 0.0006 * pl * f.spending.welfare * dt);
   pay(f, 'education', (madrasas * 14 + 20) * pl * f.spending.education * dt);
   pay(f, 'intel', (50 + f.spyMissions.reduce((a, m) => a + m.agents * 6, 0)) * pl * f.spending.intel * dt);

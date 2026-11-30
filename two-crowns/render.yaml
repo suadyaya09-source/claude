@@ -1,0 +1,21 @@
+# Render blueprint (set the blueprint path to two-crowns/render.yaml).
+# One web service with a persistent disk for the SQLite database.
+# To use PostgreSQL instead, add a Render Postgres instance and set DATABASE_URL.
+services:
+  - type: web
+    name: two-crowns
+    runtime: docker
+    rootDir: two-crowns
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: false
+    disk:
+      name: two-crowns-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SQLITE_FILE
+        value: /data/two-crowns.sqlite
+      - key: ANTHROPIC_API_KEY
+        sync: false # optional: enables the AI scribe for free-text orders

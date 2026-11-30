@@ -1,0 +1,44 @@
+# Two Crowns: type-check, unit/integration tests (incl. PostgreSQL), build,
+# and a small batch of full AI-vs-AI campaigns on every change.
+name: two-crowns ci
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['two-crowns/**', '.github/workflows/two-crowns-ci.yml']
+  pull_request:
+    paths: ['two-crowns/**']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: two-crowns
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tc
+          POSTGRES_PASSWORD: tc
+          POSTGRES_DB: tc_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tc" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: two-crowns/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://tc:tc@localhost:5432/tc_test
+      - run: npm run build
+      - run: node --disable-warning=ExperimentalWarning dist-server/batch.js --n 100 --out tests/out/batch-ci
