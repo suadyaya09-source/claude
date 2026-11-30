@@ -128,6 +128,8 @@ export async function startServer(port = PORT) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method' });
       return serveStatic(req, res);
     } catch (e) {
+      if ((e as Error).message === 'too large') return json(res, 413, { error: 'الطلب أكبر من المسموح' });
+      if (e instanceof SyntaxError) return json(res, 400, { error: 'طلب غير صالح' });
       console.error(e);
       return json(res, 500, { error: 'خطأ في الخادم' });
     }

@@ -390,7 +390,7 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem
 @keyframes float { 50% { transform: translateY(-8px); } }
 
 /* ---------- cinematic ---------- */
-.cine { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(40, 28, 14, 0.94), rgba(5, 3, 2, 0.98)); animation: cineIn 0.9s ease both; padding: 24px; text-align: center; cursor: pointer; overflow: hidden; }
+.cine { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, rgba(40, 28, 14, 0.985), rgba(5, 3, 2, 0.995)); animation: cineIn 0.9s ease both; padding: 24px; text-align: center; cursor: pointer; overflow: hidden; }
 .cine.out { animation: cineOut 0.6s ease both; }
 .cine .rays { position: absolute; inset: -50%; background: conic-gradient(from 0deg, transparent 0 10deg, rgba(201, 162, 74, 0.06) 10deg 20deg, transparent 20deg 30deg); animation: spin 60s linear infinite; }
 .cine.grave .rays { background: conic-gradient(from 0deg, transparent 0 10deg, rgba(160, 40, 30, 0.07) 10deg 20deg, transparent 20deg 30deg); }

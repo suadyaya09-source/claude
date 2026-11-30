@@ -113,7 +113,7 @@ describe('multiplayer server', () => {
     expect(h.headers.get('content-security-policy')).toContain("default-src 'self'");
     expect(h.headers.get('x-frame-options')).toBe('DENY');
     const big = await fetch(base + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'saud', pad: 'x'.repeat(50_000) }) });
-    expect(big.status).toBeGreaterThanOrEqual(400);
+    expect(big.status).toBe(413);
     const wrongJoin = await post('/api/rooms/ZZZZZZ/join', { invite: 'NOPE123456' });
     expect(wrongJoin.status).toBe(400);
   });
