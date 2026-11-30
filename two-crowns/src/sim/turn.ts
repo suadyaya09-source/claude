@@ -21,7 +21,7 @@ import type { GameState, Seat } from './types';
 import { SEATS } from './types';
 import {
   addEvent, armySize, charById, clamp, debtOf, factionArmy, factionPop, hasTreaty, isAtWar, monthOf, neighborsOfFaction,
-  nextId, seatOfFaction, transient, yearOf, approach, warsOf,
+  nextId, seatOfFaction, transient, yearOf, approach, warsOf, treatyIndex, warIndex,
 } from './util';
 import { narrateProposalReply } from './narrative';
 
@@ -265,6 +265,8 @@ function spyStep(state: GameState, rng: Rng, dt: number) {
 }
 
 function intelStep(state: GameState, rng: Rng, dt: number) {
+  const hasT = treatyIndex(state);
+  const wars = warIndex(state);
   for (const f of state.factions) {
     if (!f.alive) continue;
     const nbs = new Set(neighborsOfFaction(state, f.id));
@@ -272,10 +274,10 @@ function intelStep(state: GameState, rng: Rng, dt: number) {
       if (o.id === f.id) continue;
       let base = 0.08;
       if (nbs.has(o.id)) base = 0.32;
-      if (hasTreaty(state, f.id, o.id, 'trade')) base += 0.06;
-      if (hasTreaty(state, f.id, o.id, 'alliance') || hasTreaty(state, f.id, o.id, 'federation') || hasTreaty(state, f.id, o.id, 'union')) base += 0.2;
+      if (hasT(f.id, o.id, 'trade')) base += 0.06;
+      if (hasT(f.id, o.id, 'alliance') || hasT(f.id, o.id, 'federation') || hasT(f.id, o.id, 'union')) base += 0.2;
       if (o.relations[f.id].envoyUntil > state.day) base += 0.1;
-      if (isAtWar(state, f.id, o.id)) base += 0.08;
+      if (wars.get(f.id)?.has(o.id)) base += 0.08;
       const spies = f.spyMissions.some((m) => m.target === o.id && m.kind === 'network');
       const intelSpend = f.spending.intel;
       if (!spies) f.intel[o.id] = clamp(approach(f.intel[o.id] ?? 0.1, base * (0.7 + intelSpend * 0.3), 0.05 * dt), 0, 1);

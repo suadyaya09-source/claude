@@ -8,7 +8,7 @@ import type { Army, Faction, GameState, Province, Units, War } from './types';
 import { UNIT_TYPES } from './types';
 import {
   addEvent, addMemory, addModifier, armySize, charById, clamp, emptyUnits, enemiesOf, hasTreaty, isAtWar, modData, popTotal,
-  seasonOf, warsOf, transient, approach, nextId, alliesOf,
+  seasonOf, warsOf, transient, approach, nextId, alliesOf, treatyIndex, warIndex,
 } from './util';
 import { shrinkArmy } from './economy';
 import { credit } from './ledger';
@@ -29,6 +29,27 @@ export function hasAccess(state: GameState, fid: number, p: Province): boolean {
   if (hasTreaty(state, fid, o, 'alliance') || hasTreaty(state, fid, o, 'union') || hasTreaty(state, fid, o, 'federation') || hasTreaty(state, fid, o, 'jointCommand')) return true;
   if (state.treaties.some((t) => t.type === 'tributary' && t.until > state.day && ((t.a === fid && t.b === o) || (t.b === fid && t.a === o)))) return true;
   return false;
+}
+
+/** hasAccess for every province at once, using snapshot indexes (for AI planning). */
+export function accessMask(state: GameState, fid: number): boolean[] {
+  const has = treatyIndex(state);
+  const wars = warIndex(state).get(fid) ?? new Set<number>();
+  const tribut = new Set<number>();
+  for (const t of state.treaties) if (t.type === 'tributary' && t.until > state.day) {
+    if (t.a === fid) tribut.add(t.b);
+    if (t.b === fid) tribut.add(t.a);
+  }
+  const ok = new Map<number, boolean>();
+  const allowed = (o: number) => {
+    let v = ok.get(o);
+    if (v === undefined) {
+      v = o < 0 || o === fid || wars.has(o) || has(fid, o, 'alliance') || has(fid, o, 'union') || has(fid, o, 'federation') || has(fid, o, 'jointCommand') || tribut.has(o);
+      ok.set(o, v);
+    }
+    return v;
+  };
+  return state.provinces.map((p) => p.terrain !== 'sea' && (p.owner === fid || allowed(p.controller)));
 }
 
 export function stepDays(state: GameState, a: Army, to: Province): number {
@@ -184,11 +205,16 @@ export function fightBattle(state: GameState, rng: Rng, p: Province, att: Army[]
   if (ambush) A.morale -= 0.1;
   if (counter) D.morale -= 0.08;
 
+  // the fortune of the day: terrain misread, a flank that holds or breaks, a rumour in the ranks
+  const fortuneA = Math.exp(rng.normal(0, 0.24));
+  const fortuneD = Math.exp(rng.normal(0, 0.24));
+  attMult *= fortuneA;
+  defMult *= fortuneD;
   const killed: Record<number, number> = {};
   const wounded: Record<number, number> = {};
   const captured: Record<number, number> = {};
   let routed: Side | null = null;
-  const breakpoint = (s: Side) => 0.28 - 0.12 * clamp(s.q - 0.6, -0.4, 0.6);
+  const breakpoint = (s: Side) => (0.28 - 0.12 * clamp(s.q - 0.6, -0.4, 0.6)) * (s === A ? 1 / Math.sqrt(fortuneA) : 1 / Math.sqrt(fortuneD));
   for (let round = 0; round < 8; round++) {
     const ranged = round === 0;
     let pA = A.men * (ranged ? A.ranged * (rainy ? 0.85 : 1) : A.melee) * attMult * rng.range(0.85, 1.15);
@@ -483,6 +509,21 @@ export function movementStep(state: GameState, rng: Rng, dt: number) {
 export function siegeStep(state: GameState, rng: Rng, dt: number) {
   for (const p of state.provinces) {
     if (p.terrain === 'sea') continue;
+    if (p.owner < 0) {
+      // ungoverned land is pacified by an army that stays long enough
+      const present = state.armies.filter((a) => a.location === p.id && armySize(a) >= 500 && state.factions[a.faction]?.alive);
+      if (!present.length || p.rebels) continue;
+      const lead = present.sort((a, b) => armySize(b) - armySize(a))[0];
+      if (p.controller !== lead.faction) {
+        p.controller = lead.faction;
+        p.occupiedSince = state.day;
+      } else if (state.day - (p.occupiedSince ?? state.day) >= 30) {
+        transferProvince(state, p, lead.faction);
+        if (!p.cores.includes(lead.faction)) p.cores.push(lead.faction);
+        addEvent(state, 'annexation', [lead.faction], 'public', { prov: p.id, by: lead.faction });
+      }
+      continue;
+    }
     const ctrl = p.controller;
     const present = state.armies.filter((a) => a.location === p.id && armySize(a) > 0);
     const besiegers = present.filter((a) => ctrl < 0 ? false : hostile(state, a.faction, ctrl));

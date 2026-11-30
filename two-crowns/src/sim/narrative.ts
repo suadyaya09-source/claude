@@ -127,6 +127,8 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       return out(`سقطت ${pname(state, d.prov)} في يد ${fshort(state, d.by)}${d.stormed ? ' اقتحامًا' : d.starved ? ' بعد أن جاع المدافعون' : ''}.`, d.by === viewer ? 'good' : mine ? 'bad' : 'neutral');
     case 'capital.fallen':
       return out(`سقطت العاصمة ${pname(state, d.prov)} في يد ${fshort(state, d.by)}${d.stormed ? ' بعد اقتحام دامٍ' : ''}.`, 'grave', `سقوط ${pname(state, d.prov)}: ${fshort(state, d.by)} يدخل عاصمة ${fshort(state, d.owner)}`);
+    case 'annexation':
+      return out(`بسط ${fshort(state, d.by)} سلطانه على ${pname(state, d.prov)} بعد أن خلت من الحكم.`, d.by === viewer ? 'good' : 'neutral');
     case 'capital.moved':
       return out(`نقلت ${fname(state, d.faction)} عاصمتها إلى ${pname(state, d.to)}.`, 'bad');
     case 'revolt.start':

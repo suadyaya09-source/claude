@@ -14,7 +14,7 @@ import {
 import { npcAppointments } from './characters';
 import { coalitionPower, evaluateProposal, executeProposal, militaryPower, perceivedPower, suggestTerms } from './diplomacy';
 import { creditworthiness, foodPrice } from './economy';
-import { hasAccess, hostile } from './military';
+import { hasAccess, hostile, accessMask } from './military';
 import { addIntel } from './characters';
 import { BASE_GRAIN_PRICE } from './constants';
 
@@ -93,7 +93,8 @@ function economyAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfil
       if (f.spending.court > 0.7) act({ t: 'setSpending', kind: 'court', level: 0.7 });
       if (f.spending.education > 0.7) act({ t: 'setSpending', kind: 'education', level: 0.7 });
     }
-    if (P.borrow > 0 && f.treasury < exp * (P.borrow > 2 ? 6 : 1.2) && creditworthiness(state, f) > 0.3 / P.borrow) {
+    const debtRatio = debtOf(f) / Math.max(1, inc * 12);
+    if (P.borrow > 0 && f.treasury < exp * (P.borrow > 2 ? 6 : 1.2) && creditworthiness(state, f) > 0.3 / P.borrow && (debtRatio < 0.7 * P.borrow || P.borrow > 2)) {
       const amt = Math.round(Math.max(500, -balance * 6 * P.borrow));
       act({ t: 'loan', lender: 'merchants', amount: Math.min(amt, f.merchantCapital * 0.6), months: 24 });
     }
@@ -104,6 +105,13 @@ function economyAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfil
     // repay the costliest debt
     const costly = [...f.loans].sort((a, b) => b.rate - a.rate)[0];
     if (costly && f.treasury > reserve * 3 && P.borrow < 2) act({ t: 'repay', loanId: costly.id, amount: Math.min(costly.principal, f.treasury - reserve * 2) });
+  }
+  // a loan falling due within four months is paid down when the treasury allows
+  for (const l of f.loans) {
+    if (P.borrow >= 2) break;
+    if (l.dueDay - state.day < 120 && f.treasury > exp * 1.5) act({ t: 'repay', loanId: l.id, amount: Math.min(l.principal, f.treasury - exp * 1.5) });
+  }
+  if (false) {
     // invest
     if (rng.chance(0.35 * P.build * skill)) aiBuild(state, rng, f, act);
   }
@@ -143,7 +151,7 @@ function aiBuild(state: GameState, rng: Rng, f: Faction, act: Act) {
       if (info.needs && !info.needs(p)) continue;
       if (p.buildings[b] >= info.max) continue;
       const c = buildCost(state, f, b) * (1 + p.buildings[b] * 0.5);
-      if (c > f.treasury * 0.4) continue;
+      if (c > (f.treasury - lastExpense(f) * 2) * 0.5) continue;
       const score = (w * (1 + rng.float() * 0.3)) / (1 + p.buildings[b]);
       if (!best || score > best.score) best = { p: p.id, b, score };
     }
@@ -175,7 +183,8 @@ function militaryAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfi
     if (loc >= 0) {
       const cav = f.kind === 'tribal' || f.government === 'tribal' ? 0.4 : 0.15;
       const parts: [Action & { t: 'recruit' }][] = [];
-      const budget = f.treasury * 0.45;
+      const lastExp = lastExpense(f);
+      const budget = Math.max(0, f.treasury - lastExp * 2) * 0.5;
       const n = Math.max(0, Math.round(Math.min(want, budget / 1.6)));
       if (n > 50) {
         act({ t: 'recruit', province: loc, unit: 'infantry', count: Math.round(n * (0.72 - cav)) });
@@ -219,10 +228,17 @@ function localEnemyStrength(state: GameState, fid: number, pid: number): number 
 function warAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfile, skill: number) {
   const wars = warsOf(state, f.id);
   if (!wars.length) {
-    // peacetime: armies return to defend capital / borders
+    // peacetime: pacify ungoverned land on our borders, otherwise return home
+    const wild = state.provinces.filter((p) => p.owner < 0 && p.terrain !== 'sea' && p.neighbors.some((n) => state.provinces[n].owner === f.id));
     for (const a of armiesOf(state, f.id)) {
       if (a.path.length) continue;
       const loc = state.provinces[a.location];
+      if (loc.owner < 0 && loc.controller === f.id) continue; // pacifying
+      if (wild.length && armySize(a) >= 600 && rng.chance(0.25 * (0.4 + (P.aggression ?? f.ai.aggression)))) {
+        const target = wild.sort((x, y) => popTotal(y) - popTotal(x))[0];
+        act({ t: 'move', armyId: a.id, target: target.id });
+        continue;
+      }
       if (loc.controller !== f.id && loc.owner !== f.id) act({ t: 'move', armyId: a.id, target: f.capital });
     }
     return;
@@ -231,7 +247,7 @@ function warAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfile, s
   const enemySet = new Set(enemies);
   const armies = armiesOf(state, f.id).filter((a) => armySize(a) > 200 && a.stance !== 'hold');
   // access mask computed once
-  const access = state.provinces.map((q) => q.terrain !== 'sea' && hasAccess(state, f.id, q));
+  const access = accessMask(state, f.id);
   const allowed = (id: number) => access[id];
   // enemy strength near each province, computed once
   const enemyAt = new Float64Array(state.provinces.length);

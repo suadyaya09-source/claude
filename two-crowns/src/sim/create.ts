@@ -847,7 +847,7 @@ function buildState(opts: CreateOptions, cells: Cell[], pl: Placement, rng: Rng,
           principal: Math.round(debt / parts),
           rate: rng.range(0.07, 0.12),
           startDay: -rng.int(200, 1500),
-          dueDay: rng.int(10, 40) * 30 + k * 360,
+          dueDay: (f.seat ? rng.int(10, 40) : rng.int(36, 96)) * 30 + k * 360,
           missed: 0,
         });
       }
@@ -1017,6 +1017,8 @@ function primeLedgers(state: GameState) {
     financeStep(copy, f, figs.get(f.id)!, rng, 1);
     const real = state.factions[f.id];
     real.ledgerPrev = { ...f.ledger, start: real.treasury, end: real.treasury };
+    real.ledger = { income: {}, expense: {}, start: real.treasury, end: real.treasury };
+    real.ledgerYear = { income: {}, expense: {}, start: real.treasury, end: real.treasury };
     real.gdp = f.gdp;
     real.gdpPrev = f.gdp;
   }

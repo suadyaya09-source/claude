@@ -180,7 +180,7 @@ function maybeStartPlot(state: GameState, rng: Rng, c: Character, f: Faction, ra
   if (c.loyalty > 42 || c.pers.ambition < 0.45) return;
   if (state.plots.some((p) => p.leader === c.id)) return;
   const disloyal = (42 - c.loyalty) / 42;
-  let p = 0.006 * rate * c.pers.ambition * c.pers.ambition * disloyal * (1.5 - f.stability / 100);
+  let p = 0.006 * rate * c.pers.ambition * c.pers.ambition * disloyal * Math.max(0.2, 1.8 - f.stability / 50);
   if (c.secret === 'pretender') p *= 2.5;
   if (c.secret === 'foreignAgent') p *= 1.8;
   if (!rng.chance(p)) return;

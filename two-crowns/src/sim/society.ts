@@ -172,7 +172,7 @@ export function revoltStep(state: GameState, rng: Rng, dt: number) {
     if (p.owner < 0 || p.terrain === 'sea') continue;
     const f = state.factions[p.owner];
     if (!p.rebels) {
-      if (p.unrest > 68 && rng.chance(((p.unrest - 60) / 40) * 0.08 * dt * diff.eventRate)) {
+      if (p.unrest > 72 && rng.chance(((p.unrest - 62) / 38) * 0.05 * dt * diff.eventRate)) {
         const pp = popTotal(p);
         const cause: NonNullable<Province['rebels']>['cause'] =
           p.hungerShare > 0.15 ? 'peasant' : p.faith !== f.faith ? 'religious' : !p.cores.includes(f.id) ? 'separatist' : f.groups.nobles.loyalty < 30 ? 'noble' : 'peasant';

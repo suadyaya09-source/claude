@@ -78,6 +78,7 @@ const ownCache = new Map<number, Province[]>();
 function own(c: Ctx): Province[] {
   if (ownCacheDay !== c.state.day || ownCacheState !== c.state) {
     ownCache.clear();
+    nbCache.clear();
     ownCacheDay = c.state.day;
     ownCacheState = c.state;
   }
@@ -85,6 +86,16 @@ function own(c: Ctx): Province[] {
   if (!v) {
     v = c.state.provinces.filter((p) => p.owner === c.f.id);
     ownCache.set(c.f.id, v);
+  }
+  return v;
+}
+const nbCache = new Map<number, number[]>();
+function nbOf(c: Ctx): number[] {
+  own(c); // refreshes the day/state stamp and clears stale caches
+  let v = nbCache.get(c.f.id);
+  if (!v) {
+    v = neighborsOfFaction(c.state, c.f.id);
+    nbCache.set(c.f.id, v);
   }
   return v;
 }
@@ -1068,7 +1079,7 @@ export const TEMPLATES: Template[] = [
     days: 45,
     chance: (c) => {
       // a much stronger neighbour with a claim on our land and aggressive intent
-      for (const n of neighborsOfFaction(c.state, c.f.id)) {
+      for (const n of nbOf(c)) {
         const o = c.state.factions[n];
         if (!o.alive || o.seat || isAtWar(c.state, o.id, c.f.id)) continue;
         if (o.relations[c.f.id].truceUntil > c.state.day) continue;
@@ -1079,7 +1090,7 @@ export const TEMPLATES: Template[] = [
       return 0;
     },
     setup: (c) => {
-      for (const n of neighborsOfFaction(c.state, c.f.id)) {
+      for (const n of nbOf(c)) {
         const o = c.state.factions[n];
         if (!o.alive || o.seat || isAtWar(c.state, o.id, c.f.id)) continue;
         const pid = o.relations[c.f.id].claimProvinces.find((p) => c.state.provinces[p].owner === c.f.id);
@@ -1167,9 +1178,9 @@ export const TEMPLATES: Template[] = [
     id: 'borderIncident',
     cat: 'diplomacy',
     cooldown: months(18),
-    chance: (c) => (neighborsOfFaction(c.state, c.f.id).some((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id)) ? 0.03 : 0),
+    chance: (c) => (nbOf(c).some((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id)) ? 0.03 : 0),
     setup: (c) => {
-      const ns = neighborsOfFaction(c.state, c.f.id).filter((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id));
+      const ns = nbOf(c).filter((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id));
       return ns.length ? { other: c.rng.pick(ns), ourFault: c.rng.chance(0.4) } : null;
     },
     title: () => 'حادثة على الحدود',
@@ -1210,7 +1221,7 @@ export const TEMPLATES: Template[] = [
     setup: (c) => {
       const o = c.state.factions.find((x) => x.alive && x.spyMissions.some((m) => m.target === c.f.id));
       if (o) return { other: o.id };
-      const ns = neighborsOfFaction(c.state, c.f.id);
+      const ns = nbOf(c);
       return ns.length ? { other: c.rng.pick(ns) } : null;
     },
     title: () => 'جاسوس في القبضة',

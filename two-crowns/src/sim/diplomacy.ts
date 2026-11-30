@@ -8,7 +8,7 @@ import type { Rng } from './rng';
 import type { Faction, GameState, PeaceTerms, Proposal, Treaty, TreatyType, War, WarGoal } from './types';
 import {
   addEvent, addMemory, alliesOf, armiesOf, armySize, charById, clamp, approach, defendersOf, enemiesOf, factionPop,
-  hasTreaty, isAtWar, neighborsOfFaction, nextId, popTotal, seatOfFaction, treatiesOf, warsOf, debtOf,
+  hasTreaty, isAtWar, neighborsOfFaction, nextId, popTotal, seatOfFaction, treatiesOf, warsOf, debtOf, treatyIndex, warIndex,
 } from './util';
 import { armyQuality, warOf } from './military';
 import { transferProvince } from './society';
@@ -47,9 +47,12 @@ function memorySum(mem: { day: number; weight: number; decay: number }[], day: n
 export function opinionStep(state: GameState, dt: number) {
   const nb = new Map<number, Set<number>>();
   for (const f of state.factions) if (f.alive) nb.set(f.id, new Set(neighborsOfFaction(state, f.id)));
+  const has = treatyIndex(state);
+  const wars = warIndex(state);
+  const tributaryOf = new Set(state.treaties.filter((x) => x.type === 'tributary' && x.until > state.day).map((x) => `${x.b}|${x.a}`));
   for (const f of state.factions) {
     if (!f.alive) continue;
-    const myEnemies = new Set(enemiesOf(state, f.id));
+    const myEnemies = wars.get(f.id) ?? new Set<number>();
     for (const o of state.factions) {
       if (o.id === f.id || !o.alive) continue;
       const rel = f.relations[o.id];
@@ -57,22 +60,23 @@ export function opinionStep(state: GameState, dt: number) {
       if (nb.get(f.id)?.has(o.id)) t -= 6;
       t += f.faith === o.faith ? 6 : -6;
       if (f.culture === o.culture) t += 4;
-      if (isAtWar(state, f.id, o.id)) t -= 55;
-      for (const e of enemiesOf(state, o.id)) if (myEnemies.has(e)) t += 10;
-      if (hasTreaty(state, f.id, o.id, 'alliance') || hasTreaty(state, f.id, o.id, 'union') || hasTreaty(state, f.id, o.id, 'federation')) t += 25;
-      else if (hasTreaty(state, f.id, o.id, 'defensive')) t += 15;
-      if (hasTreaty(state, f.id, o.id, 'trade')) t += 8;
-      if (hasTreaty(state, f.id, o.id, 'marriage')) t += 12;
-      if (state.treaties.some((x) => x.type === 'tributary' && x.a === o.id && x.b === f.id && x.until > state.day)) t -= 12;
+      if (myEnemies.has(o.id)) t -= 55;
+      const theirEnemies = wars.get(o.id);
+      if (theirEnemies) for (const e of theirEnemies) if (myEnemies.has(e)) t += 10;
+      if (has(f.id, o.id, 'alliance') || has(f.id, o.id, 'union') || has(f.id, o.id, 'federation')) t += 25;
+      else if (has(f.id, o.id, 'defensive')) t += 15;
+      if (has(f.id, o.id, 'trade')) t += 8;
+      if (has(f.id, o.id, 'marriage')) t += 12;
+      if (tributaryOf.has(`${f.id}|${o.id}`)) t -= 12;
       t -= o.aggressiveExpansion * 0.45;
-      const theirClaims = o.relations[f.id].claimProvinces.filter((p) => state.provinces[p].owner === f.id).length;
+      let theirClaims = 0;
+      for (const p of o.relations[f.id].claimProvinces) if (state.provinces[p].owner === f.id) theirClaims++;
       t -= theirClaims * 10;
       if (rel.envoyUntil > state.day) t += 12;
       rel.opinion = clamp(approach(rel.opinion, t, 0.08 * dt), -100, 100);
-      // trust drifts toward a neutral level, pulled down by remembered betrayals
-      const betrayals = rel.memories.filter((m) => m.kind === 'betrayal' || m.kind === 'brokePromise' || m.kind === 'default').length;
-      rel.trust = clamp(approach(rel.trust, 50 - betrayals * 15 + (hasTreaty(state, f.id, o.id, 'alliance') ? 15 : 0), 0.03 * dt), 0, 100);
-      // prune faded memories
+      let betrayals = 0;
+      for (const m of rel.memories) if (m.kind === 'betrayal' || m.kind === 'brokePromise' || m.kind === 'default') betrayals++;
+      rel.trust = clamp(approach(rel.trust, 50 - betrayals * 15 + (has(f.id, o.id, 'alliance') ? 15 : 0), 0.03 * dt), 0, 100);
       if (rel.memories.length > 12) rel.memories = rel.memories.filter((m) => Math.abs(m.weight * Math.pow(1 - m.decay, (state.day - m.day) / DAYS_PER_YEAR)) > 1);
     }
   }
@@ -296,9 +300,15 @@ export function applyPeace(state: GameState, war: War, winner: number, loser: nu
 /** Default peace terms the winner of a war can reasonably extract. */
 export function suggestTerms(state: GameState, war: War, winner: number, loser: number): PeaceTerms {
   const score = war.attackers.includes(winner) ? war.score : -war.score;
-  const occupied = state.provinces.filter((p) => p.owner === loser && p.controller === winner && p.id !== state.factions[loser].capital);
-  const cede = score > 30 ? occupied.filter((p) => war.goal.provinces.includes(p.id) || score > 60).slice(0, score > 70 ? 3 : 1).map((p) => p.id) : [];
   const L = state.factions[loser];
+  const owned = state.provinces.filter((p) => p.owner === loser);
+  const capOccupied = state.provinces[L.capital]?.controller === winner;
+  // total defeat: a small realm, or one whose capital has fallen, can be annexed outright
+  if (score > 80 && (owned.length <= 3 || (capOccupied && owned.every((p) => p.controller !== loser || p.id === L.capital)))) {
+    return { cede: owned.map((p) => p.id), reparations: 0, tribute: 0, tributeMonths: 0, white: false, tributary: false };
+  }
+  const occupied = owned.filter((p) => p.controller === winner && (p.id !== L.capital || score > 90));
+  const cede = score > 30 ? occupied.filter((p) => war.goal.provinces.includes(p.id) || score > 60).slice(0, score > 70 ? 3 : 1).map((p) => p.id) : [];
   return {
     cede,
     reparations: score > 20 ? Math.round(Math.min(L.treasury * 0.5, factionPop(state, loser) * 0.006)) : 0,

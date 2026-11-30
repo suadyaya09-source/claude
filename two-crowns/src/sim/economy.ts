@@ -61,6 +61,7 @@ export function expectedAnnualYield(state: GameState, p: Province, f: Faction | 
   if (f) {
     y *= ministerFactor(state, f, 'agriculture', 'ste', 0.008);
     if (f.policies.landReform) y *= 1.05;
+    y *= 1 - Math.max(0, f.taxes.land - 0.12) * 1.3; // over-taxed peasants abandon marginal fields
     if (hasModifier(f, 'agriRelief', state.day)) y *= 1.04;
   }
   // too many mouths and too little land: diminishing returns
@@ -98,7 +99,26 @@ function tradeAgreementBonus(state: GameState, fid: number): number {
   return 1 + Math.min(0.32, n * 0.07);
 }
 
+const routeCache = new WeakMap<GameState, { day: number; byProv: Map<number, number[]> }>();
+/** Active (undisrupted) routes through each province, cached per day. */
+export function activeRoutesByProvince(state: GameState): Map<number, number[]> {
+  const c = routeCache.get(state);
+  if (c && c.day === state.day) return c.byProv;
+  const byProv = new Map<number, number[]>();
+  for (const r of state.tradeRoutes) {
+    if (r.disrupted) continue;
+    for (const pid of r.path) {
+      const arr = byProv.get(pid);
+      if (arr) arr.push(r.id);
+      else byProv.set(pid, [r.id]);
+    }
+  }
+  routeCache.set(state, { day: state.day, byProv });
+  return byProv;
+}
+
 export function updateTradeRoutes(state: GameState) {
+  routeCache.delete(state);
   for (const r of state.tradeRoutes) {
     let disrupted = false;
     const owners = new Set<number>();
@@ -127,10 +147,10 @@ export function computeTrade(state: GameState, p: Province): number {
   const gov = GOVERNMENTS[f.government];
   let routes = 0;
   let tolled = 0;
-  for (const r of state.tradeRoutes) if (!r.disrupted && r.path.includes(p.id)) {
+  const td = f.modifiers.find((m) => m.id === 'tollDispute' && m.until > state.day);
+  for (const rid of activeRoutesByProvince(state).get(p.id) ?? []) {
     routes++;
-    const td = f.modifiers.find((m) => m.id === 'tollDispute' && m.until > state.day);
-    if (td && td.data?.route === r.id) tolled++;
+    if (td && td.data?.route === rid) tolled++;
   }
   let t = p.pop.merchants * 0.55 + p.pop.artisans * 0.045;
   t *= 1 + 0.25 * p.buildings.market + 0.2 * p.buildings.caravanserai + (p.coastal ? 0.3 * p.buildings.port : 0);
@@ -139,6 +159,7 @@ export function computeTrade(state: GameState, p: Province): number {
   t *= clamp(f.merchantConfidence / 60, 0.25, 1.5);
   t *= (1 - p.devastation) * (p.controller === p.owner ? 1 : 0.25) * (p.siege ? 0.2 : 1) * (p.rebels ? 0.5 : 1);
   t *= 1 + gov.trade;
+  t *= 1 - Math.max(0, f.taxes.trade - 0.1) * 1.6; // caravans avoid crushing tariffs
   if (f.policies.merchantCharter) t *= 1.12;
   if (f.policies.priceControls) t *= 0.93;
   t *= tradeAgreementBonus(state, f.id);
@@ -229,7 +250,7 @@ export function foodStep(state: GameState, rng: Rng, dt: number): Map<number, Mo
     }
     if (need > 0 && f) {
       // merchants import if the province can be reached by trade
-      const reachable = (p.coastal && p.buildings.port > 0) || state.tradeRoutes.some((r) => !r.disrupted && r.path.includes(p.id));
+      const reachable = (p.coastal && p.buildings.port > 0) || (activeRoutesByProvince(state).get(p.id)?.length ?? 0) > 0;
       if (reachable && !f.policies.priceControls) {
         const capacity = (p.pop.merchants * 4 + 2000) * dt * clamp(f.merchantConfidence / 60, 0.2, 1.3) / world;
         const imp = Math.min(need, capacity);
@@ -326,7 +347,7 @@ export function financeStep(state: GameState, f: Faction, fig: MonthlyFigures, r
   for (const loan of f.loans) {
     const due = ((loan.principal * loan.rate) / 12) * dt;
     const paid = pay(f, 'interest', due);
-    if (paid + 1e-6 < due) loan.missed++;
+    if (paid < due * 0.9) loan.missed++;
     else loan.missed = Math.max(0, loan.missed - 0.25);
     if (loan.lender.kind === 'faction') {
       const lender = state.factions[loan.lender.id];
@@ -393,16 +414,16 @@ export function financeStep(state: GameState, f: Faction, fig: MonthlyFigures, r
       } else {
         // roll over if lenders still trust the crown, at a higher rate
         const credit2 = creditworthiness(state, f);
-        if (credit2 > 0.3 && loan.missed < 2) {
+        if (credit2 > 0.2 && loan.missed < 2) {
           loan.dueDay = state.day + 360;
           loan.rate = Math.min(0.35, loan.rate + 0.02 + (0.6 - credit2) * 0.05);
           addEvent(state, 'loan.rollover', [f.id], [f.id], { lender: loan.lender.name, amount: loan.principal, rate: loan.rate });
-        } else loan.missed += 3;
+        } else loan.missed += 4;
       }
     }
   }
   // default when payments are hopelessly behind
-  const defaulted = f.loans.filter((l) => l.missed >= 3);
+  const defaulted = f.loans.filter((l) => l.missed >= 4);
   if (defaulted.length) defaultOnDebt(state, f, defaulted);
 
   // merchant capital grows with trade profits

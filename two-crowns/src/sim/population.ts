@@ -2,6 +2,7 @@
 // social mobility, literacy, public health and provincial prosperity.
 
 import { DIFFICULTY, TERRAIN } from './constants';
+import { activeRoutesByProvince } from './economy';
 import type { Rng } from './rng';
 import type { GameState, Klass, Province } from './types';
 import { KLASSES } from './types';
@@ -50,13 +51,16 @@ export function populationStep(state: GameState, rng: Rng, dt: number) {
 
   // disease spread (computed from a snapshot to stay order-independent)
   const inf = state.provinces.map((p) => p.disease);
+  const anySick = inf.some((x) => x > 0);
+  const routesBy = activeRoutesByProvince(state);
   for (const p of state.provinces) {
     if (p.terrain === 'sea') continue;
     const pop = popTotal(p);
     if (pop <= 0) continue;
+    if (!anySick) break;
     let pressure = 0;
     for (const n of p.neighbors) pressure += inf[n] * 0.09;
-    for (const r of state.tradeRoutes) if (!r.disrupted && r.path.includes(p.id)) for (const q of r.path) pressure += inf[q] * 0.025;
+    for (const rid of routesBy.get(p.id) ?? []) for (const q of state.tradeRoutes[rid].path) pressure += inf[q] * 0.025;
     const cap = 95000 * TERRAIN[p.terrain].capacity;
     const density = clamp(pop / cap, 0.3, 2.5);
     const beta = 1.15 * TERRAIN[p.terrain].disease * density * (1.3 - p.health) * (1 + p.hungerShare * 1.5);

@@ -166,6 +166,33 @@ export function hasTreaty(state: GameState, a: number, b: number, type: string):
   );
 }
 
+/** Snapshot index of live treaties for hot loops (do not keep across mutations). */
+export function treatyIndex(state: GameState) {
+  const set = new Set<string>();
+  for (const t of state.treaties) {
+    if (t.until <= state.day) continue;
+    set.add(`${t.a}|${t.b}|${t.type}`);
+    set.add(`${t.b}|${t.a}|${t.type}`);
+  }
+  return (a: number, b: number, type: string) => set.has(`${a}|${b}|${type}`);
+}
+
+/** Snapshot of who is at war with whom. */
+export function warIndex(state: GameState) {
+  const m = new Map<number, Set<number>>();
+  for (const w of state.wars) {
+    if (w.ended) continue;
+    for (const a of w.attackers)
+      for (const d of w.defenders) {
+        if (!m.has(a)) m.set(a, new Set());
+        if (!m.has(d)) m.set(d, new Set());
+        m.get(a)!.add(d);
+        m.get(d)!.add(a);
+      }
+  }
+  return m;
+}
+
 export function treatiesOf(state: GameState, fid: number) {
   return state.treaties.filter((t) => (t.a === fid || t.b === fid) && t.until > state.day);
 }
