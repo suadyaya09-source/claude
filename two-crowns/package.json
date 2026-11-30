@@ -1,0 +1,45 @@
+{
+  "name": "two-crowns",
+  "private": true,
+  "version": "1.0.0",
+  "description": "تاجان ومصير واحد — Two Crowns, One Destiny: a two-player historical grand-strategy simulation",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch src/server/main.ts",
+    "dev:client": "vite",
+    "build": "vite build && node scripts/build-server.mjs",
+    "start": "node --disable-warning=ExperimentalWarning dist-server/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "sim:batch": "node --disable-warning=ExperimentalWarning dist-server/batch.js",
+    "e2e": "node tests/e2e/run-e2e.mjs"
+  },
+  "dependencies": {
+    "d3-delaunay": "6.0.6",
+    "pg": "8.23.1",
+    "ws": "8.23.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@fontsource/amiri": "5.2.5",
+    "@fontsource/aref-ruqaa": "5.2.5",
+    "@fontsource/noto-naskh-arabic": "5.2.5",
+    "@types/d3-delaunay": "6.0.4",
+    "@types/node": "22.15.21",
+    "@types/pg": "8.15.2",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@types/ws": "8.18.1",
+    "@vitejs/plugin-react": "5.2.0",
+    "concurrently": "9.1.2",
+    "esbuild": "0.25.12",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "tsx": "4.20.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
+  }
+}

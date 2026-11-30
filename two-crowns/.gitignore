@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-server
+data
+*.sqlite
+*.sqlite-*
+test-results
+tests/out
+.env
