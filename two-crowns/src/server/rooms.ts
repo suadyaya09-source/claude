@@ -1,0 +1,459 @@
+// Private campaigns: invitation codes, seat tokens, the lobby, authoritative
+// turn resolution, persistence, reconnection, duplicate-order protection and
+// per-room serialisation of every mutation.
+
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { WebSocket } from 'ws';
+import { createGame, type PlayerSetup } from '../sim/create';
+import { resolveTurn } from '../sim/turn';
+import { buildView } from '../sim/view';
+import { applyAction } from '../sim/actions';
+import { sendLetter } from '../sim/bilateral';
+import { interpretCommand, interpretDecision } from '../sim/command';
+import { DIFFICULTY } from '../sim/constants';
+import { Rng } from '../sim/rng';
+import { STATE_VERSION, type GameState, type Seat, type Settings } from '../sim/types';
+import { clientMessage, type ClientMessage } from './protocol';
+import type { Store, RoomRow, SeatRow } from './store';
+import { aiEnabled, interpretWithClaude } from './ai-interpret';
+import { migrateState } from './migrate';
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const SEATS: Seat[] = ['saud', 'lina'];
+
+export function sha256(s: string) {
+  return createHash('sha256').update(s).digest('hex');
+}
+export function randomCode(n: number) {
+  const bytes = randomBytes(n);
+  let s = '';
+  for (let i = 0; i < n; i++) s += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  return s;
+}
+export function randomToken() {
+  return 'tc_' + randomBytes(32).toString('base64url');
+}
+function safeEq(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export const DEFAULT_SETTINGS: Settings = { difficulty: 'sovereign', solo: false, autoAdvanceMinutes: 0, maxYears: 40, turnLength: 'month' };
+
+interface Conn {
+  ws: WebSocket;
+  seat: Seat;
+  msgTimes: number[];
+}
+
+interface Lobby {
+  setups: Record<Seat, PlayerSetup>;
+  ready: Record<Seat, boolean>;
+  joined: Record<Seat, boolean>;
+}
+
+export class Room {
+  code: string;
+  row: RoomRow;
+  state: GameState | null = null;
+  geoJson: string | null = null;
+  conns = new Set<Conn>();
+  lock: Promise<unknown> = Promise.resolve();
+  saveTimer: NodeJS.Timeout | null = null;
+  autoTimer: NodeJS.Timeout | null = null;
+  lastResolved = Date.now();
+  rewindRequest: Seat | null = null;
+  constructor(row: RoomRow, private mgr: RoomManager) {
+    this.code = row.code;
+    this.row = row;
+  }
+  get lobby(): Lobby {
+    return this.row.setup as Lobby;
+  }
+  /** Serialise all mutations of this room. */
+  run<T>(fn: () => Promise<T> | T): Promise<T> {
+    const p = this.lock.then(fn, fn);
+    this.lock = p.catch(() => undefined);
+    return p;
+  }
+  online(): Record<Seat, boolean> {
+    const o = { saud: false, lina: false };
+    for (const c of this.conns) o[c.seat] = true;
+    return o;
+  }
+  send(c: Conn, msg: unknown) {
+    if (c.ws.readyState === 1) c.ws.send(JSON.stringify(msg));
+  }
+  broadcastLobby() {
+    for (const c of this.conns) this.send(c, { type: 'lobby', lobby: this.lobbyView(c.seat) });
+  }
+  lobbyView(seat: Seat) {
+    return { code: this.code, phase: this.row.phase, settings: this.row.settings, creator: this.row.creator, you: seat, setups: this.lobby.setups, ready: this.lobby.ready, joined: this.lobby.joined, online: this.online(), ai: aiEnabled() };
+  }
+  pushViews(reason: string, extra: Record<string, unknown> = {}) {
+    if (!this.state) return;
+    for (const c of this.conns) this.pushView(c, reason, extra);
+  }
+  pushView(c: Conn, reason: string, extra: Record<string, unknown> = {}) {
+    if (!this.state) return;
+    const view = buildView(this.state, c.seat);
+    this.send(c, { type: 'view', reason, view, online: this.online(), rewindRequest: this.rewindRequest, aiAssist: aiEnabled(), ...extra });
+  }
+  scheduleSave() {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      void this.run(() => this.saveNow());
+    }, 400);
+  }
+  async saveNow() {
+    if (!this.state) return;
+    await this.mgr.store.saveSnapshot(this.code, this.state.turn, this.state.day, JSON.stringify(this.state));
+  }
+  armAutoAdvance() {
+    if (this.autoTimer) clearTimeout(this.autoTimer);
+    this.autoTimer = null;
+    const st = this.state;
+    if (!st || st.over) return;
+    const mins = st.settings.autoAdvanceMinutes;
+    const both = SEATS.every((s) => st.players[s].autoAdvance || st.players[s].ai || st.players[s].defeated);
+    if (!mins || !both) return;
+    const wait = Math.max(5_000, mins * 60_000 - (Date.now() - this.lastResolved));
+    this.autoTimer = setTimeout(() => void this.run(() => this.resolve('auto')), wait);
+  }
+  async resolve(trigger: string) {
+    const st = this.state;
+    if (!st || st.over) return;
+    const fromTurn = st.turn;
+    resolveTurn(st);
+    this.lastResolved = Date.now();
+    this.rewindRequest = null;
+    await this.saveNow();
+    await this.mgr.store.updateRoom(this.code, { turn: st.turn, phase: st.over ? 'over' : 'playing' });
+    const keep = this.keepTurns(await this.mgr.store.listSnapshotTurns(this.code));
+    await this.mgr.store.pruneSnapshots(this.code, keep);
+    this.pushViews('turn', { fromTurn, trigger });
+    this.armAutoAdvance();
+  }
+  keepTurns(all: number[]) {
+    const last = all.slice(-30);
+    return [...new Set([...last, ...all.filter((t) => t % 12 === 1), all[0]])].filter((x) => x !== undefined);
+  }
+  allReady(): boolean {
+    const st = this.state!;
+    return SEATS.every((s) => st.players[s].ready || st.players[s].ai || st.players[s].defeated);
+  }
+}
+
+export class RoomManager {
+  rooms = new Map<string, Room>();
+  constructor(public store: Store) {}
+
+  async createRoom(seat: Seat, settings: Partial<Settings> = {}) {
+    let code = randomCode(6);
+    for (let i = 0; i < 5 && (await this.store.getRoom(code)); i++) code = randomCode(6);
+    const token = randomToken();
+    const invite = randomCode(10);
+    const other: Seat = seat === 'saud' ? 'lina' : 'saud';
+    const now = Date.now();
+    const s = { ...DEFAULT_SETTINGS, ...settings };
+    const lobby: Lobby = { setups: { saud: {}, lina: {} }, ready: { saud: false, lina: false }, joined: { saud: seat === 'saud', lina: seat === 'lina' } };
+    const row: RoomRow = { code, phase: 'lobby', settings: s, setup: lobby, creator: seat, turn: 0, created_at: now, updated_at: now };
+    const seats: SeatRow[] = [
+      { room_code: code, seat, token_hash: sha256(token), invite_hash: null, claimed_at: now, last_seen: now },
+      { room_code: code, seat: other, token_hash: null, invite_hash: sha256(invite), claimed_at: null, last_seen: null },
+    ];
+    await this.store.createRoom(row, seats);
+    return { code, token, seat, invite, inviteSeat: other };
+  }
+
+  async join(code: string, invite: string) {
+    code = code.toUpperCase();
+    const room = await this.getRoom(code);
+    if (!room) return { error: 'لا توجد حملة بهذا الرمز' };
+    return room.run(async () => {
+      const seats = await this.store.getSeats(code);
+      const target = seats.find((s) => s.invite_hash && safeEq(s.invite_hash, sha256(invite.trim().toUpperCase())));
+      if (!target) return { error: 'رمز الدعوة غير صحيح' };
+      if (target.token_hash) return { error: 'هذا المقعد محجوز بالفعل؛ استخدم رابطك الخاص للعودة' };
+      const token = randomToken();
+      await this.store.updateSeat(code, target.seat, { token_hash: sha256(token), claimed_at: Date.now(), invite_hash: null });
+      room.lobby.joined[target.seat] = true;
+      if (room.row.phase === 'lobby' && room.row.settings.solo) room.row.settings = { ...room.row.settings, solo: false };
+      await this.store.updateRoom(code, { setup: room.lobby, settings: room.row.settings });
+      if (room.state && room.state.players[target.seat].ai && room.state.settings.solo) {
+        // a second human takes over the AI-ruled crown
+        room.state.players[target.seat].ai = false;
+        room.state.settings.solo = false;
+        room.scheduleSave();
+      }
+      room.broadcastLobby();
+      room.pushViews('joined');
+      return { code, token, seat: target.seat };
+    });
+  }
+
+  async getRoom(code: string): Promise<Room | null> {
+    code = code.toUpperCase();
+    const cached = this.rooms.get(code);
+    if (cached) return cached;
+    const row = await this.store.getRoom(code);
+    if (!row) return null;
+    const room = new Room(row, this);
+    if (row.phase !== 'lobby') {
+      // campaign recovery after restart: load the latest snapshot
+      const snap = await this.store.loadSnapshot(code);
+      if (snap) room.state = migrateState(JSON.parse(snap.state));
+      room.geoJson = await this.store.loadGeo(code);
+    }
+    // another request may have loaded it meanwhile
+    const again = this.rooms.get(code);
+    if (again) return again;
+    this.rooms.set(code, room);
+    room.armAutoAdvance();
+    return room;
+  }
+
+  async authenticate(code: string, token: string): Promise<{ room: Room; seat: Seat } | null> {
+    const room = await this.getRoom(code);
+    if (!room) return null;
+    const seats = await this.store.getSeats(room.code);
+    const h = sha256(token);
+    const s = seats.find((x) => x.token_hash && safeEq(x.token_hash, h));
+    if (!s) return null;
+    await this.store.updateSeat(room.code, s.seat, { last_seen: Date.now() });
+    return { room, seat: s.seat };
+  }
+
+  attach(room: Room, seat: Seat, ws: WebSocket) {
+    const conn: Conn = { ws, seat, msgTimes: [] };
+    room.conns.add(conn);
+    ws.on('close', () => {
+      room.conns.delete(conn);
+      room.broadcastLobby();
+      if (room.state) for (const c of room.conns) room.send(c, { type: 'presence', online: room.online() });
+    });
+    ws.on('message', (data) => {
+      // simple per-connection rate limit: 40 messages / 10 s
+      const now = Date.now();
+      conn.msgTimes = conn.msgTimes.filter((t) => now - t < 10_000);
+      conn.msgTimes.push(now);
+      if (conn.msgTimes.length > 40) return room.send(conn, { type: 'error', msg: 'رسائل كثيرة في وقت قصير؛ تمهّل قليلًا' });
+      let parsed: ClientMessage;
+      try {
+        const raw = JSON.parse(String(data).slice(0, 20_000));
+        const r = clientMessage.safeParse(raw);
+        if (!r.success) return room.send(conn, { type: 'error', msg: 'رسالة غير صالحة' });
+        parsed = r.data;
+      } catch {
+        return room.send(conn, { type: 'error', msg: 'رسالة غير صالحة' });
+      }
+      void room.run(() => this.handle(room, conn, parsed)).catch((e) => {
+        console.error(`[room ${room.code}]`, e);
+        room.send(conn, { type: 'error', msg: 'حدث خطأ في الخادم' });
+      });
+    });
+    void room.run(async () => {
+      room.send(conn, { type: 'welcome', seat, code: room.code, phase: room.row.phase, ai: aiEnabled() });
+      if (room.row.phase === 'lobby') room.broadcastLobby();
+      else {
+        if (room.geoJson) room.send(conn, { type: 'geo', geo: JSON.parse(room.geoJson) });
+        room.pushView(conn, 'connect');
+        for (const c of room.conns) if (c !== conn) room.send(c, { type: 'presence', online: room.online() });
+      }
+    });
+  }
+
+  async handle(room: Room, conn: Conn, m: ClientMessage) {
+    const seat = conn.seat;
+    if (room.row.phase === 'lobby') return this.handleLobby(room, conn, m);
+    const st = room.state;
+    if (!st) return;
+    const slot = st.players[seat];
+    switch (m.type) {
+      case 'order': {
+        if (st.over) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'انتهت الحملة' });
+        if (slot.ready) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أعلنت جاهزيتك؛ ألغِ الجاهزية لتعديل الأوامر' });
+        // duplicate protection: same oid never applied twice (memory, state and database)
+        if (slot.orders.some((o) => o.oid === m.oid) || st.processed.includes(m.oid)) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
+        if (slot.orders.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
+        const dry = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, m.action as any, true);
+        if (!dry.ok) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: dry.msg });
+        const fresh = await this.store.logOrder(room.code, m.oid, seat, st.turn, JSON.stringify(m.action));
+        if (!fresh) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
+        slot.orders.push({ oid: m.oid, action: m.action as any, submittedDay: st.day });
+        room.send(conn, { type: 'ack', oid: m.oid, ok: true, msg: dry.msg });
+        room.scheduleSave();
+        room.pushView(conn, 'order');
+        return;
+      }
+      case 'cancel': {
+        if (slot.ready) return;
+        slot.orders = slot.orders.filter((o) => o.oid !== m.oid);
+        room.scheduleSave();
+        room.pushView(conn, 'order');
+        return;
+      }
+      case 'command': {
+        let interp = interpretCommand(st, seat, m.text);
+        let via = 'rules';
+        let explanation = '';
+        if (!interp.actions.length && aiEnabled()) {
+          const ai = await interpretWithClaude(st, seat, m.text);
+          if (ai && ai.actions.length) {
+            interp = { actions: ai.actions, understood: [ai.explanation], rejected: [] };
+            via = 'ai';
+          } else if (ai) explanation = ai.explanation;
+        }
+        const previews = interp.actions.map((a) => {
+          const r = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, a, true);
+          return { action: a, ok: r.ok, msg: r.msg };
+        });
+        room.send(conn, { type: 'interpretation', rid: m.rid, via, understood: interp.understood, rejected: explanation ? [...interp.rejected, explanation] : interp.rejected, previews });
+        return;
+      }
+      case 'decideCustom': {
+        const d = st.decisions.find((x) => x.id === m.decisionId && x.faction === slot.faction && !x.resolved);
+        if (!d) return room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: [], rejected: ['لا قرار معلّق بهذا الرقم'], previews: [] });
+        const r = interpretDecision(st, seat, d, m.text);
+        const previews: { action: any; ok: boolean; msg: string }[] = [];
+        if (r.option) previews.push({ action: { t: 'decide', decisionId: d.id, option: r.option, custom: m.text.slice(0, 2000) }, ok: true, msg: r.note });
+        for (const a of r.extra.actions) {
+          const p = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, a, true);
+          previews.push({ action: a, ok: p.ok, msg: p.msg });
+        }
+        room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: r.option ? [r.note] : [], rejected: r.option ? r.extra.rejected : [r.note], previews });
+        return;
+      }
+      case 'ready': {
+        if (m.turn !== st.turn) return room.send(conn, { type: 'error', msg: 'انتهى هذا الدور بالفعل' });
+        slot.ready = m.ready;
+        room.scheduleSave();
+        if (room.allReady()) await room.resolve('ready');
+        else room.pushViews('ready');
+        return;
+      }
+      case 'letter': {
+        if (st.bilateral.letters.some((l) => (l as any).cid === m.cid)) return;
+        const l = sendLetter(st, seat, m.text, m.kind);
+        if (l) (l as any).cid = m.cid;
+        if (m.kind === 'meeting' && st.bilateral.summit && !st.bilateral.summit.attending.includes(seat)) st.bilateral.summit.attending.push(seat);
+        room.scheduleSave();
+        room.pushViews('letter', { letterFrom: seat });
+        return;
+      }
+      case 'read': {
+        for (const l of st.bilateral.letters) if (l.to === seat && m.letters.includes(l.id)) l.read = true;
+        for (const i of st.inbox) if (i.faction === slot.faction && m.inbox.includes(i.id)) i.read = true;
+        room.scheduleSave();
+        return;
+      }
+      case 'autoAdvance': {
+        slot.autoAdvance = m.on;
+        room.scheduleSave();
+        room.armAutoAdvance();
+        room.pushViews('settings');
+        return;
+      }
+      case 'rewind': {
+        const allowed = DIFFICULTY[st.settings.difficulty].rewinds;
+        const me = st.factions[slot.faction];
+        if (allowed === 0) return room.send(conn, { type: 'error', msg: 'في وضع التاج الحديدي لا رجعة في القرارات' });
+        if (m.op === 'cancel') room.rewindRequest = null;
+        else if (m.op === 'request') {
+          if (me.rewinds >= allowed) return room.send(conn, { type: 'error', msg: 'استنفدت مرات العودة المسموحة في هذا المستوى' });
+          room.rewindRequest = seat;
+          const other: Seat = seat === 'saud' ? 'lina' : 'saud';
+          if (st.players[other].ai || st.players[other].defeated) await this.doRewind(room);
+        } else if (m.op === 'consent' && room.rewindRequest && room.rewindRequest !== seat) await this.doRewind(room);
+        room.pushViews('rewind');
+        return;
+      }
+      case 'ping':
+        room.send(conn, { type: 'pong', t: m.t ?? 0 });
+        return;
+      default:
+        return;
+    }
+  }
+
+  async doRewind(room: Room) {
+    const st = room.state!;
+    const prev = await this.store.loadSnapshot(room.code, st.turn - 1);
+    if (!prev) {
+      room.rewindRequest = null;
+      for (const c of room.conns) room.send(c, { type: 'error', msg: 'لا توجد نسخة محفوظة للدور السابق' });
+      return;
+    }
+    const old = migrateState(JSON.parse(prev.state)) as GameState;
+    for (const s of SEATS) {
+      old.factions[old.players[s].faction].rewinds = st.factions[st.players[s].faction].rewinds + 1;
+      old.players[s].ready = false;
+      old.players[s].orders = [];
+      old.players[s].ai = st.players[s].ai;
+    }
+    // letters already exchanged are not un-sent
+    old.bilateral.letters = st.bilateral.letters;
+    const current = st.turn;
+    room.state = old;
+    room.rewindRequest = null;
+    await room.saveNow();
+    await this.store.pruneSnapshots(room.code, (await this.store.listSnapshotTurns(room.code)).filter((t) => t < current));
+    await this.store.updateRoom(room.code, { turn: old.turn });
+  }
+
+  async handleLobby(room: Room, conn: Conn, m: ClientMessage) {
+    const seat = conn.seat;
+    const lobby = room.lobby;
+    if (m.type === 'setup') {
+      lobby.setups[seat] = m.setup;
+      lobby.ready[seat] = false;
+    } else if (m.type === 'settings') {
+      if (seat !== room.row.creator) return room.send(conn, { type: 'error', msg: 'إعدادات الحملة بيد منشئها' });
+      room.row.settings = { ...m.settings, solo: m.settings.solo && !lobby.joined[seat === 'saud' ? 'lina' : 'saud'] };
+      lobby.ready = { saud: false, lina: false };
+    } else if (m.type === 'lobbyReady') {
+      lobby.ready[seat] = m.ready;
+    } else if (m.type === 'ping') {
+      return room.send(conn, { type: 'pong', t: m.t ?? 0 });
+    } else return;
+    await this.store.updateRoom(room.code, { setup: lobby, settings: room.row.settings });
+    const other: Seat = seat === 'saud' ? 'lina' : 'saud';
+    const solo = room.row.settings.solo && !lobby.joined[other];
+    const go = solo ? lobby.ready[room.row.creator] : lobby.ready.saud && lobby.ready.lina;
+    if (go) await this.startCampaign(room);
+    else room.broadcastLobby();
+  }
+
+  async startCampaign(room: Room) {
+    const settings: Settings = { ...room.row.settings, solo: room.row.settings.solo && !(room.lobby.joined.saud && room.lobby.joined.lina) };
+    const seed = `${room.code}-${randomBytes(6).toString('hex')}`;
+    const { state, geo } = createGame({ seed, settings, saud: room.lobby.setups.saud, lina: room.lobby.setups.lina, createdAt: Date.now() });
+    if (settings.solo) {
+      const other: Seat = room.row.creator === 'saud' ? 'lina' : 'saud';
+      for (const s of SEATS) state.players[s].ai = s === other;
+    }
+    room.state = state;
+    room.geoJson = JSON.stringify(geo);
+    room.row.phase = 'playing';
+    await this.store.saveGeo(room.code, room.geoJson);
+    await room.saveNow();
+    await this.store.updateRoom(room.code, { phase: 'playing', turn: state.turn, settings });
+    for (const c of room.conns) {
+      room.send(c, { type: 'geo', geo });
+      room.pushView(c, 'start');
+    }
+    room.armAutoAdvance();
+  }
+
+  async shutdown() {
+    for (const r of this.rooms.values()) {
+      if (r.saveTimer) clearTimeout(r.saveTimer);
+      if (r.autoTimer) clearTimeout(r.autoTimer);
+      await r.run(() => r.saveNow());
+    }
+  }
+}
+
+export { STATE_VERSION };

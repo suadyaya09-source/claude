@@ -1,0 +1,138 @@
+// Validation of everything a client may send. Nothing reaches the simulation
+// without passing these schemas (and then the simulation's own feasibility checks).
+
+import { z } from 'zod';
+import { BUILDINGS, PORTFOLIOS, UNIT_TYPES } from '../sim/types';
+
+const id = z.number().int().min(0).max(10_000_000);
+const money = z.number().finite().min(0).max(10_000_000);
+const rate = z.number().finite().min(0).max(1);
+const seat = z.enum(['saud', 'lina']);
+
+const peaceTerms = z.object({
+  cede: z.array(id).max(12),
+  reparations: money,
+  tribute: money,
+  tributeMonths: z.number().int().min(0).max(600),
+  white: z.boolean(),
+  tributary: z.boolean(),
+});
+
+export const actionSchema = z.discriminatedUnion('t', [
+  z.object({ t: z.literal('setTax'), kind: z.enum(['land', 'trade', 'poll', 'nobles']), rate }),
+  z.object({ t: z.literal('setSpending'), kind: z.enum(['court', 'welfare', 'education', 'maintenance', 'officialPay', 'militaryPay', 'intel']), level: z.number().finite().min(0).max(2) }),
+  z.object({ t: z.literal('setPolicy'), key: z.enum(['granaryRelief', 'priceControls', 'conscription', 'merchantCharter', 'landReform', 'religiousPatronage', 'openBorders', 'rationing']), value: z.union([z.boolean(), z.enum(['volunteer', 'levy', 'heavy'])]) }),
+  z.object({ t: z.literal('loan'), lender: z.union([z.literal('merchants'), id]), amount: money, months: z.number().int().min(1).max(120) }),
+  z.object({ t: z.literal('repay'), loanId: id, amount: money }),
+  z.object({ t: z.literal('debase'), amount: money }),
+  z.object({ t: z.literal('importFood'), amount: money }),
+  z.object({ t: z.literal('buyGrain'), amount: money }),
+  z.object({ t: z.literal('releaseGrain'), amount: money, province: id.optional() }),
+  z.object({ t: z.literal('build'), province: id, building: z.enum(BUILDINGS) }),
+  z.object({ t: z.literal('recruit'), province: id, unit: z.enum(UNIT_TYPES), count: z.number().int().min(1).max(100_000), armyId: id.optional() }),
+  z.object({ t: z.literal('disband'), armyId: id, unit: z.enum(UNIT_TYPES), count: z.number().int().min(1).max(200_000) }),
+  z.object({ t: z.literal('move'), armyId: id, target: id }),
+  z.object({ t: z.literal('stance'), armyId: id, stance: z.enum(['defend', 'siege', 'raid', 'hold', 'assault']) }),
+  z.object({ t: z.literal('mobilize'), armyId: id, on: z.boolean() }),
+  z.object({ t: z.literal('drill'), armyId: id }),
+  z.object({ t: z.literal('payArrears'), amount: money }),
+  z.object({ t: z.literal('splitArmy'), armyId: id, share: z.number().min(0.1).max(0.9) }),
+  z.object({ t: z.literal('mergeArmies'), a: id, b: id }),
+  z.object({ t: z.literal('setCommander'), armyId: id, char: id }),
+  z.object({ t: z.literal('buildShips'), count: z.number().int().min(1).max(200) }),
+  z.object({ t: z.literal('appoint'), office: z.enum(PORTFOLIOS), char: id }),
+  z.object({ t: z.literal('dismiss'), office: z.enum(PORTFOLIOS) }),
+  z.object({ t: z.literal('reward'), char: id, amount: money }),
+  z.object({ t: z.literal('investigate'), char: id }),
+  z.object({ t: z.literal('imprison'), char: id }),
+  z.object({ t: z.literal('release'), char: id }),
+  z.object({ t: z.literal('exile'), char: id }),
+  z.object({ t: z.literal('execute'), char: id }),
+  z.object({ t: z.literal('concede'), char: id, promise: z.enum(['councilSeat', 'lowerTax', 'land', 'office']) }),
+  z.object({ t: z.literal('celebrate'), kind: z.enum(['festival', 'feast', 'tournament']) }),
+  z.object({
+    t: z.literal('propose'),
+    to: id,
+    ptype: z.enum(['alliance', 'defensive', 'trade', 'nonaggression', 'peace', 'tributary', 'cedeProvince', 'mediation', 'loan', 'marriage', 'federation', 'union', 'jointCommand', 'jointProject', 'secretPact', 'breakUnion']),
+    terms: peaceTerms.optional(),
+    amount: money.optional(),
+    months: z.number().int().min(1).max(120).optional(),
+    rate: rate.optional(),
+    province: id.optional(),
+    project: z.enum(['tradeRoad', 'borderFortress', 'granaryNetwork', 'academy', 'canal', 'navalYard']).optional(),
+    secret: z.boolean().optional(),
+    warId: id.optional(),
+    note: z.string().max(600).optional(),
+    concedes: z.enum(['from', 'to']).optional(),
+  }),
+  z.object({ t: z.literal('respond'), proposalId: id, accept: z.boolean() }),
+  z.object({ t: z.literal('declareWar'), target: id, goal: z.enum(['conquest', 'tribute', 'subjugate', 'restore', 'independence', 'humiliate']), provinces: z.array(id).max(6).optional() }),
+  z.object({ t: z.literal('breakTreaty'), treatyId: id }),
+  z.object({ t: z.literal('gift'), to: id, amount: money }),
+  z.object({ t: z.literal('embargo'), target: id, on: z.boolean() }),
+  z.object({ t: z.literal('denounce'), target: id }),
+  z.object({ t: z.literal('envoy'), target: id }),
+  z.object({ t: z.literal('demand'), target: id, province: id.optional(), tribute: money.optional() }),
+  z.object({ t: z.literal('spy'), target: id, kind: z.enum(['network', 'sabotage', 'incite', 'counter', 'steal']), agents: z.number().int().min(1).max(10) }),
+  z.object({ t: z.literal('recallSpies'), missionId: id }),
+  z.object({ t: z.literal('transfer'), to: seat, gold: money.optional(), food: money.optional(), armyId: id.optional() }),
+  z.object({ t: z.literal('aid'), to: seat, gold: money, food: money }),
+  z.object({ t: z.literal('decide'), decisionId: id, option: z.string().max(40), custom: z.string().max(2000).optional() }),
+  z.object({ t: z.literal('restore'), amount: money }),
+  z.object({ t: z.literal('jointArmy'), armyId: id, on: z.boolean() }),
+  z.object({ t: z.literal('fundProject'), projectId: id, amount: money }),
+  z.object({ t: z.literal('abdicate') }),
+  z.object({ t: z.literal('seekRefuge'), host: id }),
+  z.object({ t: z.literal('shareIntel'), reportId: id }),
+  z.object({ t: z.literal('summit'), agenda: z.string().max(300) }),
+  z.object({ t: z.literal('setPace'), pace: z.enum(['month', 'fortnight']) }),
+]);
+
+const emblem = z
+  .object({
+    shape: z.enum(['crescent', 'star', 'falcon', 'palm', 'sword', 'lion', 'tower', 'rose', 'sun', 'horse', 'ship', 'key']).optional(),
+    field: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    division: z.enum(['plain', 'bend', 'chief', 'pale', 'border', 'chevron']).optional(),
+  })
+  .strict();
+
+export const setupSchema = z
+  .object({
+    kingdomName: z.string().trim().max(40).optional(),
+    capitalName: z.string().trim().max(30).optional(),
+    dynastyName: z.string().trim().max(30).optional(),
+    government: z.enum(['central', 'shura', 'mercantile', 'tribal', 'justice', 'pious']).optional(),
+    emblem: emblem.optional(),
+  })
+  .strict();
+
+export const settingsSchema = z
+  .object({
+    difficulty: z.enum(['story', 'sovereign', 'merciless', 'iron']),
+    solo: z.boolean(),
+    autoAdvanceMinutes: z.number().int().min(0).max(24 * 60),
+    maxYears: z.number().int().min(1).max(80),
+    turnLength: z.enum(['month', 'fortnight']).default('month'),
+  })
+  .strict();
+
+const oid = z.string().regex(/^[A-Za-z0-9_-]{6,64}$/);
+
+export const clientMessage = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('setup'), setup: setupSchema }),
+  z.object({ type: z.literal('settings'), settings: settingsSchema }),
+  z.object({ type: z.literal('lobbyReady'), ready: z.boolean() }),
+  z.object({ type: z.literal('order'), oid, action: actionSchema }),
+  z.object({ type: z.literal('cancel'), oid }),
+  z.object({ type: z.literal('command'), rid: oid, text: z.string().min(1).max(2000) }),
+  z.object({ type: z.literal('decideCustom'), rid: oid, decisionId: id, text: z.string().min(1).max(2000) }),
+  z.object({ type: z.literal('ready'), ready: z.boolean(), turn: z.number().int() }),
+  z.object({ type: z.literal('letter'), cid: oid, text: z.string().min(1).max(4000), kind: z.enum(['letter', 'meeting']).default('letter') }),
+  z.object({ type: z.literal('read'), letters: z.array(id).max(200).default([]), inbox: z.array(id).max(200).default([]) }),
+  z.object({ type: z.literal('autoAdvance'), on: z.boolean() }),
+  z.object({ type: z.literal('rewind'), op: z.enum(['request', 'consent', 'cancel']) }),
+  z.object({ type: z.literal('ping'), t: z.number().optional() }),
+]);
+
+export type ClientMessage = z.infer<typeof clientMessage>;

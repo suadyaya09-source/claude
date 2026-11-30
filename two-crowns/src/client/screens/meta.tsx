@@ -1,0 +1,99 @@
+import { setState, useApp, toast } from '../store';
+import { setAuto, rewind, disconnect, inviteLink, order } from '../net';
+import { Section, Switch, Seg, useView, Stat, Act } from '../ui/common';
+import { num, gold, DIFF_AR, seatTitle } from '../format';
+import { startMusic, stopMusic, setVolume, unlockAudio } from '../audio';
+
+export function Settings() {
+  const v = useView();
+  const prefs = useApp((s) => s.prefs);
+  const rewindRequest = useApp((s) => s.rewindRequest);
+  const code = useApp((s) => s.code);
+  const link = code ? inviteLink(code) : null;
+  const other = v.partner;
+  return (
+    <div>
+      <div className="screen-title"><h1 className="h1">الإعدادات</h1></div>
+      <Section title="الصوت والحركة">
+        <Switch label="الموسيقى" desc="ألحان أصلية تُولَّد في المتصفح" checked={prefs.music} onChange={(m) => { setState({ prefs: { ...prefs, music: m } }); if (m) { unlockAudio(); startMusic(); } else stopMusic(); }} />
+        <Switch label="المؤثرات الصوتية" checked={prefs.sfx} onChange={(x) => setState({ prefs: { ...prefs, sfx: x } })} />
+        <label className="field">مستوى الصوت<input className="range" type="range" min={0} max={1} step={0.05} value={prefs.volume} onChange={(e) => { const vol = Number(e.target.value); setVolume(vol); setState({ prefs: { ...prefs, volume: vol } }); }} /></label>
+        <Switch label="الحركة والمشاهد السينمائية" desc="إيقافها يُبقي النصوص ويزيل الحركة" checked={prefs.motion} onChange={(x) => setState({ prefs: { ...prefs, motion: x } })} />
+      </Section>
+      <Section title="إيقاع الزمن">
+        <div className="faint" style={{ marginBottom: 6 }}>في الأزمات والحروب يمكن أن يكون الدور نصف شهر — إذا طلب ذلك التاجان كلاهما.</div>
+        <Seg value={v.me.pace as any} options={[['month', 'دور = شهر'], ['fortnight', 'دور = نصف شهر']]} onChange={(p) => order({ t: 'setPace', pace: p })} />
+        <div className="faint" style={{ marginTop: 6 }}>اختيار {seatTitle(other.seat)}: {other.pace === 'fortnight' ? 'نصف شهر' : 'شهر'}{other.ai ? ' (الحاسوب)' : ''}</div>
+        <hr className="sep" />
+        <Switch label="التقدم التلقائي للزمن" desc={v.meta.settings.autoAdvanceMinutes ? `كل ${num(v.meta.settings.autoAdvanceMinutes)} دقيقة — فقط إن فعّله التاجان كلاهما` : 'لم يحدد منشئ الحملة مدة للتقدم التلقائي'} checked={v.me.autoAdvance} onChange={(on) => setAuto(on)} />
+        <div className="faint">التاج الآخر: {other.autoAdvance ? 'موافق' : 'غير موافق'}. الزمن لا يتقدم وأحدكما غائب إلا بموافقة الاثنين.</div>
+      </Section>
+      <Section title="العودة دورًا إلى الوراء">
+        <div className="faint">مستوى «{DIFF_AR[v.meta.difficulty].ar}». المتبقي من مرات العودة: {num(v.meta.rewindsLeft)}. العودة تحتاج موافقة التاجين.</div>
+        {v.meta.difficulty === 'iron' ? <div className="hint">التاج الحديدي: لا رجعة في أي قرار.</div> : (
+          <div className="row wrap" style={{ marginTop: 8 }}>
+            {!rewindRequest && <button className="btn small" disabled={v.meta.rewindsLeft <= 0 || v.meta.turn <= 1} onClick={() => { if (confirm('طلب العودة إلى بداية الدور السابق؟')) rewind('request'); }}>طلب العودة دورًا</button>}
+            {rewindRequest && rewindRequest !== v.me.seat && <button className="btn primary small" onClick={() => rewind('consent')}>الموافقة على طلب {seatTitle(rewindRequest)} بالعودة</button>}
+            {rewindRequest && <button className="btn small ghost" onClick={() => rewind('cancel')}>إلغاء الطلب</button>}
+            {rewindRequest === v.me.seat && <span className="faint">بانتظار موافقة {seatTitle(other.seat)}…</span>}
+          </div>
+        )}
+      </Section>
+      <Section title="الحملة">
+        <div className="kv">
+          <span>الرمز</span><span dir="ltr" className="num">{code}</span>
+          <span>المستوى</span><span>{DIFF_AR[v.meta.difficulty].ar}</span>
+          <span>المدة</span><span>{num(v.meta.settings.maxYears)} سنة</span>
+          <span>التاريخ</span><span>{v.meta.date} (الدور {num(v.meta.turn)})</span>
+        </div>
+        {link && !other.ai && (
+          <div className="row" style={{ marginTop: 8 }}><button className="btn small" onClick={() => { navigator.clipboard?.writeText(link); toast('نُسخ رابط الدعوة', 'good'); }}>نسخ رابط الدعوة</button></div>
+        )}
+        {other.ai && link && <div className="hint" style={{ marginTop: 8 }}>يحكم الحاسوب التاج الآخر الآن. إن فتح اللاعب الثاني رابط الدعوة تسلّم عرشه: <span dir="ltr" className="num small">{link}</span></div>}
+        {v.realm.heir && v.realm.status === 'ruling' && (
+          <div style={{ marginTop: 8 }}><Act action={{ t: 'abdicate' }} className="btn small danger" confirm={`التنازل عن العرش لـ${v.realm.heir.name}؟ لا رجعة في ذلك.`}>التنازل عن العرش للوريث</Act></div>
+        )}
+        <div className="row" style={{ marginTop: 10 }}><button className="btn" onClick={() => { disconnect(); setState({ route: 'menu', screen: 'dashboard' }); }}>العودة إلى القائمة</button></div>
+      </Section>
+    </div>
+  );
+}
+
+export function EndReport() {
+  const v = useView();
+  const e = v.end;
+  if (!e) return <div className="empty">لم تنتهِ الحكاية بعد.</div>;
+  const reasonAr: Record<string, string> = { time: 'انقضى زمن الحملة', bothFallen: 'سقط العرشان', fallen: 'سقط العرش', noHeir: 'مات العاهل بلا وريث', conquest: 'غُزيت المملكة حتى آخر شبر', exileForgotten: 'نسي الناس العرش المنفي', exileEnded: 'طال المنفى حتى انطفأ الأمل', revolution: 'أطاحت الثورة بالحكم', restoration: 'انتهى عهد المغتصب' };
+  return (
+    <div>
+      <div className="parchment" style={{ marginBottom: 14 }}>
+        <div className="center title" style={{ fontSize: '2rem' }}>{e.reason === 'bothFallen' ? 'التاجان في ذمة التاريخ' : 'حكم التاريخ'}</div>
+        <div className="center muted">{reasonAr[e.reason] ?? e.reason} · بعد {num(e.years)} سنة</div>
+        <hr className="sep" />
+        {e.realms.map((r: any) => (
+          <div key={r.seat} style={{ marginBottom: 12 }}>
+            <div className="title" style={{ fontSize: '1.3rem' }}>{r.title} — {r.name}</div>
+            <p className="prose" style={{ margin: '4px 0' }}>
+              {r.alive && !r.defeated ? `بقي العرش قائمًا يحكم ${num(r.provinces)} أقاليم، بهيبة ${num(r.prestige)} وشرعية ${num(r.legitimacy)}.` : `سقط العرش${r.defeatReason ? ` (${reasonAr[r.defeatReason] ?? r.defeatReason})` : ''}.`}
+              {r.start && r.end ? ` تغيّر عدد السكان من ${num(r.start.pop)} إلى ${num(r.end.pop)}، والدين من ${gold(r.start.debt)} إلى ${gold(r.end.debt)}.` : ''}
+            </p>
+            {r.causes.length > 0 && <div className="small muted">مما يذكره المؤرخون: {r.causes.join('؛ ')}.</div>}
+            <div className="small muted">قرارات اتُّخذت في الأزمات: {num(r.decisions)}</div>
+          </div>
+        ))}
+        <hr className="sep" />
+        <p className="prose" style={{ margin: 0 }}>
+          بين العرشين: مودّة {num(e.bilateral.bond)}، وثقة {num(e.bilateral.trust)}، و{num(e.bilateral.letters)} رسالة، و{num(e.bilateral.moments)} لحظة سجّلتها الحوليات، و{num(e.bilateral.sharedVictories)} نصرًا مشتركًا.
+        </p>
+      </div>
+      <div className="grid3">
+        <Stat k="المعارك" v={num(e.stats.battles)} />
+        <Stat k="الحروب" v={num(e.stats.wars)} />
+        <Stat k="ملوك رحلوا" v={num(e.stats.rulersDied)} />
+        <Stat k="انقلابات" v={num(e.stats.coups)} />
+        <Stat k="ثورات" v={num(e.stats.revolts)} />
+        <Stat k="ممالك سقطت" v={num(e.stats.factionsDestroyed)} />
+      </div>
+    </div>
+  );
+}

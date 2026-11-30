@@ -5,6 +5,7 @@
 import type { Action, Building, Decision, GameState, PeaceTerms, Portfolio, Seat, UnitType } from './types';
 import { BUILDINGS } from './types';
 import { BUILDING_INFO } from './constants';
+import { num } from './util';
 
 export interface Interpretation {
   actions: Action[];
@@ -128,7 +129,7 @@ function findChar(state: GameState, s: string, fid: number): number | undefined 
 function clauses(s: string): string[] {
   return s
     .split(/[.!؟?\n;]|\sثم\s|\sكما\s|\sوايضا\s/)
-    .flatMap((x) => x.split(/\s(?=و(?:ارفع|اخفض|خفض|زد|جند|حرك|ارسل|اعلن|ابن|شيد|اقترض|استورد|افتح|عين|اعزل|حقق|اسجن|اعرض|اقم|قلل)\S*)/))
+    .flatMap((x) => x.split(/\s(?=و(?:ارفع|اخفض|خفض|زد|جند|حرك|ارسل|اعلن|ابن|شيد|اقترض|استورد|افتح|عين|اعزل|حقق|اسجن|اعرض|اعقد|اقم|قلل|اطلب|اشتر)\S*)/))
     .map((x) => x.replace(/^و/, '').trim())
     .filter((x) => x.length > 1);
 }
@@ -152,7 +153,7 @@ export function interpretCommand(state: GameState, seat: Seat, text: string): In
       let rate = pc ?? (n.length && n[0] <= 60 ? n[0] / 100 : undefined);
       if (rate === undefined) rate = /(ارفع|زد|زياده)/.test(c) ? cur + 0.02 : /الغ/.test(c) ? 0 : Math.max(0, cur - 0.02);
       res.actions.push({ t: 'setTax', kind, rate });
-      res.understood.push(`ضبط ${kind === 'land' ? 'الخراج' : kind === 'trade' ? 'المكوس' : kind === 'poll' ? 'ضريبة الرؤوس' : 'إسهام الأعيان'} على ${Math.round(rate * 100)}٪`);
+      res.understood.push(`ضبط ${kind === 'land' ? 'الخراج' : kind === 'trade' ? 'المكوس' : kind === 'poll' ? 'ضريبة الرؤوس' : 'إسهام الأعيان'} على ${num(rate * 100)}٪`);
       continue;
     }
     if (/(اقترض|استدن|قرض|استلف)/.test(c)) {
@@ -163,14 +164,14 @@ export function interpretCommand(state: GameState, seat: Seat, text: string): In
       }
       const months = c.match(/(\d+)\s*(شهر|اشهر)/) ? Number(c.match(/(\d+)\s*(شهر|اشهر)/)![1]) : c.match(/(\d+)\s*(سنه|سنوات|عام|اعوام)/) ? Number(c.match(/(\d+)\s*(سنه|سنوات|عام|اعوام)/)![1]) * 12 : 24;
       res.actions.push({ t: 'loan', lender: 'merchants', amount, months });
-      res.understood.push(`اقتراض ${amount} دينار من بيوت المال لمدة ${months} شهرًا`);
+      res.understood.push(`اقتراض ${num(amount)} دينار من بيوت المال لمدة ${num(months)} شهرًا`);
       continue;
     }
     if (/(جند|اجمع|حشد|جيش لي|اجند|تجنيد)/.test(c) && n.length) {
       const unit = UNIT_WORDS.find(([re]) => re.test(c))?.[1] ?? 'infantry';
       const prov = findProvince(state, c) ?? f.capital;
       res.actions.push({ t: 'recruit', province: prov, unit, count: n[0] });
-      res.understood.push(`تجنيد ${n[0]} في ${state.provinces[prov].settlement.name}`);
+      res.understood.push(`تجنيد ${num(n[0])} في ${state.provinces[prov].settlement.name}`);
       continue;
     }
     if (/(سرح|حل الجيش|تسريح)/.test(c)) {
@@ -225,7 +226,7 @@ export function interpretCommand(state: GameState, seat: Seat, text: string): In
       res.understood.push(`عرض صلح أبيض على ${state.factions[enemy].name}`);
       continue;
     }
-    if (/(حلف|تحالف|معاهده|اتفاق)/.test(c) && /(اعرض|اقترح|اطلب|وقع|ابرم)/.test(c)) {
+    if (/(حلف|تحالف|معاهده|اتفاق)/.test(c) && /(اعرض|اقترح|اطلب|وقع|ابرم|اعقد|عقد|انشي)/.test(c)) {
       const t = findFaction(state, c, fid);
       if (t === undefined) {
         res.rejected.push('مع من نعقد المعاهدة؟');
@@ -244,10 +245,10 @@ export function interpretCommand(state: GameState, seat: Seat, text: string): In
       if (toPartner) {
         if (/معونه|اغث/.test(c)) res.actions.push({ t: 'aid', to: other, gold: food ? 0 : n[0] ?? Math.round(f.treasury * 0.1), food: food ? n[0] ?? Math.round(f.granary * 0.2) : 0 });
         else res.actions.push({ t: 'transfer', to: other, gold: food ? 0 : n[0], food: food ? n[0] : 0 });
-        res.understood.push(`إرسال ${n[0] ?? ''} ${food ? 'حصة غذاء' : 'دينار'} إلى ${state.players[other].title}`);
+        res.understood.push(`إرسال ${n[0] !== undefined ? num(n[0]) : ''} ${food ? 'حصة غذاء' : 'دينار'} إلى ${state.players[other].title}`);
       } else if (t !== undefined) {
         res.actions.push({ t: 'gift', to: t, amount: n[0] });
-        res.understood.push(`هدية ${n[0]} دينار إلى ${state.factions[t].name}`);
+        res.understood.push(`هدية ${num(n[0] ?? 0)} دينار إلى ${state.factions[t].name}`);
       } else res.rejected.push('إلى من نرسل؟');
       continue;
     }
@@ -265,7 +266,7 @@ export function interpretCommand(state: GameState, seat: Seat, text: string): In
     if (/(استورد|اشتر).*(قمح|حبوب|غذاء|طعام)/.test(c)) {
       const amount = n[0] ?? Math.round(f.treasury * 0.15);
       res.actions.push(/استورد/.test(c) ? { t: 'importFood', amount } : { t: 'buyGrain', amount });
-      res.understood.push(`${/استورد/.test(c) ? 'استيراد' : 'شراء'} حبوب بقيمة ${amount} دينار`);
+      res.understood.push(`${/استورد/.test(c) ? 'استيراد' : 'شراء'} حبوب بقيمة ${num(amount)} دينار`);
       continue;
     }
     if (/(افتح|وزع).*(اهراء|المخزون|الحبوب)/.test(c)) {

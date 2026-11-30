@@ -2,7 +2,8 @@
 
 import { BUILDING_INFO, DAYS_PER_YEAR, DIFFICULTY, FOREVER, GOVERNMENTS, KIND_TITLE, TERRAIN } from './constants';
 import { CULTURES, FAITHS, HOUSE, KINGDOM_NAMES, makeName, regionName, townName } from './names';
-import { Rng, hashNoise } from './rng';
+import { Rng, hashNoise, seedFromString } from './rng';
+import { financeStep, foodStep, updateTradeRoutes } from './economy';
 import type {
   AIPersonality, Army, Beliefs, Building, Character, CharRole, Emblem, Faction, FactionKind, Family, GameState, Geo,
   Government, Group, Personality, Portfolio, Province, Relation, Seat, Settings, SuccessionLaw, Treaty,
@@ -999,8 +1000,26 @@ function buildState(opts: CreateOptions, cells: Cell[], pl: Placement, rng: Rng,
 
   // initial derived values
   for (const p of provinces) if (p.owner >= 0) p.loyalty = clamp(p.loyalty, 30, 85);
+  primeLedgers(state);
   state.events.push({ id: state.nextId++, day: 0, type: 'coronation', factions: [0, 1], vis: 'public', data: { saud: saud.ruler, lina: lina.ruler }, important: true, cinematic: 'coronation' });
   return state;
+}
+
+/** The inherited books: what the previous reign's last month looked like (run on a copy). */
+function primeLedgers(state: GameState) {
+  const copy: GameState = JSON.parse(JSON.stringify(state));
+  const rng = new Rng(seedFromString(state.seed + ':prime'));
+  copy.demo = { births: 0, deaths: 0, killed: 0, starved: 0, executed: 0, emigrated: 0, immigrated: 0 };
+  updateTradeRoutes(copy);
+  const figs = foodStep(copy, rng, 1);
+  for (const f of copy.factions) {
+    f.ledger = { income: {}, expense: {}, start: f.treasury, end: f.treasury };
+    financeStep(copy, f, figs.get(f.id)!, rng, 1);
+    const real = state.factions[f.id];
+    real.ledgerPrev = { ...f.ledger, start: real.treasury, end: real.treasury };
+    real.gdp = f.gdp;
+    real.gdpPrev = f.gdp;
+  }
 }
 
 export function pickHeirSimple(state: GameState, f: Faction): number {

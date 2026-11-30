@@ -89,6 +89,7 @@ export interface ProvView {
   refugees?: number;
   yieldYear?: number;
   rain: number;
+  hist: { day: number; owner: number }[];
 }
 
 export interface ArmyView {
@@ -328,6 +329,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
       stability: own ? Math.round(me.stability) : null,
       devastation: Math.round(p.devastation * 100),
       rain: Math.round(state.climate[p.climate].rain * 100) / 100,
+      hist: p.ownerHistory,
     };
     if (own) {
       pv.pop = { ...p.pop };
@@ -456,7 +458,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     succession: me.succession,
     capital: me.capital,
     treasury: Math.round(me.treasury),
-    ledger: me.ledger,
+    ledger: Object.keys(me.ledger.income).length || Object.keys(me.ledger.expense).length ? me.ledger : me.ledgerPrev,
     ledgerPrev: me.ledgerPrev,
     ledgerYear: me.ledgerYear,
     loans: me.loans.map((l) => ({ ...l, due: dateStr(state, l.dueDay), monthly: Math.round((l.principal * l.rate) / 12) })),

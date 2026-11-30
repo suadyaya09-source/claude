@@ -48,8 +48,9 @@ function adviceFor(state: GameState, f: Faction, port: Portfolio, c: Character):
   const conf = clamp(0.3 + skill * 0.03 + (c.pers.prudence - 0.5) * -0.2, 0.15, 0.95);
   const agentFor = c.secret === 'foreignAgent' ? c.secretTarget : -1;
   const pop = state.provinces.filter((p) => p.owner === f.id).reduce((a, p) => a + popTotal(p), 0);
-  const income = Object.entries(f.ledger.income).filter(([k]) => k.endsWith('Tax')).reduce((a, [, v]) => a + v, 0);
-  const expense = Object.values(f.ledger.expense).reduce((a, v) => a + v, 0);
+  const L = Object.keys(f.ledger.income).length ? f.ledger : f.ledgerPrev;
+  const income = Object.entries(L.income).filter(([k]) => k.endsWith('Tax')).reduce((a, [, v]) => a + v, 0);
+  const expense = Object.values(L.expense).reduce((a, v) => a + v, 0);
   const A = (label: string, action: Action) => ({ label, action });
   switch (port) {
     case 'finance': {
