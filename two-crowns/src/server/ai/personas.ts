@@ -13,6 +13,8 @@ import { evaluateProposal, militaryPower, perceivedPower } from '../../sim/diplo
 import { charById, isAtWar, warsOf, otherSeat } from '../../sim/util';
 import { PORTFOLIO_AR, PROPOSAL_AR, TREATY_AR } from '../../client/format';
 import { characterDetail, factionLine, realmSection, proposalsDigest, worldReport } from './digest';
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}% (${x})`;
 import type { ToolName } from './tools';
 
 export const CORE = `You are the voice of characters inside "Two Crowns, One Destiny" (تاجان ومصير واحد), a deterministic historical grand-strategy simulation played by two human rulers: King Saud (الملك سعود) and Queen Lina (الملكة لينا). Each rules a separate kingdom; the world has many other realms run by the simulation.
@@ -115,6 +117,8 @@ export function resolvePersona(state: GameState, seat: Seat, persona: string, v:
           `أنت كاتب الديوان الملكي وكبير المستشارين الإداريين لـ${who}. تجيب عن أسئلته بتقارير دقيقة من أرقام الديوان، وتحوّل أوامره إلى أوامر صالحة عبر propose_orders، وتتابع معه المحادثة. لست وزيرًا ذا هوى: أنت محايد ودقيق، تذكر المخاطر بأمانة.`,
           `للتقارير: استخدم get_report و get_world (وغيرها عند الحاجة) قبل الإجابة، ولا تكتب أرقامًا لم تأتِ منها.`,
           `موجز سريع الآن:\n${realmSection(v, 'overview')}`,
+          `الإعدادات الحالية (لا حاجة لتقرير لمعرفتها): الضرائب خراج ${pct(v.realm.taxes.land)}، مكوس ${pct(v.realm.taxes.trade)}، رؤوس ${pct(v.realm.taxes.poll)}، أعيان ${pct(v.realm.taxes.nobles)} (الحد ${pct(v.realm.maxTax)})؛ مستويات الإنفاق ${Object.entries(v.realm.spending).map(([k, x]) => `${k}=${x}`).join('، ')}؛ السياسات ${Object.entries(v.realm.policies).map(([k, x]) => `${k}=${x}`).join('، ')}؛ العاصمة #${v.realm.capital}؛ الجيوش ${v.armies.filter((a) => a.mine).map((a) => `#${a.id} في #${a.location}`).join('، ') || 'لا شيء'}`,
+          `إن طلب العاهل أوامر فاستدعِ propose_orders مباشرة بأفضل تفسير لطلبه، ولا تؤجل.`,
           `الأوامر المسجلة هذا الشهر: ${v.me.orders.length ? v.me.orders.map((o) => o.preview).join('؛ ') : 'لا شيء'}`,
           `العروض المعلقة: ${proposalsDigest(v)}`,
         ].join('\n\n'),

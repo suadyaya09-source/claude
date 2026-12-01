@@ -232,7 +232,10 @@ export class AiService {
     let adaptations = 0;
     for (let round = 0; round < Math.max(1, spec.rounds); round++) {
       const last = round === spec.rounds - 1;
-      const payloadChars = CORE.length + JSON.stringify(input).length + JSON.stringify(tools).length;
+      // last round: no more reading, but the ruler's orders can still be prepared
+      // (structured answers such as council minutes must end with their JSON: no tools then)
+      const roundTools = last ? (spec.format ? [] : tools.filter((t) => t.name === 'propose_orders')) : tools;
+      const payloadChars = CORE.length + JSON.stringify(input).length + JSON.stringify(roundTools).length;
       const hold = await this.budget.reserve(payloadChars, spec.maxOut);
       if (!hold) return { ...this.fallback(spec, view, text, base, 'budget'), proposals: ctx.proposals.filter((p) => p.ok).length ? ctx.proposals : [] };
       let usage: TokenUsage | null = null;
@@ -243,7 +246,7 @@ export class AiService {
           model,
           instructions: CORE,
           input,
-          ...(tools.length ? { tools: tools as any, tool_choice: last ? 'none' : 'auto', ...(compat.noParallel ? {} : { parallel_tool_calls: true }) } : {}),
+          ...(roundTools.length ? { tools: roundTools as any, tool_choice: 'auto', ...(compat.noParallel ? {} : { parallel_tool_calls: true }) } : tools.length ? { tools: tools as any, tool_choice: 'none' } : {}),
           max_output_tokens: spec.maxOut,
           ...(effort ? { reasoning: { effort } } : {}),
           text: { ...(compat.noVerbosity ? {} : { verbosity: 'low' }), ...(spec.format ? { format: spec.format as any } : {}) },
@@ -258,9 +261,10 @@ export class AiService {
         this.budget.noteOk();
         const calls = (resp.output ?? []).filter((o: any) => o.type === 'function_call');
         finalText = String(resp.output_text ?? '').trim();
-        if (!calls.length || last) break;
-        input.push(...resp.output);
-        for (const c of calls) input.push({ type: 'function_call_output', call_id: c.call_id, output: runTool(ctx, c.name, c.arguments) });
+        if (!calls.length) break;
+        const outputs = calls.map((c: any) => ({ type: 'function_call_output', call_id: c.call_id, output: runTool(ctx, c.name, c.arguments) }));
+        if (last) break; // tools ran (orders validated); no further call is paid for
+        input.push(...resp.output, ...outputs);
       } catch (e) {
         // A model may reject an optional parameter (e.g. a reasoning effort it does not offer).
         // Such a request is refused before any work and is not billed: learn, then retry the same round.

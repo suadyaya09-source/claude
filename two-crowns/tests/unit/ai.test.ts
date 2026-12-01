@@ -170,6 +170,24 @@ describe('royal decree', () => {
     await S.waitFor((x) => x.type === 'view' && x.view.me.orders.length === 1);
   });
 
+  it('still lets the model prepare orders in its last round after reading reports', async () => {
+    const nulls = Object.fromEntries(['kind', 'rate', 'level', 'key', 'value', 'lender', 'amount', 'months', 'loanId', 'province', 'building', 'unit', 'count', 'armyId', 'target', 'stance', 'on', 'share', 'a', 'b', 'char', 'office', 'promise', 'to', 'ptype', 'goal', 'provinces', 'treatyId', 'gold', 'food', 'agents', 'missionId', 'decisionId', 'option', 'custom', 'warId', 'note', 'project', 'projectId', 'proposalId', 'accept', 'reportId', 'tribute', 'secret'].map((k) => [k, null]));
+    const n0 = mock.calls.length;
+    mock.setScript((body) => {
+      const names = (body.tools ?? []).map((t: any) => t.name);
+      // a model that keeps reading until only the order tool is left
+      if (names.includes('get_report')) return { output: [call('get_report', { section: 'treasury' })] };
+      return { output: [call('propose_orders', { orders: [{ ...nulls, t: 'setSpending', kind: 'education', level: 2 }], rationale: 'r' })] };
+    });
+    const r = nextRid();
+    S.send({ type: 'ai', rid: r, persona: 'scribe', text: 'زيد الصرف على التعليم لأعلى مستوى وجهز الأمر' });
+    const m = await S.waitFor((x) => x.type === 'aiReply' && x.rid === r);
+    expect(mock.calls.length - n0).toBe(4);
+    expect(mock.calls[mock.calls.length - 1].body.tools.map((t: any) => t.name)).toEqual(['propose_orders']);
+    expect(m.reply.proposals[0]).toMatchObject({ ok: true, action: { t: 'setSpending', kind: 'education', level: 2 } });
+    expect(m.reply.text).toContain('الأوامر');
+  });
+
   it('falls back to the simulation report when the AI is disabled', async () => {
     await post('/api/ai/settings', { code: 'admin-test-code', enabled: false });
     const n0 = mock.calls.length;
