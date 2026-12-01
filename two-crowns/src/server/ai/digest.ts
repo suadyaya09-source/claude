@@ -39,7 +39,7 @@ function top(r: Record<string, number>, labels: Record<string, string>, k = 5) {
     .join('، ');
 }
 
-export const SECTIONS = ['overview', 'treasury', 'food', 'military', 'society', 'provinces', 'court', 'crises', 'advice', 'partner', 'intel', 'events'] as const;
+export const SECTIONS = ['overview', 'treasury', 'food', 'military', 'society', 'provinces', 'court', 'crises', 'advice', 'partner', 'intel', 'events', 'projects'] as const;
 export type Section = (typeof SECTIONS)[number];
 
 /** One section of the realm report, as compact Arabic text with Western digits. */
@@ -141,6 +141,10 @@ export function realmSection(v: PlayerView, s: Section): string {
       return v.intel.slice(-8).reverse().map((i) => `${i.date} — عن ${i.about >= 0 ? facName(v, i.about) : 'الداخل'} (موثوقية ${p0(i.reliability)}): ${clip(i.text, 200)}`).join('\n') || 'لا تقارير استخبارية حديثة';
     case 'events':
       return v.chronicle.slice(-14).map((e) => `${e.date}: ${clip(e.text, 220)}`).join('\n') || 'لا أحداث مدوّنة بعد';
+    case 'projects':
+      return (v.customs ?? []).length
+        ? v.customs.map((c) => `#${c.id} «${c.name}» (${c.kindAr} ${c.categoryAr}، ${c.scaleAr}) في ${c.town}: ${c.statusAr}${c.status === 'building' ? ` ${c.progress}%` : c.status === 'active' ? `، أداء ${c.efficiency}%` : ''}؛ أُنفق ${n0(c.spent)} من ${n0(c.costNow)}؛ تشغيل ${n0(c.monthly)} شهريًا بتمويل ${Math.round(c.funding * 100)}%${c.joint ? '؛ مشترك' : ''}${c.awaitingMe ? '؛ ينتظر موافقتنا' : ''}${c.produced.length ? `؛ خرّج ${c.produced.length} شخصية بارزة` : ''}؛ الإدارة: ${c.director?.name ?? c.ministry}`).join('\n')
+        : 'لا مشاريع ولا مؤسسات ملكية بعد';
   }
 }
 
@@ -238,6 +242,7 @@ export function fallbackReport(v: PlayerView, text: string): string {
   const all = !want(/خزين|مال|ميزاني|دخل|ضريب|قرض|دين|طعام|غذا|حبوب|مجاع|جيش|جند|عسكر|حرب|عالم|دول|ممالك|جيران|اخبار|احداث|مجلس|وزرا|ازم|قرار|شعب|سكان|اضطراب|ولاي|اقاليم|مدن|لينا|سعود|التاج الاخر|استخبار|جواسيس/) || want(/وضاع|احوال|تقرير|تقارير|ملخص|كل شي/);
   const add = (title: string, body: string) => body && parts.push(`【${title}】\n${body}`);
   add('موجز المملكة', realmSection(v, 'overview'));
+  if (want(/مشاريع|مشروع|مؤسسات|مؤسسه|اكاديميه|جامعه|بناء/)) add('المشاريع والمؤسسات', realmSection(v, 'projects'));
   if (all || want(/خزين|مال|ميزاني|دخل|ضريب|قرض|دين/)) add('الخزينة والاقتصاد', realmSection(v, 'treasury'));
   if (all || want(/طعام|غذا|حبوب|مجاع/)) add('الطعام', realmSection(v, 'food'));
   if (all || want(/جيش|جند|عسكر|حرب/)) add('الجيش والحروب', realmSection(v, 'military'));
@@ -254,7 +259,9 @@ export function fallbackReport(v: PlayerView, text: string): string {
 
 /** Does this text ask for information rather than give orders? (rule-based) */
 export function looksInformational(text: string): boolean {
-  const t = normalizeAr(text);
+  // polite or vocative openings do not hide the question: "يا كاتب الديوان كم عندنا…", "تكفى وش…"
+  const t = normalizeAr(text).replace(/^(?:(?:يا|ايها|يا ايها) [^ ]+(?: [^ ]+)?|تكفي|تكفون|لو سمحت|من فضلك|بسرعه|الحين|طال عمرك)[,،]?\s+/, '');
+  if (/[?؟]\s*$/.test(text) && !/(ابني|اسس|انشي|انشئ|افتح|سوي|اصدر|اطلق|ارفع|خفض|جند|حرك|اعلن)/.test(t)) return true;
   return /^(ما|ماذا|كم|كيف|هل|متى|اين|من|لماذا|ليش|وش|ايش|شو|وشلون|كيفه|عطني|اعطني|اعطيني|ابي اعرف|ابغى اعرف|ابغي اعرف|اريد ان اعرف|اريد معرفه|معرفه|اخبرني|خبرني|قل لي|قولي|بلغني|اطلعني|وضح|اشرح|لخص|تقرير|تقارير|ملخص)/.test(t) ||
     /(اوضاع|احوال|تقرير|تقارير|ملخص|اخبار|معرفه|اعرف)/.test(t);
 }

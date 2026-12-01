@@ -18,7 +18,7 @@ import { declareWar, endTreaty, executeProposal } from './diplomacy';
 import { candidatesFor, killCharacter } from './characters';
 import { resolveDecision } from './crises';
 import { bilateralAction } from './bilateral';
-import { approveCustom, foundCustom, manageCustom } from './custom';
+import { addBio, approveCustom, foundCustom, manageCustom } from './custom';
 
 export interface ActionResult {
   ok: boolean;
@@ -419,6 +419,8 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       c.office = a.office;
       if (c.role === 'courtier' || c.role === 'noble') c.role = 'minister';
       addMemory(c, state.day, 'appointed', 15, 0.2);
+      addBio(state, c.id, `عُيّن ${PORTFOLIO_AR[a.office]}.`);
+      if (old && old.id !== c.id) addBio(state, old.id, `أُعفي من منصب ${PORTFOLIO_AR[a.office]} لصالح ${c.name}.`);
       return ok(`عُيّن ${c.name} ${PORTFOLIO_AR[a.office]}.`);
     }
     case 'dismiss': {
@@ -429,6 +431,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       c.office = undefined;
       addMemory(c, state.day, 'dismissed', -22, 0.12);
       for (const k of state.characters) if (k.alive && k.family === c.family && k.id !== c.id && k.faction === fid) addMemory(k, state.day, 'kinDismissed', -6, 0.2);
+      addBio(state, c.id, `عُزل من منصب ${PORTFOLIO_AR[a.office]}.`);
       return ok(`عُزل ${c.name} من منصبه. أسرته لن تنسى.`);
     }
     case 'reward': {
@@ -443,6 +446,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       addMemory(c, state.day, 'rewarded', w, 0.3);
       c.loyalty = clamp(c.loyalty + w * 0.4, 0, 100);
       for (const k of state.characters) if (k.alive && k.faction === fid && k.office && k.id !== c.id && k.pers.greed > 0.6) addMemory(k, state.day, 'envy', -2, 0.4);
+      addBio(state, c.id, `نال عطية من العرش قدرها ${gold(amount)}.`);
       return ok(`نال ${c.name} عطية قدرها ${gold(amount)}.`, amount < a.amount);
     }
     case 'investigate': {
@@ -496,6 +500,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       }
       state.plots = state.plots.filter((p) => p.leader !== c.id);
       for (const p of state.plots) p.members = p.members.filter((m) => m !== c.id);
+      addBio(state, c.id, evidence ? 'سُجن بعد أن ثبتت عليه البيّنة.' : 'سُجن بأمر العرش دون بيّنة معلنة.');
       if (!evidence) {
         f.legitimacy = clamp(f.legitimacy - 6, 0, 100);
         for (const k of state.characters) if (k.alive && k.faction === fid && k.family === c.family) addMemory(k, state.day, 'kinImprisoned', -25, 0.1);
@@ -515,6 +520,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
         const o = state.factions[c.faction];
         addMemory(o.relations[fid], state.day, 'released', 20, 0.15);
       } else addMemory(c, state.day, 'pardoned', 12, 0.2);
+      addBio(state, c.id, 'أُطلق سراحه.');
       return ok(`أُطلق سراح ${c.name}.`);
     }
     case 'exile': {
@@ -529,6 +535,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       }
       addMemory(c, state.day, 'exiled', -40, 0.05);
       state.plots = state.plots.filter((p) => p.leader !== c.id);
+      addBio(state, c.id, 'نُفي خارج المملكة.');
       return ok(`نُفي ${c.name} خارج المملكة.`);
     }
     case 'execute': {
@@ -555,6 +562,7 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       addMemory(c, state.day, 'promise', 18, 0.35);
       c.loyalty = clamp(c.loyalty + 8, 0, 100);
       state.scheduled.push({ id: nextId(state), day: state.day + 180, faction: fid, kind: 'checkPromise', data: { char: c.id, promise: a.promise, landTax: f.taxes.land } });
+      addBio(state, c.id, `وعده العرش بـ${a.promise === 'councilSeat' ? 'مقعد في المجلس' : a.promise === 'lowerTax' ? 'تخفيف الضرائب' : a.promise === 'land' ? 'أرض وإقطاع' : 'منصب رفيع'}.`);
       return ok(`وُعد ${c.name} بـ${a.promise === 'councilSeat' ? 'مقعد في المجلس' : a.promise === 'lowerTax' ? 'تخفيف الضرائب' : a.promise === 'land' ? 'أرض وإقطاع' : 'منصب رفيع'}. الوعد دين.`);
     }
     case 'celebrate': {

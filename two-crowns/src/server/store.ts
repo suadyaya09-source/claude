@@ -49,6 +49,12 @@ export interface Store {
   aiSetSettings(data: Record<string, unknown>): Promise<void>;
   aiGetThread(code: string, seat: string, persona: string): Promise<AiThread | null>;
   aiSaveThread(code: string, seat: string, persona: string, data: AiThread): Promise<void>;
+  // --- the story (chapters per crown and month)
+  chapterSave(code: string, faction: number, turn: number, data: string): Promise<void>;
+  chapterList(code: string, faction: number, beforeTurn: number | null, limit: number): Promise<{ turn: number; data: string; prose: string | null }[]>;
+  chapterCount(code: string, faction: number): Promise<number>;
+  chapterSetProse(code: string, faction: number, turn: number, prose: string): Promise<void>;
+  chapterDeleteFrom(code: string, turn: number): Promise<void>;
 }
 
 export interface AiUsage {
@@ -100,6 +106,11 @@ const MIGRATIONS: { version: number; sql: string[] }[] = [
     // newer models bill prompt-cache writes separately
     version: 4,
     sql: [`ALTER TABLE ai_usage ADD COLUMN cache_write_tokens BIGINT NOT NULL DEFAULT 0`],
+  },
+  {
+    // the living story: one chapter per crown per month, built from real events
+    version: 5,
+    sql: [`CREATE TABLE IF NOT EXISTS chapters (room_code TEXT NOT NULL, faction INTEGER NOT NULL, turn INTEGER NOT NULL, data TEXT NOT NULL, prose TEXT, created_at BIGINT NOT NULL, PRIMARY KEY (room_code, faction, turn))`],
   },
 ];
 
@@ -240,6 +251,24 @@ export class SqliteStore implements Store {
   }
   async aiSaveThread(code: string, seat: string, persona: string, data: AiThread) {
     this.db.prepare('INSERT INTO ai_threads (room_code, seat, persona, data, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(room_code, seat, persona) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').run(code, seat, persona, JSON.stringify(data), Date.now());
+  }
+  async chapterSave(code: string, faction: number, turn: number, data: string) {
+    this.db.prepare('INSERT INTO chapters (room_code, faction, turn, data, prose, created_at) VALUES (?,?,?,?,NULL,?) ON CONFLICT(room_code, faction, turn) DO UPDATE SET data = excluded.data, prose = NULL').run(code, faction, turn, data, Date.now());
+  }
+  async chapterList(code: string, faction: number, beforeTurn: number | null, limit: number) {
+    const rows = beforeTurn === null
+      ? this.db.prepare('SELECT turn, data, prose FROM chapters WHERE room_code = ? AND faction = ? ORDER BY turn DESC LIMIT ?').all(code, faction, limit)
+      : this.db.prepare('SELECT turn, data, prose FROM chapters WHERE room_code = ? AND faction = ? AND turn < ? ORDER BY turn DESC LIMIT ?').all(code, faction, beforeTurn, limit);
+    return rows.map((r: any) => ({ turn: Number(r.turn), data: r.data, prose: r.prose ?? null }));
+  }
+  async chapterCount(code: string, faction: number) {
+    return Number(this.db.prepare('SELECT COUNT(*) AS n FROM chapters WHERE room_code = ? AND faction = ?').get(code, faction).n);
+  }
+  async chapterSetProse(code: string, faction: number, turn: number, prose: string) {
+    this.db.prepare('UPDATE chapters SET prose = ? WHERE room_code = ? AND faction = ? AND turn = ?').run(prose, code, faction, turn);
+  }
+  async chapterDeleteFrom(code: string, turn: number) {
+    this.db.prepare('DELETE FROM chapters WHERE room_code = ? AND turn >= ?').run(code, turn);
   }
   async close() {
     this.db?.close();
@@ -432,6 +461,24 @@ export class PgStore implements Store {
   }
   async aiSaveThread(code: string, seat: string, persona: string, data: AiThread) {
     await this.q('INSERT INTO ai_threads (room_code, seat, persona, data, updated_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (room_code, seat, persona) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at', [code, seat, persona, JSON.stringify(data), Date.now()]);
+  }
+  async chapterSave(code: string, faction: number, turn: number, data: string) {
+    await this.q('INSERT INTO chapters (room_code, faction, turn, data, prose, created_at) VALUES ($1,$2,$3,$4,NULL,$5) ON CONFLICT (room_code, faction, turn) DO UPDATE SET data = EXCLUDED.data, prose = NULL', [code, faction, turn, data, Date.now()]);
+  }
+  async chapterList(code: string, faction: number, beforeTurn: number | null, limit: number) {
+    const rows = beforeTurn === null
+      ? (await this.q('SELECT turn, data, prose FROM chapters WHERE room_code = $1 AND faction = $2 ORDER BY turn DESC LIMIT $3', [code, faction, limit])).rows
+      : (await this.q('SELECT turn, data, prose FROM chapters WHERE room_code = $1 AND faction = $2 AND turn < $3 ORDER BY turn DESC LIMIT $4', [code, faction, beforeTurn, limit])).rows;
+    return rows.map((r: any) => ({ turn: Number(r.turn), data: r.data, prose: r.prose ?? null }));
+  }
+  async chapterCount(code: string, faction: number) {
+    return Number((await this.q('SELECT COUNT(*) AS n FROM chapters WHERE room_code = $1 AND faction = $2', [code, faction])).rows[0].n);
+  }
+  async chapterSetProse(code: string, faction: number, turn: number, prose: string) {
+    await this.q('UPDATE chapters SET prose = $1 WHERE room_code = $2 AND faction = $3 AND turn = $4', [prose, code, faction, turn]);
+  }
+  async chapterDeleteFrom(code: string, turn: number) {
+    await this.q('DELETE FROM chapters WHERE room_code = $1 AND turn >= $2', [code, turn]);
   }
   async close() {
     await this.pool?.end();

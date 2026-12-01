@@ -7,6 +7,7 @@ import type { WebSocket } from 'ws';
 import { createGame, type PlayerSetup } from '../sim/create';
 import { resolveTurn } from '../sim/turn';
 import { buildView } from '../sim/view';
+import { buildChapter, type Chapter } from '../sim/story';
 import { applyAction } from '../sim/actions';
 import { sendLetter } from '../sim/bilateral';
 import { interpretCommand, interpretDecision } from '../sim/command';
@@ -17,6 +18,8 @@ import { clientMessage, type ClientMessage } from './protocol';
 import type { Store, RoomRow, SeatRow } from './store';
 import { AiService, type AiReply, type RoomHandle } from './ai/engine';
 import { fallbackReport, looksInformational } from './ai/digest';
+import { decreeRules, projectPreview, type Preview } from './decree';
+import type { CustomSpec } from '../sim/types';
 import { migrateState } from './migrate';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -139,6 +142,7 @@ export class Room {
     const st = this.state;
     if (!st || st.over) return;
     const fromTurn = st.turn;
+    const fromDay = st.day;
     resolveTurn(st);
     this.lastResolved = Date.now();
     this.rewindRequest = null;
@@ -146,7 +150,25 @@ export class Room {
     await this.mgr.store.updateRoom(this.code, { turn: st.turn, phase: st.over ? 'over' : 'playing' });
     const keep = this.keepTurns(await this.mgr.store.listSnapshotTurns(this.code));
     await this.mgr.store.pruneSnapshots(this.code, keep);
+    // the month that just ended becomes a chapter of each crown's story (from real events only)
+    const chapters = new Map<Seat, Chapter>();
+    for (const seat of SEATS) {
+      if (st.players[seat].ai) continue;
+      try {
+        const fid = st.players[seat].faction;
+        const number = (await this.mgr.store.chapterCount(this.code, fid)) + 1;
+        const ch = buildChapter(st, seat, fromDay, st.day + 1, number, fromTurn);
+        await this.mgr.store.chapterSave(this.code, fid, fromTurn, JSON.stringify(ch));
+        chapters.set(seat, ch);
+      } catch (e) {
+        console.warn(`[room ${this.code}] chapter not saved:`, (e as Error).message);
+      }
+    }
     this.pushViews('turn', { fromTurn, trigger });
+    for (const c of this.conns) {
+      const ch = chapters.get(c.seat);
+      if (ch) this.send(c, { type: 'chapter', chapter: { ...ch, prose: null }, fresh: true });
+    }
     this.armAutoAdvance();
   }
   keepTurns(all: number[]) {
@@ -333,32 +355,45 @@ export class RoomManager {
         return;
       }
       case 'command': {
-        // the royal decree box: orders, questions, reports, or a mix of them
-        const interp = interpretCommand(st, seat, m.text);
-        const info = looksInformational(m.text);
-        const rulePreviews = () => interp.actions.map((a) => {
-          const r = applyAction(room.state!, new Rng([1, 2, 3, 4]), slot.faction, a, true);
-          return { action: a, ok: r.ok, msg: r.msg };
-        });
-        const fullyUnderstood = interp.actions.length > 0 && interp.rejected.length === 0 && !info;
-        if (this.ai.available() && !fullyUnderstood) {
-          const rid = m.rid;
-          const text = m.text;
+        // The royal decree box: standard orders, questions, reports, council and
+        // summit requests, and the creation of anything the ruler can imagine.
+        const text = m.text;
+        const rid = m.rid;
+        const rd = decreeRules(st, seat, text);
+        const summitPreview = rd.previews.filter((p) => p.action.t === 'summit');
+        // 1. "summon the council": every minister speaks (AI minutes, or the council's own counsel)
+        if (rd.council) {
+          this.spawnAi(room, seat, async () => {
+            const r = await this.ai.council(this.handleOf(room), seat, text);
+            const minutes = r.council?.length ? `${r.council.map((c) => `【${c.speaker}】\n${c.text}`).join('\n\n')}\n\n【الخلاصة】\n${r.text}` : r.text;
+            this.sendToSeat(room, seat, { type: 'interpretation', rid, persona: 'council', via: r.via, understood: [], rejected: [], previews: [...r.proposals, ...summitPreview], answer: minutes, note: r.note, costUsd: r.costUsd, at: Date.now() });
+          }, () => ({ type: 'interpretation', rid, via: 'rules', understood: [], rejected: [], previews: summitPreview, answer: rd.answer, at: Date.now() }));
+          return;
+        }
+        // 2. the AI scribe: questions, complex orders, creations (with the design_project tool)
+        if (this.ai.available() && !rd.complete) {
           this.spawnAi(room, seat, async () => {
             const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', text);
             const aiOk = r.via === 'ai';
-            const previews = aiOk ? r.proposals : rulePreviews();
+            let previews: Preview[] = aiOk ? r.proposals : rd.previews;
+            // a creation is never lost: if the model only talked, the simulation's own reading is offered
+            if (aiOk && rd.designs.length && !previews.some((p) => p.action.t === 'customFound')) previews = [...previews, ...rd.previews.filter((p) => p.action.t === 'customFound')];
             this.sendToSeat(room, seat, {
               type: 'interpretation', rid, persona: 'scribe', via: aiOk ? 'ai' : 'rules',
-              understood: aiOk ? [] : interp.understood, rejected: aiOk || info ? [] : interp.rejected,
-              previews, answer: r.text, note: r.note, costUsd: r.costUsd, at: Date.now(),
+              understood: aiOk ? [] : rd.interp.understood, rejected: aiOk || rd.info || rd.designs.length ? [] : rd.interp.rejected,
+              previews, answer: aiOk ? [rd.impossible, r.text].filter(Boolean).join('\n\n') : rd.answer ?? r.text, note: r.note, costUsd: r.costUsd, at: Date.now(),
             });
-          }, () => ({ type: 'interpretation', rid, via: 'rules', understood: interp.understood, rejected: interp.rejected, previews: rulePreviews(), answer: fallbackReport(buildView(room.state!, seat), text) }));
+          }, () => ({ type: 'interpretation', rid, via: 'rules', understood: rd.interp.understood, rejected: rd.interp.rejected, previews: rd.previews, answer: rd.answer, at: Date.now() }));
           return;
         }
-        // no AI (or a plain order the rules fully understood): the simulation's own interpreter
-        const answer = info || (!interp.actions.length && !interp.rejected.length) ? fallbackReport(buildView(st, seat), m.text) : undefined;
-        room.send(conn, { type: 'interpretation', rid: m.rid, persona: 'scribe', via: 'rules', understood: interp.understood, rejected: info ? [] : interp.rejected, previews: rulePreviews(), answer, note: answer && !this.ai.available() ? 'not_configured' : undefined });
+        // 3. no AI (or a plain order the rules fully understood): the simulation's own reading
+        room.send(conn, { type: 'interpretation', rid, persona: 'scribe', via: 'rules', understood: rd.interp.understood, rejected: rd.info || rd.designs.length ? [] : rd.interp.rejected, previews: rd.previews, answer: rd.answer, note: rd.answer && !this.ai.available() ? 'not_configured' : undefined, at: Date.now() });
+        return;
+      }
+      case 'customPlan': {
+        // dry run: the server's numbers for a variant of a design (smaller, phased, elsewhere…)
+        const pv = projectPreview(st, slot.faction, m.spec as CustomSpec, '');
+        room.send(conn, { type: 'customPlan', rid: m.rid, preview: pv });
         return;
       }
       case 'ai': {
@@ -393,6 +428,35 @@ export class RoomManager {
           const r = await this.ai.summit(this.handleOf(room), seat, text);
           for (const c of room.conns) room.send(c, { type: 'aiReply', rid: c.seat === seat ? rid : `summit_${rid}`, reply: r });
         }, () => ({ type: 'aiReply', rid, reply: { persona: 'summit', title: '', text: 'تعذّر على أمين المجلس الرد الآن.', proposals: [], via: 'rules', note: 'error' } }));
+        return;
+      }
+      case 'chapters': {
+        // this crown's story, newest first; older campaigns get chapters rebuilt from their real event log
+        const fid = slot.faction;
+        let rows = await this.store.chapterList(room.code, fid, m.before ?? null, 8);
+        if (!rows.length && m.before === undefined && st.turn > 1) {
+          const months = Math.min(12, st.turn - 1);
+          for (let k = months; k >= 1; k--) {
+            const from = st.day - k * 30;
+            const ch = { ...buildChapter(st, seat, from, from + 30, months - k + 1, st.turn - k), reconstructed: true };
+            if (ch.sections.length) await this.store.chapterSave(room.code, fid, ch.turn, JSON.stringify(ch));
+          }
+          rows = await this.store.chapterList(room.code, fid, null, 8);
+        }
+        room.send(conn, { type: 'chapters', before: m.before ?? null, chapters: rows.map((r) => ({ ...JSON.parse(r.data), prose: r.prose })) });
+        return;
+      }
+      case 'chapterProse': {
+        const fid = slot.faction;
+        const { rid, turn } = m;
+        this.spawnAi(room, seat, async () => {
+          const row = (await this.store.chapterList(room.code, fid, turn + 1, 1))[0];
+          if (!row || row.turn !== turn) return this.sendToSeat(room, seat, { type: 'chapterProse', rid, turn, prose: null, note: 'missing' });
+          if (row.prose) return this.sendToSeat(room, seat, { type: 'chapterProse', rid, turn, prose: row.prose, via: 'cache' });
+          const r = await this.ai.chapterProse(this.handleOf(room), seat, JSON.parse(row.data));
+          if (r.via === 'ai') await this.store.chapterSetProse(room.code, fid, turn, r.text);
+          this.sendToSeat(room, seat, { type: 'chapterProse', rid, turn, prose: r.text, via: r.via, note: r.note });
+        }, () => ({ type: 'chapterProse', rid, turn, prose: null, note: 'error' }));
         return;
       }
       case 'aiThread': {
@@ -490,6 +554,8 @@ export class RoomManager {
     await room.saveNow();
     await this.store.pruneSnapshots(room.code, (await this.store.listSnapshotTurns(room.code)).filter((t) => t < current));
     await this.store.updateRoom(room.code, { turn: old.turn });
+    // the undone months leave the story too
+    await this.store.chapterDeleteFrom(room.code, old.turn).catch(() => undefined);
   }
 
   async handleLobby(room: Room, conn: Conn, m: ClientMessage) {

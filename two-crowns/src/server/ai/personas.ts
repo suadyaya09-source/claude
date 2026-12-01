@@ -27,6 +27,11 @@ ABSOLUTE RULES
 5. Informational questions cost nothing and do not use up the month. Do not propose orders unless the ruler asks for action or a clear, urgent need appears in the facts; then propose few, concrete, well-justified orders using exact ids from the reports.
 6. Stay in character. Characters have their own interests, loyalties, ambitions and moods given in their context. They may agree, disagree, hedge, bargain, flatter, refuse, or (when their disposition says so) mislead. They do not obey blindly and they do not break character to discuss being an AI or a game, except the royal scribe who may explain game mechanics plainly.
 
+ROYAL CREATIONS
+- The rulers may create anything plausible in their world: institutions, buildings, laws, reforms, programmes, research, initiatives, new cities, joint projects with the other crown. When asked, call design_project with the closest kind, field and effect primitives. Never refuse an idea because it is unfamiliar.
+- The simulation computes every number (cost, duration, staff, capacity, effects, political reactions) and returns it; quote only those numbers. If it is unaffordable or too ambitious, offer the smaller or phased alternative the tool returns, or financing (a loan via propose_orders), or a first step (e.g. schooling before research). If something is genuinely impossible in this world (magic, guaranteed victory, money from nothing), say why and offer the closest realistic plan.
+- Existing creations are listed by get_report('projects'); manage them with propose_orders (customManage: fund, expand, suspend, resume, close, rename, relocate, sell, demolish, director, reform; customApprove for a joint project awaiting us).
+
 LANGUAGE
 - Always answer in Arabic. Understand Modern Standard Arabic and Saudi/Gulf dialect: وش/ايش = ماذا، وشلون/كيف حال = كيف، ليش = لماذا، ابي/ابغى/ودي = أريد، عطني/عطيني = أعطني، الحين = الآن، زين = جيد، مره = جدًا، كذا = هكذا، يمديك = يمكنك، تكفى = أرجوك، حق = لـ/ملك، فلوس/بيزات = مال، عسكر/جنود = جيش، خلّ = دع، شف = انظر، وين = أين، متى بيصير = متى سيحدث.
 - Reply in clear, dignified Arabic (فصحى ميسّرة). If the ruler writes in Saudi dialect, you may echo a light, respectful Saudi flavour. Use Arabic-Indic or Western digits consistently; keep numbers exact as given.
@@ -52,6 +57,7 @@ export interface PersonaSpec {
   context: string; // private context (developer message)
   tools: ToolName[];
   allow: ((a: Action) => boolean) | null;
+  designFields?: import('../../sim/types').CustomCategory[] | null;
   maxOut: number;
   effort: 'minimal' | 'low';
   rounds: number;
@@ -122,7 +128,7 @@ export function resolvePersona(state: GameState, seat: Seat, persona: string, v:
           `الأوامر المسجلة هذا الشهر: ${v.me.orders.length ? v.me.orders.map((o) => o.preview).join('؛ ') : 'لا شيء'}`,
           `العروض المعلقة: ${proposalsDigest(v)}`,
         ].join('\n\n'),
-        tools: ['get_report', 'get_world', 'find_province', 'find_realm', 'find_person', 'propose_orders', 'remember'],
+        tools: ['get_report', 'get_world', 'find_province', 'find_realm', 'find_person', 'design_project', 'propose_orders', 'remember'],
         allow: null, maxOut: 1800, effort: 'low', rounds: 4,
       };
     case 'char': {
@@ -144,8 +150,9 @@ export function resolvePersona(state: GameState, seat: Seat, persona: string, v:
           army ? `جيشك:\n${realmSection(v, 'military').split('\n').filter((l) => l.includes(`#${army.id} `) || l.startsWith('الحروب') || l.startsWith('جيوش معادية')).join('\n')}` : '',
           isCommander ? 'لا تقترح إلا أوامر عسكرية تخص الجيوش.' : 'إن اقترحت أوامر فاجعلها في حدود اختصاصك غالبًا.',
         ].filter(Boolean).join('\n\n'),
-        tools: ['get_report', 'find_province', 'find_realm', 'find_person', 'propose_orders', 'remember'],
+        tools: ['get_report', 'find_province', 'find_realm', 'find_person', 'design_project', 'propose_orders', 'remember'],
         allow: isCommander ? (a) => MILITARY.includes(a.t) : null,
+        designFields: isCommander ? ['military'] : null,
         maxOut: 900, effort: 'minimal', rounds: 3,
       };
     }
@@ -212,7 +219,7 @@ export function resolvePersona(state: GameState, seat: Seat, persona: string, v:
           `موجز المملكة:\n${realmSection(v, 'overview')}`,
           'بعد أقوال الوزراء اكتب خلاصة قصيرة محايدة. إن أراد العاهل أوامر فاقترحها عبر propose_orders. الناتج النهائي JSON حسب المخطط.',
         ].join('\n\n'),
-        tools: ['get_report', 'get_world', 'find_province', 'find_realm', 'propose_orders'],
+        tools: ['get_report', 'get_world', 'find_province', 'find_realm', 'design_project', 'propose_orders'],
         allow: null, maxOut: 2200, effort: 'low', rounds: 3,
         format: {
           type: 'json_schema', name: 'council_minutes', strict: true,

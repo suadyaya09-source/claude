@@ -160,6 +160,9 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('aiCouncil'), rid: oid, topic: z.string().trim().max(1000).default('') }),
   z.object({ type: z.literal('aiNarrate'), rid: oid }),
   z.object({ type: z.literal('aiSummit'), rid: oid, text: z.string().trim().min(1).max(2000) }),
+  z.object({ type: z.literal('customPlan'), rid: oid, spec: customSpecSchema }),
+  z.object({ type: z.literal('chapters'), before: z.number().int().min(0).max(100_000).optional() }),
+  z.object({ type: z.literal('chapterProse'), rid: oid, turn: z.number().int().min(0).max(100_000) }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;

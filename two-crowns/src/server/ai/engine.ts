@@ -14,6 +14,7 @@ import { AiBudget, MODELS, costMicro, type TokenUsage } from './budget';
 import { CORE, resolvePersona, summitPersona, type PersonaSpec } from './personas';
 import { TOOL_DEFS, runTool, type Proposal, type ToolContext } from './tools';
 import { characterDetail, fallbackReport, realmSection } from './digest';
+import type { Chapter } from '../../sim/story';
 
 export interface AiReply {
   persona: string;
@@ -174,6 +175,31 @@ export class AiService {
     });
   }
 
+  /**
+   * A month of the story written as prose, from the chapter's real events only.
+   * On demand (never in the background); the caller caches the result.
+   */
+  async chapterProse(room: RoomHandle, seat: Seat, ch: Chapter): Promise<AiReply> {
+    const st = room.state();
+    const view = buildView(st, seat, { chronicleLimit: 20 });
+    const ruler = seat === 'saud' ? 'الملك سعود' : 'الملكة لينا';
+    const facts = ch.sections.map((s) => `【${s.heading}】\n${s.items.map((i) => `• ${i.date}: ${i.text}${i.because ? ` (يعود إلى ${i.because.date}: ${i.because.text})` : ''}`).join('\n')}`).join('\n\n');
+    const spec: PersonaSpec = {
+      kind: 'historian', key: `chapter:${ch.turn}`, title: `الفصل ${ch.number}: ${ch.title}`,
+      context: [
+        `أنت مؤرخ يكتب فصلًا من سيرة ${ruler} بأسلوب رواية تاريخية رصينة: جمل متنوعة الطول، صور حسية من المكان والفصل، بلا مبالغة ولا عبارات جاهزة مكررة ("في خضم"، "لم يكن يعلم"، "وهكذا"...).`,
+        'اكتب 180–320 كلمة. الفصل الهادئ يُكتب هادئًا، والأزمة متوترة، والحرب قاتمة. ابدأ بما يهم الحاكم أكثر.',
+        'استعمل الوقائع أدناه فقط. لا تخترع حدثًا أو رقمًا أو نتيجة أو حوارًا لم يحدث. إن ذكرت شخصًا فبما فعله في الوقائع. اذكر الأسباب حين تُذكر ("يعود إلى").',
+        `الفصل ${ch.number} — ${ch.date} — «${ch.title}» — الشدة: ${ch.intensity}.`,
+        `الوقائع:\n${facts || 'شهر بلا وقائع مدونة تُذكر.'}`,
+        `أرقام الشهر: الخزينة ${ch.figures.treasury}، صافي الشهر ${ch.figures.net}، الجيش ${ch.figures.army}، الاستقرار ${ch.figures.stability}، الطعام ${ch.figures.foodMonths} شهر.`,
+      ].join('\n\n'),
+      tools: [], allow: null, maxOut: 1300, effort: 'minimal', rounds: 1,
+    };
+    const key = sha([room.code, seat, 'chapter', ch.turn].join('|'));
+    return this.dedupe(key, () => this.converse(room, seat, spec, view, { messages: [], memory: [] }, 'اكتب الفصل.'));
+  }
+
   /** The shared Saud–Lina meeting: one thread both crowns can read. */
   async summit(room: RoomHandle, seat: Seat, text: string): Promise<AiReply> {
     const st = room.state();
@@ -217,7 +243,7 @@ export class AiService {
     if (!this.available()) return this.fallback(spec, view, text, base, this.budget.configured() ? 'disabled' : 'not_configured');
     if (this.limited(rateKey)) return { ...this.fallback(spec, view, text, base, 'rate'), note: 'rate' };
 
-    const ctx: ToolContext = { state: room.state, seat, view: () => buildView(room.state(), seat, { chronicleLimit: 40 }), allow: spec.allow, proposals: [], memory: [...thread.memory] };
+    const ctx: ToolContext = { state: room.state, seat, view: () => buildView(room.state(), seat, { chronicleLimit: 40 }), allow: spec.allow, designFields: spec.designFields ?? null, proposals: [], memory: [...thread.memory] };
     const tools = spec.tools.map((t) => TOOL_DEFS[t]);
     const history = thread.messages.slice(-HISTORY).map((m) => ({ role: m.role, content: (m.seat ? `${m.seat === 'saud' ? 'الملك سعود' : 'الملكة لينا'}: ` : '') + m.text.slice(0, MSG_CHARS) }));
     const memory = ctx.memory.length ? `\n\nذاكرتك الدائمة عن هذا العاهل:\n- ${ctx.memory.join('\n- ')}` : '';
@@ -234,7 +260,7 @@ export class AiService {
       const last = round === spec.rounds - 1;
       // last round: no more reading, but the ruler's orders can still be prepared
       // (structured answers such as council minutes must end with their JSON: no tools then)
-      const roundTools = last ? (spec.format ? [] : tools.filter((t) => t.name === 'propose_orders')) : tools;
+      const roundTools = last ? (spec.format ? [] : tools.filter((t) => t.name === 'propose_orders' || t.name === 'design_project')) : tools;
       const payloadChars = CORE.length + JSON.stringify(input).length + JSON.stringify(roundTools).length;
       const hold = await this.budget.reserve(payloadChars, spec.maxOut);
       if (!hold) return { ...this.fallback(spec, view, text, base, 'budget'), proposals: ctx.proposals.filter((p) => p.ok).length ? ctx.proposals : [] };
@@ -316,7 +342,8 @@ export class AiService {
         body = realmSection(view, 'advice');
         break;
       case 'historian':
-        body = realmSection(view, 'events');
+        // a chapter request carries its facts in the context; without AI they are shown as recorded
+        body = spec.key.startsWith('chapter:') ? spec.context.split('الوقائع:\n')[1]?.split('\n\nأرقام الشهر')[0] ?? realmSection(view, 'events') : realmSection(view, 'events');
         break;
       case 'summit':
         body = 'دوّن الأمين ما قيل، ولا تعليق لديه الآن.';

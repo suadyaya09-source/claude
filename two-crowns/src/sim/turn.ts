@@ -3,6 +3,7 @@
 // and then the world advances by one month (or a fortnight in emergencies).
 
 import { customStep } from './custom';
+import { storyStep } from './story';
 import { DAYS_PER_YEAR, DIFFICULTY, GOVERNMENTS, BUILDING_INFO } from './constants';
 import { aiTurn, DEFAULT_PROFILE, type AIProfile } from './ai';
 import { applyAction } from './actions';
@@ -158,6 +159,7 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
   // 7. books, demography and sanity
   for (const f of state.factions) f.ledger.end = f.treasury;
   if (!opts.skipInvariants) checkInvariants(state, popBefore);
+  storyStep(state, firstEvent); // connect this month's real events into story arcs and biographies
   pruneEvents(state);
   state.rng = rng.s;
   state.transient = undefined;

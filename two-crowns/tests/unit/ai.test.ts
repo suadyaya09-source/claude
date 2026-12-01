@@ -183,9 +183,31 @@ describe('royal decree', () => {
     S.send({ type: 'ai', rid: r, persona: 'scribe', text: 'زيد الصرف على التعليم لأعلى مستوى وجهز الأمر' });
     const m = await S.waitFor((x) => x.type === 'aiReply' && x.rid === r);
     expect(mock.calls.length - n0).toBe(4);
-    expect(mock.calls[mock.calls.length - 1].body.tools.map((t: any) => t.name)).toEqual(['propose_orders']);
+    expect(mock.calls[mock.calls.length - 1].body.tools.map((t: any) => t.name)).toEqual(['design_project', 'propose_orders']);
     expect(m.reply.proposals[0]).toMatchObject({ ok: true, action: { t: 'setSpending', kind: 'education', level: 2 } });
     expect(m.reply.text).toContain('الأوامر');
+  });
+
+  it('designs a creation through design_project, with every number computed by the simulation', async () => {
+    const v = S.lastView();
+    mock.setScript((body) => {
+      if (!hasToolOutputs(body)) return { output: [call('design_project', { name: 'أكاديمية التجنيد والتأهيل العسكري', kind: 'institution', category: 'military', scale: 'medium', location: null, purpose: 'تدريب الجنود والضباط', effects: [{ target: 'armyTraining', group: null, building: null }, { target: 'officers', group: null, building: null }, { target: 'health', group: null, building: null }], reactions: [{ group: 'soldiers', sign: 1 }], phased: false, joint_with_other_crown: false, our_share: null, benefits: ['جيش أكفأ'], drawbacks: ['كلفة تشغيل'], risks: ['فساد'], milestones: ['التخرج الأول'] })] };
+      return { output: [msg('أعددت تصميم الأكاديمية للعرض.')] };
+    });
+    const r = nextRid();
+    S.send({ type: 'command', rid: r, text: 'آمر ببناء أكاديمية تجنيد وتأهيل عسكري لتدريب الجنود والضباط ورفع كفاءة الجيش' });
+    const m = await S.waitFor((x) => x.type === 'interpretation' && x.rid === r);
+    const p = m.previews.find((x: any) => x.action.t === 'customFound');
+    expect(p.ok).toBe(true);
+    expect(p.action.spec.location).toBe(v.realm.capital);
+    expect(p.action.spec.effects.map((e: any) => e.target)).toEqual(['armyTraining', 'officers']); // a military academy cannot claim health effects
+    expect(p.plan.cost).toBeGreaterThan(1000);
+    expect(p.plan.months).toBeGreaterThan(1);
+    const toolOut = toolOutputs(mock.calls[mock.calls.length - 1].body).join('\n');
+    expect(toolOut).toContain(`الكلفة ${p.plan.cost}`);
+    // confirming queues one order; the simulation re-plans it when the month resolves
+    S.send({ type: 'order', oid: 'found_academy_1', action: p.action });
+    await S.waitFor((x) => x.type === 'ack' && x.oid === 'found_academy_1' && x.ok);
   });
 
   it('falls back to the simulation report when the AI is disabled', async () => {
