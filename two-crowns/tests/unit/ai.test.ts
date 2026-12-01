@@ -418,6 +418,38 @@ describe('council, historian, summit, dedupe, errors', () => {
   }, 40000);
 });
 
+describe('story chapters through the server', () => {
+  it('gives each crown its own chapter when the month ends, lists them, and writes prose on demand', async () => {
+    const v0 = S.lastView();
+    const turn = v0.meta.turn;
+    S.send({ type: 'ready', ready: true, turn });
+    L.send({ type: 'ready', ready: true, turn });
+    const cs = await S.waitFor((x) => x.type === 'chapter' && x.chapter.turn === turn, 30000);
+    const cl = await L.waitFor((x) => x.type === 'chapter' && x.chapter.turn === turn, 30000);
+    expect(cs.chapter.number).toBeGreaterThanOrEqual(1);
+    expect(cs.chapter.title.length).toBeGreaterThan(2);
+    // Lina's private tax order never appears in Saud's chapter
+    expect(JSON.stringify(cs.chapter)).not.toContain('13.7');
+    expect(cl.chapter.turn).toBe(turn);
+    S.send({ type: 'chapters' });
+    const list = await S.waitFor((x) => x.type === 'chapters');
+    expect(list.chapters[0].turn).toBe(turn);
+    mock.setScript(() => ({ output: [msg('في ذلك الشهر سار العمل في الورش، وانتظر الناس ما ستأتي به الأيام.')] }));
+    const r = nextRid();
+    S.send({ type: 'chapterProse', rid: r, turn });
+    const p = await S.waitFor((x) => x.type === 'chapterProse' && x.rid === r);
+    expect(p.prose).toContain('في ذلك الشهر');
+    // the prose request carries the chapter's real facts, and the result is cached
+    expect(JSON.stringify(mock.calls[mock.calls.length - 1].body)).toContain(cs.chapter.title);
+    const n0 = mock.calls.length;
+    const r2 = nextRid();
+    S.send({ type: 'chapterProse', rid: r2, turn });
+    const p2 = await S.waitFor((x) => x.type === 'chapterProse' && x.rid === r2);
+    expect(p2.via).toBe('cache');
+    expect(mock.calls.length).toBe(n0);
+  }, 60000);
+});
+
 describe('fallback reports (no AI at all)', () => {
   it('builds a full Arabic report from the fog-of-war view', () => {
     const g = game('fallback');
