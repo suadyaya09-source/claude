@@ -34,6 +34,8 @@ const MIME: Record<string, string> = {
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
+  // browsers only honour this over HTTPS (production); ignored on local http
+  'Strict-Transport-Security': 'max-age=15552000',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',

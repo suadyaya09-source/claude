@@ -149,7 +149,8 @@ check('decree became queued orders', /[١٢٣٤٥٦٧٨٩1-9]/.test(orderCount ?
 // --- both end the month
 const dateBefore = await S.textContent('.topbar .date');
 await S.click('.endturn .btn:first-child');
-await S.waitForTimeout(300);
+// the button changes once the server has registered Saud as ready (a network round trip)
+await S.waitForFunction(() => document.querySelector('.endturn .btn')?.textContent?.includes('بانتظار'), null, { timeout: 5000 * SLOW }).catch(() => undefined);
 const waiting = await S.textContent('.endturn .btn:first-child');
 check('Saud waits for Lina', waiting.includes('بانتظار'), waiting);
 await L.click('.endturn .btn:first-child');
