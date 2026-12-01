@@ -150,6 +150,7 @@ WebSocket channel, so it needs a host that supports WebSockets and a
 persistent disk (or PostgreSQL). GitHub Pages cannot host it.
 
 - **Docker** (any host): `docker build -t two-crowns . && docker run -p 8080:8080 -v tc-data:/data two-crowns`
+- **Railway** (PostgreSQL): from `two-crowns/`, run `railway init`, then `railway add --database postgres`, then `railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'`, then `railway up --service web`, then `railway domain --service web`. `railway.json` sets the Dockerfile build, one replica and the `/api/health` check. Railway sets `PORT` itself.
 - **Render**: create a Blueprint from `two-crowns/render.yaml`. It sets up a web service with a 1 GB disk mounted at `/data`. Optionally add `ANTHROPIC_API_KEY`, or add a Render Postgres instance and set `DATABASE_URL`.
 - **Fly.io**: run `fly launch --no-deploy --copy-config`, then `fly volumes create tc_data --size 1`, then `fly deploy` (config in `fly.toml`).
 

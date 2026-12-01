@@ -18,7 +18,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
-VOLUME ["/data"]
+# No VOLUME directive: Railway rejects it. With SQLite, mount a volume at /data
+# (docker run -v tc-data:/data …); with DATABASE_URL set, nothing is stored on disk.
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/api/health || exit 1
 CMD ["node", "--disable-warning=ExperimentalWarning", "dist-server/main.js"]
