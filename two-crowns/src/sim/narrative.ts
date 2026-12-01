@@ -24,6 +24,11 @@ function pick<T>(seed: number, arr: T[]): T {
   return arr[Math.floor(hashNoise(seed, 'n') * arr.length)];
 }
 
+/** Arabic preposition لـ: «للأرجوان» not «لـالأرجوان». */
+export function li(name: string): string {
+  return name.startsWith('ال') ? 'لل' + name.slice(2) : 'ل' + name;
+}
+
 function fname(state: GameState, id: number): string {
   if (id < 0) return 'قوم بلا راية';
   return state.factions[id]?.name ?? '؟';
@@ -80,7 +85,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
     case 'opening.dispute':
       return out(`ورث العرشان نزاعًا قديمًا على ${pname(state, d.prov)}: يحكمها ${fshort(state, d.holder)}، ويرى ${fshort(state, d.claimant)} أنها من أرضه.`, 'bad');
     case 'opening.tribute':
-      return out(`تدفع ${fname(state, d.payer)} جزية سنوية لـ${fname(state, d.to)} بموجب معاهدة خضوع قديمة، والأعيان يرون فيها عارًا.`, 'bad');
+      return out(`تدفع ${fname(state, d.payer)} جزية سنوية ${li(fname(state, d.to))} بموجب معاهدة خضوع قديمة، والأعيان يرون فيها عارًا.`, 'bad');
     case 'opening.truce':
       return out(`هدنة هشة تفصل ${fname(state, d.a)} عن ${fname(state, d.b)} بعد حرب لم تُنسَ؛ تنتهي في ${dateStr(state, d.until)}.`, 'bad');
     case 'opening.tolls':
@@ -108,7 +113,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       for (const fz of d.fates ?? []) t += ` ${fz.fate === 'killed' ? 'سقط' : 'أُسر'} القائد ${cname(state, fz.char)}.`;
       const smallWon = (d.winner === d.att ? d.menA : d.menD) < (d.winner === d.att ? d.menD : d.menA) * 0.8;
       const good = mine ? (ev.factions[0] === viewer ? d.winner === d.att : d.winner === d.def) : false;
-      const head = d.menA + d.menD > 8000 ? (smallWon ? `نصر لـ${win} على قلة العدد في ${pname(state, d.prov)}` : `نصر لـ${win} على ${lose} عند ${pname(state, d.prov)}`) : null;
+      const head = d.menA + d.menD > 8000 ? (smallWon ? `نصر ${li(win)} على قلة العدد في ${pname(state, d.prov)}` : `نصر ${li(win)} على ${lose} عند ${pname(state, d.prov)}`) : null;
       return out(t, mine ? (good || d.winner === viewer ? 'good' : 'bad') : 'neutral', head);
     }
     case 'army.surrendered':
@@ -118,7 +123,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
     case 'army.desertion':
       return out(`فرّ ${num(d.n)} من جند ${d.army} عائدين إلى قراهم${d.arrears > 0.5 ? ' بعد أن تأخرت رواتبهم' : ''}.`, 'bad');
     case 'navalBattle':
-      return out(`التقت أساطيل ${fshort(state, d.a)} و${fshort(state, d.b)}؛ غرقت ${num(d.lossA)} سفن لـ${fshort(state, d.a)} و${num(d.lossB)} لـ${fshort(state, d.b)}، والغلبة لـ${fshort(state, d.winner)}.`, 'neutral');
+      return out(`التقت أساطيل ${fshort(state, d.a)} و${fshort(state, d.b)}؛ غرقت ${num(d.lossA)} سفن ${li(fshort(state, d.a))} و${num(d.lossB)} ${li(fshort(state, d.b))}، والغلبة ${li(fshort(state, d.winner))}.`, 'neutral');
     case 'siege.start':
       return out(`ضرب ${fshort(state, d.by)} الحصار على ${pname(state, d.prov)} بنحو ${num(d.men)} رجل.`, mine && d.by !== viewer ? 'bad' : 'neutral');
     case 'siege.lifted':
@@ -211,7 +216,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       if (t.cede?.length) parts.push(`تنازل ${fshort(state, d.loser)} عن ${t.cede.map((p: number) => pname(state, p)).join('، ')}`);
       if (t.reparations) parts.push(`غرامة ${gold(t.reparations)}`);
       if (t.tribute) parts.push(`جزية شهرية ${gold(t.tribute)}`);
-      if (t.tributary) parts.push(`خضوع ${fshort(state, d.loser)} لـ${fshort(state, d.winner)}`);
+      if (t.tributary) parts.push(`خضوع ${fshort(state, d.loser)} ${li(fshort(state, d.winner))}`);
       return out(`صلح بين ${fshort(state, d.winner)} و${fshort(state, d.loser)}${parts.length ? ': ' + parts.join('؛ ') : ' بلا شروط'}.`, d.winner === viewer ? 'good' : d.loser === viewer ? 'bad' : 'neutral', t.cede?.length ? `${fshort(state, d.loser)} يتنازل عن أرض في صلح مع ${fshort(state, d.winner)}` : null);
     }
     case 'coalition':
@@ -241,7 +246,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
     case 'mine.poor':
       return out(`عرق الفضة في ${pname(state, d.prov)} نفد سريعًا. ضاع الاستثمار.`, 'bad');
     case 'promise.broken':
-      return out(d.group ? `نسي العرش وعده لـ${GROUP_AR[d.group as keyof typeof GROUP_AR]}، وهم لم ينسوا.` : `${cname(state, d.char)} يرى أن العرش أخلف وعده.`, 'bad');
+      return out(d.group ? `نسي العرش وعده ${li(GROUP_AR[d.group as keyof typeof GROUP_AR])}، وهم لم ينسوا.` : `${cname(state, d.char)} يرى أن العرش أخلف وعده.`, 'bad');
     case 'pretender.returned':
       return out(`عاد ${cname(state, d.char)} من سفارته البعيدة.`, 'neutral');
     case 'claim.new':
@@ -251,7 +256,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
     case 'building.decayed':
       return out(`تداعت ${BUILDING_INFO[d.building as keyof typeof BUILDING_INFO]?.ar ?? ''} في ${pname(state, d.prov)} لقلة الصيانة.`, 'bad');
     case 'spy.caught':
-      return out(d.by === viewer ? `قُبض على جاسوس لـ${fshort(state, d.from)}.` : `قُبض على أحد عملائنا في ${fshort(state, d.by)}.`, d.by === viewer ? 'good' : 'bad');
+      return out(d.by === viewer ? `قُبض على جاسوس ${li(fshort(state, d.from))}.` : `قُبض على أحد عملائنا في ${fshort(state, d.by)}.`, d.by === viewer ? 'good' : 'bad');
     case 'sabotage':
       return out(`تخريب في ${pname(state, d.prov)}${d.culprit >= 0 ? `؛ الأدلة تشير إلى ${fshort(state, d.culprit)}` : ''}.`, 'bad');
     case 'investigation':
@@ -261,7 +266,7 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
     case 'celebration':
       return out(`أقام ${ruler(state, d.faction)} ${d.kind === 'festival' ? 'احتفالات عامة' : d.kind === 'tournament' ? 'سباقًا للفرسان' : 'وليمة للأعيان'}.`, 'good');
     case 'abdication':
-      return out(`تنازل ${cname(state, d.old)} عن عرش ${fname(state, d.faction)} لـ${cname(state, d.heir)}.`, 'neutral', 'تنازل عن العرش');
+      return out(`تنازل ${cname(state, d.old)} عن عرش ${fname(state, d.faction)} ${li(cname(state, d.heir))}.`, 'neutral', 'تنازل عن العرش');
     case 'bilateral.transfer':
       return out(`أرسل ${d.from === 'saud' ? 'الملك سعود' : 'الملكة لينا'}: ${d.items}.`, 'good');
     case 'bilateral.aid':
