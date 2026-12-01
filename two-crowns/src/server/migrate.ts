@@ -20,6 +20,13 @@ export function migrateState(raw: any): GameState {
     for (const f of s.factions) f.ledgerPrev ??= { income: {}, expense: {}, start: f.treasury, end: f.treasury };
     s.version = 3;
   }
+  // v3 -> v4: royal creations (custom institutions) and story arcs. Nothing is
+  // invented for older campaigns: they simply start with none.
+  if (s.version < 4) {
+    s.customs ??= [];
+    s.arcs ??= [];
+    s.version = 4;
+  }
   s.transient = undefined;
   return s as GameState;
 }

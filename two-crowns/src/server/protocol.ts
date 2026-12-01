@@ -2,7 +2,7 @@
 // without passing these schemas (and then the simulation's own feasibility checks).
 
 import { z } from 'zod';
-import { BUILDINGS, PORTFOLIOS, UNIT_TYPES } from '../sim/types';
+import { BUILDINGS, CUSTOM_CATEGORIES, CUSTOM_KINDS, CUSTOM_OPS, CUSTOM_SCALES, EFFECT_TARGETS, GROUPS, PORTFOLIOS, UNIT_TYPES } from '../sim/types';
 
 const id = z.number().int().min(0).max(10_000_000);
 const money = z.number().finite().min(0).max(10_000_000);
@@ -16,6 +16,23 @@ const peaceTerms = z.object({
   tributeMonths: z.number().int().min(0).max(600),
   white: z.boolean(),
   tributary: z.boolean(),
+});
+
+const shortText = (n: number) => z.string().max(n);
+export const customSpecSchema = z.object({
+  name: shortText(60),
+  kind: z.enum(CUSTOM_KINDS),
+  category: z.enum(CUSTOM_CATEGORIES),
+  scale: z.enum(CUSTOM_SCALES),
+  location: id,
+  purpose: shortText(300).default(''),
+  effects: z.array(z.object({ target: z.enum(EFFECT_TARGETS), group: z.enum(GROUPS).optional(), building: z.enum(BUILDINGS).optional() })).max(3),
+  reactions: z.array(z.object({ group: z.enum(GROUPS), sign: z.union([z.literal(1), z.literal(-1)]) })).max(3).default([]),
+  phased: z.boolean().default(false),
+  partner: z.enum(['saud', 'lina']).nullable().optional(),
+  share: z.number().min(0.3).max(0.7).optional(),
+  director: id.optional(),
+  notes: z.object({ benefits: z.array(shortText(160)).max(5).optional(), drawbacks: z.array(shortText(160)).max(5).optional(), risks: z.array(shortText(160)).max(5).optional(), milestones: z.array(shortText(160)).max(5).optional() }).optional(),
 });
 
 export const actionSchema = z.discriminatedUnion('t', [
@@ -86,6 +103,10 @@ export const actionSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('shareIntel'), reportId: id }),
   z.object({ t: z.literal('summit'), agenda: z.string().max(300) }),
   z.object({ t: z.literal('setPace'), pace: z.enum(['month', 'fortnight']) }),
+  // royal creations: the design only; the simulation computes every number again when it runs
+  z.object({ t: z.literal('customFound'), spec: customSpecSchema }),
+  z.object({ t: z.literal('customManage'), id, op: z.enum(CUSTOM_OPS), level: z.number().finite().min(0).max(2).optional(), name: z.string().max(60).optional(), province: id.optional(), char: id.optional() }),
+  z.object({ t: z.literal('customApprove'), id, accept: z.boolean() }),
 ]);
 
 const emblem = z

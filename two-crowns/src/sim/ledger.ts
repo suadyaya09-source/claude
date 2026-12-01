@@ -7,6 +7,7 @@ export const INCOME_SOURCES = new Set([
   'landTax', 'tradeTax', 'pollTax', 'noblesTax', 'craftTax', // taxation
   'loan', 'seigniorage', 'tribute', 'loot', 'transfer', 'gift', 'ransom', 'reparations', 'aid', 'confiscation',
   'subsidy', 'refund', 'grainSale', 'project', 'loanReturn', 'windfall',
+  'institution', 'sale', // fees and charges collected by royal creations; sale of an institution
 ]);
 
 export const EXPENSE_SINKS = new Set([
@@ -14,6 +15,7 @@ export const EXPENSE_SINKS = new Set([
   'tribute', 'construction', 'recruitment', 'ships', 'drill', 'foodImport', 'grainPurchase', 'gift', 'transfer', 'aid',
   'reward', 'celebration', 'patronage', 'reparations', 'ransom', 'arrears', 'project', 'restoration', 'bribe', 'loanOut',
   'investigation', 'decision', 'envoy', 'relief',
+  'institutionBuild', 'institutionRun', // royal creations: construction/enactment, and operation
 ]);
 
 export function credit(f: Faction, cat: string, amount: number) {

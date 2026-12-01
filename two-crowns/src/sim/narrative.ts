@@ -291,6 +291,48 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       return out(`التقرير السنوي لعام ${num(d.year)}: السكان ${num(d.pop)}، الإيرادات ${gold(d.revenue)}، النفقات ${gold(d.expenses)}، الخزينة ${gold(d.treasury)}، الدين ${gold(d.debt)}، الجيش ${num(d.army)}.`, 'neutral');
     case 'campaign.end':
       return out(d.reason === 'bothFallen' ? 'سقط العرشان. انتهت الحكاية كما لم يتمنها أحد.' : 'انتهى زمن الحملة. التاريخ سيحكم.', d.reason === 'bothFallen' ? 'grave' : 'neutral', d.reason === 'bothFallen' ? 'التاريخ يطوي صفحة التاجين' : null);
+    // ------------------------------------------------ royal creations
+    case 'custom.founded': {
+      const who = ev.factions.length > 1 ? `${fshort(state, ev.factions[0])} و${fshort(state, ev.factions[1])} معًا` : fshort(state, ev.factions[0]);
+      return out(`أعلنت ${who} إنشاء «${d.name}» في ${pname(state, d.prov)}: كلفة مقدّرة ${gold(d.cost)} على نحو ${num(d.months)} ${d.months === 1 ? 'شهر' : 'أشهر'}.${d.joint ? ' مشروع مشترك بين التاجين.' : ''}`, 'neutral', ev.important ? `«${d.name}»: مشروع كبير يبدأ في ${pname(state, d.prov)}` : null);
+    }
+    case 'custom.joined':
+      return out(`وافقت ${fshort(state, d.by)} على المشاركة في «${d.name}»، فبدأ العمل المشترك.`, 'good');
+    case 'custom.declined':
+      return out(d.expired ? `سقط عرض «${d.name}» المشترك بعد أن بقي بلا جواب.` : `رفضت ${fshort(state, d.by)} المشاركة في «${d.name}».`, 'bad');
+    case 'custom.progress':
+      return out(`بلغ العمل في «${d.name}» ${num(d.pct)}٪.`, 'neutral');
+    case 'custom.delay':
+      return out(`تأخر العمل في «${d.name}»: الأيدي العاملة لا تكفي، والمشرفون يطلبون رجالًا.`, 'bad');
+    case 'custom.overrun':
+      return out(`تجاوزت كلفة «${d.name}» التقدير بـ${gold(d.extra)}؛ صارت الكلفة الكلية نحو ${gold(d.total)}.`, 'bad');
+    case 'custom.corruption':
+      return out(`نقص من أموال «${d.name}» نحو ${gold(d.amount)} لم يظهر لها أثر في البناء. ${d.director >= 0 && state.characters[d.director] ? `والإشراف بيد ${state.characters[d.director].name}.` : ''}`, 'bad');
+    case 'custom.completed':
+      return out(`اكتمل «${d.name}» في ${pname(state, d.prov)} وبدأ عمله، بعد إنفاق ${gold(d.spent)}${d.spent > d.planned * 1.05 ? ` (وكان التقدير ${gold(d.planned)})` : ''}.`, 'good', ev.important ? `«${d.name}» يفتح أبوابه في ${pname(state, d.prov)}` : null);
+    case 'custom.graduate': {
+      const ch = state.characters[d.char];
+      const what = d.kind === 'officers' ? 'ضابطًا' : d.kind === 'scholars' ? 'عالمًا' : 'إداريًا';
+      return out(`تخرّج ${ch?.name ?? 'أحدهم'} في «${d.name}» ${what}${d.stat >= 16 ? '، ويتحدث أساتذته عن موهبة لم يروا مثلها' : ''}.`, d.stat >= 16 ? 'good' : 'neutral', ev.important ? `«${d.name}» يخرّج موهبة نادرة` : null);
+    }
+    case 'custom.breakthrough':
+      return out(`اكتشاف في «${d.name}»: ${d.what}.`, 'good', `«${d.name}»: اكتشاف يغيّر المملكة`);
+    case 'custom.decline':
+      return out(`ضعف أداء «${d.name}» (نحو ${num(d.efficiency)}٪ مما ينبغي): المال قليل أو الإدارة سيئة.`, 'bad');
+    case 'custom.collapsed':
+      return out(`انهار «${d.name}» بعد عام من الإهمال، وذهب ما أُنفق عليه (${gold(d.spent)}).`, 'grave', `«${d.name}» يغلق أبوابه بعد انهيار طويل`);
+    case 'custom.abandoned':
+      return out(`تُرك «${d.name}» ناقصًا عند ${num(d.progress)}٪ بعد أن انقطع عنه المال؛ ضاع ما أُنفق (${gold(d.spent)}).`, 'grave', `مشروع «${d.name}» يُترك ناقصًا`);
+    case 'custom.destroyed':
+      return out(`دُمّر «${d.name}» في الحرب بعد سقوط ${pname(state, d.prov)}.`, 'grave', `الحرب تأتي على «${d.name}»`);
+    case 'custom.closed':
+      return out(`${d.how === 'demolish' ? 'هُدم' : 'أُغلق'} «${d.name}» بأمر العرش.`, 'neutral');
+    case 'custom.sold':
+      return out(`بيع «${d.name}» للتجار بـ${gold(d.price)}.`, 'neutral');
+    case 'custom.suspended':
+      return out(`عُلّق العمل في «${d.name}».`, 'neutral');
+    case 'custom.resumed':
+      return out(`استُؤنف العمل في «${d.name}».`, 'neutral');
     default:
       return out(`حدث: ${ev.type}`, 'neutral');
   }

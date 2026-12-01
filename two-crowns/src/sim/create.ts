@@ -767,6 +767,8 @@ function buildState(opts: CreateOptions, cells: Cell[], pl: Placement, rng: Rng,
     over: false,
     geoVersion,
     processed: [],
+    customs: [],
+    arcs: [],
     invariantErrors: [],
     demo: { births: 0, deaths: 0, killed: 0, starved: 0, executed: 0, emigrated: 0, immigrated: 0 },
   };

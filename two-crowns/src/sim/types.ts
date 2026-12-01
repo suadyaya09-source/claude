@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export type Seat = 'saud' | 'lina';
 export const SEATS: Seat[] = ['saud', 'lina'];
@@ -338,6 +338,10 @@ export interface Character {
   exiled: boolean;
   portrait: number; // seed
   lastPromiseDay: number;
+  /** where this person came from, when the world produced them (e.g. a royal academy) */
+  origin?: { custom: number; event: number };
+  /** milestones of this life, in order (career, achievements, disgrace) */
+  bio?: { day: number; text: string; event?: number }[];
 }
 
 export interface Family {
@@ -494,6 +498,9 @@ export interface GameEvent {
   data: Record<string, any>;
   important?: boolean;
   cinematic?: string;
+  /** the earlier event this one follows from (causal chain), and the story arc it belongs to */
+  cause?: number;
+  arc?: number;
 }
 
 export interface DecisionOption {
@@ -712,7 +719,97 @@ export type Action =
   | { t: 'seekRefuge'; host: number }
   | { t: 'shareIntel'; reportId: number }
   | { t: 'summit'; agenda: string }
-  | { t: 'setPace'; pace: 'month' | 'fortnight' };
+  | { t: 'setPace'; pace: 'month' | 'fortnight' }
+  | { t: 'customFound'; spec: CustomSpec }
+  | { t: 'customManage'; id: number; op: CustomOp; level?: number; name?: string; province?: number; char?: number }
+  | { t: 'customApprove'; id: number; accept: boolean };
+
+// ------------------------------------------------------------ royal creations
+// Institutions, buildings, laws, reforms, programmes, research and cities that
+// the rulers invent in their own words. The design (what it is for, where, how
+// big) comes from the player (or the AI reading the player's words); every
+// number — cost, time, staff, capacity, effect sizes — is computed and bounded
+// by the simulation (src/sim/custom.ts).
+export const CUSTOM_KINDS = ['institution', 'building', 'law', 'reform', 'program', 'research', 'initiative', 'city'] as const;
+export type CustomKind = (typeof CUSTOM_KINDS)[number];
+export const CUSTOM_CATEGORIES = ['military', 'economy', 'trade', 'finance', 'education', 'health', 'agriculture', 'infrastructure', 'intelligence', 'governance', 'justice', 'diplomacy', 'culture', 'religion', 'welfare'] as const;
+export type CustomCategory = (typeof CUSTOM_CATEGORIES)[number];
+export const CUSTOM_SCALES = ['small', 'medium', 'large', 'grand'] as const;
+export type CustomScale = (typeof CUSTOM_SCALES)[number];
+export const EFFECT_TARGETS = [
+  'armyTraining', 'armyMorale', 'armyEquipment', 'manpower', 'officers', 'literacy', 'scholars', 'officials', 'health', 'prosperity', 'trade',
+  'harvest', 'unrest', 'provinceLoyalty', 'legitimacy', 'prestige', 'corruption', 'merchantConfidence', 'credit', 'inflation', 'intel',
+  'diplomacy', 'revenue', 'groupLoyalty', 'grantBuilding', 'capital', 'research',
+] as const;
+export type EffectTarget = (typeof EFFECT_TARGETS)[number];
+export const CUSTOM_OPS = ['fund', 'expand', 'suspend', 'resume', 'close', 'rename', 'relocate', 'sell', 'demolish', 'director', 'reform'] as const;
+export type CustomOp = (typeof CUSTOM_OPS)[number];
+
+export interface CustomEffect {
+  target: EffectTarget;
+  group?: Group; // for groupLoyalty
+  building?: Building; // for grantBuilding
+}
+
+export interface CustomSpec {
+  name: string;
+  kind: CustomKind;
+  category: CustomCategory;
+  scale: CustomScale;
+  location: number; // province id
+  purpose: string;
+  effects: CustomEffect[]; // up to 3
+  reactions: { group: Group; sign: 1 | -1 }[]; // who will welcome or resent it (up to 3)
+  phased: boolean; // slower, smaller monthly instalments
+  partner?: Seat | null; // a joint project with the other crown
+  share?: number; // our share of the costs in a joint project (0.3..0.7)
+  director?: number; // character in charge
+  notes?: { benefits?: string[]; drawbacks?: string[]; risks?: string[]; milestones?: string[] }; // descriptive only
+}
+
+export type CustomStatus = 'awaiting' | 'building' | 'active' | 'suspended' | 'closed' | 'failed' | 'destroyed' | 'sold' | 'rejected';
+
+export interface CustomEntity {
+  id: number;
+  faction: number;
+  partnerFaction: number; // -1 when not joint
+  spec: CustomSpec;
+  status: CustomStatus;
+  founded: number; // day ordered
+  originEvent: number;
+  cost: number; // planned construction / enactment cost
+  costNow: number; // after overruns
+  monthly: number; // operating cost at full funding
+  months: number; // planned duration
+  staff: number;
+  capacity: number; // trainees/graduates/beneficiaries per year
+  progress: number; // 0..1 while building
+  spent: number;
+  efficiency: number; // 0..1 actual performance
+  funding: number; // 0.25..1.5 of the operating budget (or of the building pace)
+  stall: number; // months of starved construction
+  lowMonths: number; // months of very poor performance
+  activeSince?: number;
+  graduates: number; // people trained / served so far
+  gradPts: number; // accumulator toward the next notable graduate
+  produced: number[]; // notable people it produced (character ids)
+  breakthroughs: number;
+  localCorruption: number; // 0..1 (reforms lower it)
+  damaged: number; // 0..1
+  history: { day: number; text: string; event?: number }[];
+}
+
+export interface Arc {
+  id: number;
+  key: string; // e.g. custom:12, war:3, char:88, plot:5
+  kind: 'institution' | 'war' | 'character' | 'plot' | 'promise' | 'crisis' | 'bond';
+  title: string;
+  factions: number[];
+  events: number[]; // most recent ids (capped)
+  opened: number;
+  updated: number;
+  open: boolean;
+}
 
 export interface Settings {
   difficulty: Difficulty;
@@ -774,6 +871,8 @@ export interface GameState {
   endReason?: string;
   geoVersion: string;
   processed: string[]; // recent order ids (dedupe)
+  customs: CustomEntity[];
+  arcs: Arc[];
   invariantErrors: string[];
   demo: DemoLedger; // demographic accounting for the current turn
   transient?: Transient; // per-turn scratch, cleared before saving

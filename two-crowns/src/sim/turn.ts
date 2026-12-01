@@ -2,6 +2,7 @@
 // simultaneously (in a fixed, deterministic order), every NPC realm acts,
 // and then the world advances by one month (or a fortnight in emergencies).
 
+import { customStep } from './custom';
 import { DAYS_PER_YEAR, DIFFICULTY, GOVERNMENTS, BUILDING_INFO } from './constants';
 import { aiTurn, DEFAULT_PROFILE, type AIProfile } from './ai';
 import { applyAction } from './actions';
@@ -106,6 +107,7 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
   const figs = foodStep(state, rng, dt);
   for (const f of state.factions) if (f.alive) financeStep(state, f, figs.get(f.id)!, rng, dt);
   manpowerAndConstruction(state, dt);
+  customStep(state, rng, dt);
   populationStep(state, rng, dt);
   societyStep(state, rng, dt);
   revoltStep(state, rng, dt);

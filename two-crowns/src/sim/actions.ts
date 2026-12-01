@@ -18,6 +18,7 @@ import { declareWar, endTreaty, executeProposal } from './diplomacy';
 import { candidatesFor, killCharacter } from './characters';
 import { resolveDecision } from './crises';
 import { bilateralAction } from './bilateral';
+import { approveCustom, foundCustom, manageCustom } from './custom';
 
 export interface ActionResult {
   ok: boolean;
@@ -59,6 +60,14 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
   const exileAllowed = new Set(['shareIntel', 'summit', 'setPace', 'transfer', 'aid', 'propose', 'respond', 'restore', 'gift', 'recruit', 'move', 'stance', 'seekRefuge', 'decide', 'spy', 'reward', 'envoy', 'denounce', 'fundProject', 'abdicate', 'setCommander', 'mobilize']);
   if (exiled && !exileAllowed.has(a.t)) return no('البلاط في المنفى لا يملك أدوات الحكم داخل المملكة');
   switch (a.t) {
+    // ------------------------------------------------ royal creations (any institution, law or project the ruler designs)
+    case 'customFound':
+      if (exiled) return no('البلاط في المنفى لا يبني داخل المملكة');
+      return foundCustom(state, rng, fid, a.spec, dry);
+    case 'customManage':
+      return manageCustom(state, rng, fid, a, dry);
+    case 'customApprove':
+      return approveCustom(state, fid, a.id, a.accept, dry);
     // ------------------------------------------------ economy
     case 'setTax': {
       if (!['land', 'trade', 'poll', 'nobles'].includes(a.kind) || !Number.isFinite(a.rate)) return no('نوع ضريبة غير معروف');

@@ -20,6 +20,7 @@ import { Rng } from './rng';
 import { turnDays } from './turn';
 import { PROJECT_INFO } from './bilateral';
 import { BASE_GRAIN_PRICE } from './constants';
+import { customsView } from './custom';
 
 export interface CharView {
   id: number;
@@ -47,6 +48,10 @@ export interface CharView {
   armyId?: number;
   spouse?: string;
   died?: string;
+  /** public milestones of this life (appointments, graduation, victories, disgrace) */
+  bio?: { date: string; text: string }[];
+  /** the royal creation that produced this person, if any */
+  origin?: string;
 }
 
 export interface ProvView {
@@ -201,6 +206,7 @@ export interface PlayerView {
   bilateral: any;
   chronicle: Narrated[];
   news: Narrated[];
+  customs: ReturnType<typeof customsView>;
   tradeRoutes: { id: number; name: string; path: number[]; disrupted: boolean }[];
   climate: { zone: number; rain: number; drought: number }[];
   end?: any;
@@ -262,6 +268,8 @@ export function charView(state: GameState, c: Character, viewer: Faction, own: b
     armyId: own ? c.armyId : undefined,
     spouse: sp ? sp.name : undefined,
     died: c.alive ? undefined : dateStr(state, c.died ?? state.day),
+    bio: (c.bio ?? []).slice(-12).map((b) => ({ date: dateStr(state, b.day), text: b.text })),
+    origin: c.origin ? state.customs?.find((x) => x.id === c.origin!.custom)?.spec.name : undefined,
   };
 }
 
@@ -598,6 +606,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     bilateral,
     chronicle,
     news,
+    customs: customsView(state, fid),
     tradeRoutes: state.tradeRoutes.map((r) => ({ id: r.id, name: r.name, path: r.path, disrupted: r.disrupted })),
     climate: state.climate.map((c, i) => ({ zone: i, rain: r2(c.rain), drought: c.droughtYears })),
   };
