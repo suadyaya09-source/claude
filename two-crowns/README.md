@@ -21,11 +21,17 @@ fall for good. Both can fall in the same campaign.
 
 ## Playing: how Saud and Lina join the same campaign
 
-> **Deployment status:** the game is **not deployed to a public URL yet**. No
-> hosting account was connected to this session, so there was nothing to
-> deploy to. Everything needed to deploy is in this folder (see
-> [Deploying](#deploying)); once it runs on a host, the steps below work from
-> any two phones.
+> **Play now: <https://two-crowns.onrender.com>** — open it on both phones.
+> It runs at **$0/month**: a Render *Free* web service (Frankfurt) for the game
+> server, the client and WebSocket multiplayer, plus a Neon *Free* PostgreSQL
+> database (Frankfurt) where every campaign is stored permanently. On the free
+> plan the server goes to sleep after 15 minutes without players; the first
+> visit after that takes up to about a minute while it wakes (the game shows
+> «الخادم يستيقظ من السكون…» and reconnects by itself). Nothing is lost while it
+> sleeps. Details in [Deploying](#deploying).
+>
+> **نصيحة للآيفون:** من Safari اضغطا «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»؛ تُحفظ
+> الحملة على الهاتف نفسه، فاستعملا دائمًا المتصفح أو الأيقونة نفسها.
 
 **بالعربية**
 
@@ -149,9 +155,61 @@ The game is one long-running Node process that serves both the client and the
 WebSocket channel, so it needs a host that supports WebSockets and a
 persistent disk (or PostgreSQL). GitHub Pages cannot host it.
 
+### The live deployment ($0/month)
+
+| Part | Service | Plan | Where |
+|---|---|---|---|
+| Game server, client, WebSockets | Render web service `two-crowns` (Docker, this folder) | Free | Frankfurt |
+| Campaign storage | Neon PostgreSQL 17, project `two-crowns` | Free (0.25 CU, scale to zero) | AWS eu-central-1 (Frankfurt) |
+
+URL: <https://two-crowns.onrender.com>. HTTPS is provided by Render. The
+server and the database sit in the same city, and Frankfurt is the closest
+region of both providers to the Gulf.
+
+Service settings (also in `render.yaml`): `DATABASE_URL` (the Neon connection
+string, stored as a secret on Render), `SAVE_DEBOUNCE_MS=1000`,
+`PG_POOL_MAX=4`, `NODE_OPTIONS=--max-old-space-size=384`, health check
+`/api/health`, one instance, auto-deploy off. To ship a new version: push to
+the branch, then **Manual Deploy → Deploy latest commit** in the Render
+dashboard. Render's own free PostgreSQL is deliberately not used because it
+is deleted after 30 days.
+
+How the code copes with free hosting:
+
+- **Secure database connection**: TLS with full certificate and host-name
+  verification (`sslmode=verify-full`). SCRAM channel binding is used when the
+  URL asks for it.
+- **Database that sleeps**: Neon suspends after 5 idle minutes and closes every
+  connection. The pool handles closed connections without crashing, and
+  queries that fail because the connection dropped are retried with backoff
+  (orders stay de-duplicated even then). Start-up waits up to about two minutes
+  for the database. Idle connections close after 20 s so the database can
+  actually go to sleep, which saves free compute hours.
+- **Server that sleeps**: Render stops the server after 15 minutes without
+  traffic and sends SIGTERM first; every campaign is saved before exit (and
+  within one second of every change anyway). The next visit wakes it in about
+  a minute.
+- **Phones**: the client reconnects automatically with backoff and never gives
+  up. It reconnects at once when the phone returns to the app or switches
+  network, detects dead "half-open" sockets, re-sends unacknowledged orders and
+  letters (the server de-duplicates them), retries room creation and joining
+  while the server wakes, and pings the server as soon as the app opens.
+- **Free-tier budget**: a full 40-year campaign stores about 35 MB (the last 30
+  turns plus one snapshot per year, gzip-compressed, about 0.2–0.7 MB each), so
+  Neon's 0.5 GB holds many campaigns. The database runs only while someone is
+  playing (0.25 CU, so 100 CU-hours ≈ 400 hours of play a month). One
+  always-on Render service fits in the 750 free instance hours a month.
+
+Known effects of the free plan: the first open after a quiet period is slow,
+as described above. A deploy or restart briefly (about one second) runs the
+old and the new server side by side, so deploy when nobody is in the middle of
+a turn.
+
+### Other hosts
+
 - **Docker** (any host): `docker build -t two-crowns . && docker run -p 8080:8080 -v tc-data:/data two-crowns`
-- **Railway** (PostgreSQL): from `two-crowns/`, run `railway init`, then `railway add --database postgres`, then `railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'`, then `railway up --service web`, then `railway domain --service web`. `railway.json` sets the Dockerfile build, one replica and the `/api/health` check. Railway sets `PORT` itself.
-- **Render**: create a Blueprint from `two-crowns/render.yaml`. It sets up a web service with a 1 GB disk mounted at `/data`. Optionally add `ANTHROPIC_API_KEY`, or add a Render Postgres instance and set `DATABASE_URL`.
+- **Render** from scratch: create a Blueprint from `two-crowns/render.yaml` (Free plan), then paste a PostgreSQL connection string, for example Neon's, into `DATABASE_URL`. Optionally add `ANTHROPIC_API_KEY`.
+- **Railway** (PostgreSQL, paid plan): from `two-crowns/`, run `railway init`, then `railway add --database postgres`, then `railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'`, then `railway up --service web`, then `railway domain --service web`. `railway.json` sets the Dockerfile build, one replica and the `/api/health` check.
 - **Fly.io**: run `fly launch --no-deploy --copy-config`, then `fly volumes create tc_data --size 1`, then `fly deploy` (config in `fly.toml`).
 
 Keep a single instance when using SQLite. With PostgreSQL, rooms are still
@@ -172,7 +230,8 @@ npm run e2e -- http://127.0.0.1:8787   # two-phone browser test (Playwright/Chro
 npm run sim:batch -- --n 10000 --out tests/out/batch-10000
 ```
 
-**Unit and integration tests**: 27 tests in 5 files, all passing. They cover:
+**Unit and integration tests**: 35 tests in 6 files, all passing (the 2
+PostgreSQL tests run when `TEST_DATABASE_URL` is set). They cover:
 
 - Deterministic replay from the same seed.
 - World validity across seeds.
@@ -192,17 +251,18 @@ npm run sim:batch -- --n 10000 --out tests/out/batch-10000
 - Exile and restoration, permanent defeat, and both crowns falling.
 - Save round-trips and migrations from older versions.
 - Server: single-use invitations, rejection of bad tokens, duplicate orders applied once, refusal of commands against the other crown's army, schema rejection, simultaneous turn resolution, private order results, path traversal, security headers, payload limits, and recovery after a restart.
+- Unreliable database connections: verified-TLS settings, which errors are retried, retry limits, and an order whose reply was lost not being mistaken for a duplicate.
 
 **PostgreSQL store** (`tests/unit/pg.test.ts`): passing against a local
 PostgreSQL 16 instance. It covers migrations, rooms, snapshots, pruning, order
-de-duplication and the map geometry.
+de-duplication and the map geometry. It also terminates every database
+connection mid-session, as a serverless database does when it sleeps, and
+checks that saving, loading and order logging carry on.
 
-**Browser end-to-end** (`tests/e2e/run-e2e.mjs`): **30/30 checks passing**, run
-twice, once against SQLite and once against PostgreSQL (results in
-`docs/test-results/e2e-results-*.json`). It uses two emulated
-phones (iPhone 13 and Pixel 7). Saud creates a campaign, Lina joins through
-the invitation link, both customise and crown, and the coronation cinematic
-plays. It then checks:
+**Browser end-to-end** (`tests/e2e/run-e2e.mjs`): two emulated phones
+(Chromium with iPhone 13 and Pixel 7 profiles; this is not real Safari). Saud
+creates a campaign, Lina joins through the invitation link, both customise and
+crown, and the coronation cinematic plays. It then checks:
 
 - Every screen visited on a 390 px viewport with no horizontal scrolling.
 - The map opens a province when tapped.
@@ -211,7 +271,27 @@ plays. It then checks:
 - Saud waits for Lina, and then the turn resolves for both.
 - Saud's proposal reaches Lina's inbox.
 - The campaign resumes after a page reload.
+- With `E2E_RESTART_CMD`, the server is restarted mid-campaign while both
+  phones stay open. Both must reconnect by themselves, keep the same date and
+  the earlier letter, exchange a new letter in real time, and resolve another
+  turn together.
 - No page errors occur.
+
+Results:
+
+| Run | Database | Checks |
+|---|---|---|
+| Local (before deployment work) | SQLite | 30/30 (`docs/test-results/e2e-results-sqlite.json`) |
+| Local (before deployment work) | PostgreSQL 16 | 30/30 (`docs/test-results/e2e-results-postgres.json`) |
+| Local, with a server restart | PostgreSQL 16 | 39/39 |
+| **Production** <https://two-crowns.onrender.com>, with a real Render service restart | Neon (Frankfurt) | **39/39** (`docs/test-results/e2e-results-production.json`) |
+
+The first production run scored 38/39. The failing check read the "waiting for
+Lina" button 300 ms after the tap, before the server's reply had crossed the
+internet; the turn then resolved for both players. The test now waits for the
+reply, and the run on the final build passed 39/39.
+
+<!-- COLD-START -->
 
 **Docker**: the image builds, the container starts, `/api/health` responds,
 and it serves the client and creates campaigns.
@@ -322,7 +402,9 @@ Run on commit `fecc7b4`. Since then the simulation rules (`src/sim`) are unchang
 
 ## Known limitations
 
-- **Not deployed.** No hosting credentials were available in this session. The Docker image, Render blueprint and Fly config are ready.
+- **Free hosting sleeps.** After 15 quiet minutes the server sleeps, and the next visit takes up to about a minute to wake it. Campaigns are not affected.
+- **Phones were emulated** in tests (Chromium with iPhone profiles). Real Safari on real iPhones has not been tested by an automated run.
+- **Deploys briefly overlap** two server processes, for about a second. Deploy when nobody is mid-turn.
 - **51 handcrafted crisis templates**, not hundreds. Along with the systemic crises and about 100 narrated event types, they produce varied campaigns, but the long tail of rare events is thinner than intended.
 - **The narrative is template-based.** Arabic text is written by hand and filled in from simulation data. The optional Claude integration is only used to interpret free-text orders, not for prose.
 - **NPC AI** reasons with the same information limits and the same constraints as the players. It is competent but not deep: it does not plan long multi-front campaigns or complex diplomatic intrigue.
