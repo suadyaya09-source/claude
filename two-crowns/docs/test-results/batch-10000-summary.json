@@ -1,0 +1,245 @@
+{
+  "summary": {
+    "campaigns": 10000,
+    "failures": 0,
+    "workers": 4,
+    "wallSeconds": 4427,
+    "totalTurns": 897011,
+    "simulatedYears": 74751,
+    "meanMsPerTurn": 19.7,
+    "invariantViolations": {
+      "campaigns": 0,
+      "samples": []
+    },
+    "byStrategy": {
+      "adaptive": {
+        "n": 2800,
+        "survival": 91,
+        "thriving": 77.8,
+        "collapsed": 9,
+        "defaultRate": 5.5,
+        "provinceRatio": 1.26,
+        "popRatio": 0.94,
+        "stability": 57,
+        "coups": 8.8,
+        "exiled": 8.9,
+        "restored": 1
+      },
+      "aggressive": {
+        "n": 1900,
+        "survival": 91.4,
+        "thriving": 75.4,
+        "collapsed": 8.6,
+        "defaultRate": 12.8,
+        "provinceRatio": 1.39,
+        "popRatio": 0.96,
+        "stability": 56,
+        "coups": 8.8,
+        "exiled": 8.8,
+        "restored": 5
+      },
+      "peaceful": {
+        "n": 1900,
+        "survival": 91.3,
+        "thriving": 78.2,
+        "collapsed": 8.7,
+        "defaultRate": 4.5,
+        "provinceRatio": 1.13,
+        "popRatio": 0.91,
+        "stability": 58,
+        "coups": 8.7,
+        "exiled": 8.7,
+        "restored": 1
+      },
+      "extremeTax": {
+        "n": 1900,
+        "survival": 83.3,
+        "thriving": 15.4,
+        "collapsed": 16.7,
+        "defaultRate": 10.3,
+        "provinceRatio": 0.92,
+        "popRatio": 0.58,
+        "stability": 44,
+        "coups": 16.5,
+        "exiled": 16.6,
+        "restored": 1
+      },
+      "borrowing": {
+        "n": 1900,
+        "survival": 90.4,
+        "thriving": 68.7,
+        "collapsed": 9.6,
+        "defaultRate": 27.7,
+        "provinceRatio": 1.26,
+        "popRatio": 0.94,
+        "stability": 55,
+        "coups": 9.5,
+        "exiled": 9.6,
+        "restored": 1
+      },
+      "neglectMilitary": {
+        "n": 1900,
+        "survival": 89.6,
+        "thriving": 74.4,
+        "collapsed": 10.4,
+        "defaultRate": 3.6,
+        "provinceRatio": 1.09,
+        "popRatio": 0.89,
+        "stability": 57,
+        "coups": 10.3,
+        "exiled": 10.4,
+        "restored": 3
+      },
+      "isolation": {
+        "n": 1900,
+        "survival": 89.7,
+        "thriving": 72.1,
+        "collapsed": 10.3,
+        "defaultRate": 7.5,
+        "provinceRatio": 1.21,
+        "popRatio": 0.91,
+        "stability": 56,
+        "coups": 9.6,
+        "exiled": 9.9,
+        "restored": 1
+      },
+      "cooperation": {
+        "n": 2900,
+        "survival": 91,
+        "thriving": 79.1,
+        "collapsed": 9,
+        "defaultRate": 4.6,
+        "provinceRatio": 1.27,
+        "popRatio": 0.94,
+        "stability": 57,
+        "coups": 9,
+        "exiled": 9,
+        "restored": 3
+      },
+      "conflict": {
+        "n": 1000,
+        "survival": 90.5,
+        "thriving": 75.9,
+        "collapsed": 9.5,
+        "defaultRate": 6.3,
+        "provinceRatio": 1.36,
+        "popRatio": 0.97,
+        "stability": 57,
+        "coups": 9.3,
+        "exiled": 9.5,
+        "restored": 1
+      },
+      "irrational": {
+        "n": 1900,
+        "survival": 55.5,
+        "thriving": 7.9,
+        "collapsed": 44.5,
+        "defaultRate": 55.1,
+        "provinceRatio": 0.48,
+        "popRatio": 0.43,
+        "stability": 35,
+        "coups": 43.5,
+        "exiled": 43.7,
+        "restored": 1
+      }
+    },
+    "byDifficulty": {
+      "story": {
+        "campaigns": 2503,
+        "adaptiveSeats": 774,
+        "adaptiveSurvival": 93.4,
+        "adaptiveThriving": 82.6,
+        "allSurvival": 89.6
+      },
+      "sovereign": {
+        "campaigns": 2499,
+        "adaptiveSeats": 667,
+        "adaptiveSurvival": 91,
+        "adaptiveThriving": 78.1,
+        "allSurvival": 86.8
+      },
+      "merciless": {
+        "campaigns": 2499,
+        "adaptiveSeats": 716,
+        "adaptiveSurvival": 89,
+        "adaptiveThriving": 75.3,
+        "allSurvival": 85.4
+      },
+      "iron": {
+        "campaigns": 2499,
+        "adaptiveSeats": 643,
+        "adaptiveSurvival": 90.2,
+        "adaptiveThriving": 74.7,
+        "allSurvival": 84.7
+      }
+    },
+    "byCampaignLength": {
+      "2": {
+        "seats": 2996,
+        "survival": 99.5
+      },
+      "3": {
+        "seats": 4008,
+        "survival": 98.4
+      },
+      "5": {
+        "seats": 4998,
+        "survival": 90.1
+      },
+      "8": {
+        "seats": 3596,
+        "survival": 80.3
+      },
+      "12": {
+        "seats": 2194,
+        "survival": 74.3
+      },
+      "20": {
+        "seats": 1402,
+        "survival": 63.3
+      },
+      "30": {
+        "seats": 806,
+        "survival": 60.4
+      }
+    },
+    "bothCrownsFell": 3.4,
+    "npc": {
+      "meanDestroyedPerCampaign": 0.16,
+      "campaignsWithNpcDestroyed": 14.8,
+      "meanGrew": 11.53,
+      "meanShrank": 2.17,
+      "meanRegimesSpawned": 0.29
+    },
+    "battles": {
+      "total": 947335,
+      "smallerSideWon": 124015
+    },
+    "events": {
+      "battles": 973269,
+      "wars": 64117,
+      "rulersDied": 58656,
+      "coups": 12561,
+      "revolts": 326084,
+      "famines": 228796,
+      "epidemics": 133134,
+      "defaults": 86717,
+      "factionsDestroyed": 2548
+    },
+    "failuresSample": []
+  },
+  "checks": {
+    "no invariant violations (money, population, ranges)": true,
+    "no campaign crashed": true,
+    "adaptive rulers survive more often than irrational ones": true,
+    "adaptive rulers survive more often than reckless borrowers": true,
+    "adaptive rulers survive more often than extreme taxers": true,
+    "reckless play can cause genuine collapse (irrational collapse > 0)": true,
+    "intelligent play does not guarantee survival (adaptive survival < 100%)": true,
+    "no single strategy guarantees thriving": true,
+    "NPC realms can be destroyed": true,
+    "NPC realms can expand": true,
+    "smaller armies sometimes win battles": true,
+    "both crowns can fall in the same campaign": true
+  }
+}

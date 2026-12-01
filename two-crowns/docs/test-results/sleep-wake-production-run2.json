@@ -1,0 +1,32 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "idleMinutes": 30.1,
+  "firstLoadSeconds": 18,
+  "results": [
+    {
+      "name": "app opens after idle period",
+      "ok": true,
+      "detail": "idle 30.1 min, first page load 18.0s"
+    },
+    {
+      "name": "Saud resumed the saved campaign",
+      "ok": true,
+      "detail": "آذار ٧٦٥ · الربيع (saved آذار ٧٦٥ · الربيع)"
+    },
+    {
+      "name": "Lina resumed the saved campaign",
+      "ok": true,
+      "detail": "آذار ٧٦٥ · الربيع"
+    },
+    {
+      "name": "letter from before the sleep is still stored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn resolves after wake-up",
+      "ok": true,
+      "detail": "آذار ٧٦٥ · الربيع → نيسان ٧٦٥ · الربيع"
+    }
+  ]
+}

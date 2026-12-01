@@ -4,6 +4,6 @@ dist-server
 data
 *.sqlite
 *.sqlite-*
-test-results
+/test-results
 tests/out
 .env
