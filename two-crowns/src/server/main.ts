@@ -10,9 +10,16 @@ import { z } from 'zod';
 import { openStore } from './store';
 import { RoomManager } from './rooms';
 import { settingsSchema } from './protocol';
-import { aiEnabled } from './ai-interpret';
+import { AiService } from './ai/engine';
+import { timingSafeEqual, createHash } from 'node:crypto';
 
 const PORT = Number(process.env.PORT ?? 8787);
+const aiSettingsSchema = z.object({
+  code: z.string().min(1).max(200),
+  limitUsd: z.number().finite().min(0).max(1000).optional(),
+  model: z.enum(['gpt-5-mini', 'gpt-5-nano']).optional(),
+  enabled: z.boolean().optional(),
+});
 // Changes every time the process starts; lets monitoring tell a restart happened.
 const BOOT_ID = Math.random().toString(36).slice(2, 10);
 const STATIC_DIR = resolve(process.env.STATIC_DIR ?? './dist');
@@ -108,12 +115,31 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse) {
 export async function startServer(port = PORT) {
   const store = openStore();
   await store.init();
-  const mgr = new RoomManager(store);
+  const ai = new AiService(store);
+  await ai.init();
+  const mgr = new RoomManager(store, ai);
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
     try {
-      if (url.pathname === '/api/health') return json(res, 200, { ok: true, store: store.kind, ai: aiEnabled(), boot: BOOT_ID, up: Math.round(process.uptime()) });
+      if (url.pathname === '/api/health') return json(res, 200, { ok: true, store: store.kind, ai: ai.available(), boot: BOOT_ID, up: Math.round(process.uptime()) });
+      if (url.pathname === '/api/ai/status' && req.method === 'GET') {
+        if (throttled(`ai-status:${ip}`, 30)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });
+        await ai.budget.checkConnection(url.searchParams.get('check') === '1');
+        return json(res, 200, await ai.budget.status());
+      }
+      if (url.pathname === '/api/ai/settings' && req.method === 'POST') {
+        // changing the budget or model needs the admin code set on the server (AI_ADMIN_CODE)
+        if (throttled(`ai-settings:${ip}`, 10)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });
+        const body = aiSettingsSchema.safeParse(await readBody(req));
+        if (!body.success) return json(res, 400, { error: 'طلب غير صالح' });
+        const admin = process.env.AI_ADMIN_CODE;
+        if (!admin) return json(res, 403, { error: 'تعديل الإعدادات غير مفعّل: أضف AI_ADMIN_CODE في متغيرات الخادم' });
+        const h = (x: string) => createHash('sha256').update(x).digest();
+        if (!timingSafeEqual(h(body.data.code), h(admin))) return json(res, 403, { error: 'رمز الإدارة غير صحيح' });
+        await ai.budget.updateSettings({ limitUsd: body.data.limitUsd, model: body.data.model, enabled: body.data.enabled });
+        return json(res, 200, await ai.budget.status());
+      }
       if (url.pathname === '/api/rooms' && req.method === 'POST') {
         if (throttled(ip, 10)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });
         const body = createSchema.safeParse(await readBody(req));
@@ -162,7 +188,8 @@ export async function startServer(port = PORT) {
   await new Promise<void>((r) => server.listen(port, r));
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-  console.log(`Two Crowns server on :${actualPort} (store: ${store.kind}, AI assist: ${aiEnabled() ? 'on' : 'off'})`);
+  const aiLine = ai.available() ? `on, ${ai.budget.settings.model}, limit ${ai.budget.settings.limitUsd} USD/month` : ai.budget.envModelRejected ? 'off (OPENAI_MODEL not on the price list)' : 'off';
+  console.log(`Two Crowns server on :${actualPort} (store: ${store.kind}, AI: ${aiLine})`);
   const close = async () => {
     clearInterval(beat);
     await mgr.shutdown();

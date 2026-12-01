@@ -23,5 +23,13 @@ services:
         value: "4"
       - key: NODE_OPTIONS
         value: --max-old-space-size=384
-      - key: ANTHROPIC_API_KEY
-        sync: false # optional: enables the AI scribe for free-text orders
+      # AI court (OpenAI Responses API). Without a key the game runs normally and
+      # the court answers from the simulation's own records.
+      - key: OPENAI_API_KEY
+        sync: false # secret: paste it in the Render dashboard only
+      - key: OPENAI_MODEL
+        value: gpt-5-mini # only gpt-5-mini or gpt-5-nano (priced); never upgraded automatically
+      - key: AI_MONTHLY_BUDGET_USD
+        value: "1" # hard monthly spending limit enforced by the server
+      - key: AI_ADMIN_CODE
+        sync: false # optional secret: lets the AI settings page change the limit/model

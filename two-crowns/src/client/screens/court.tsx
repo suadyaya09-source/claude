@@ -5,6 +5,7 @@ import { Act, Section, Sheet, Seg, useView } from '../ui/common';
 import { Portrait } from '../ui/art';
 import { num, pct, gold, PORTFOLIO_AR, ROLE_AR, PLOT_AR } from '../format';
 import type { CharView } from '../../sim/view';
+import { AiChat, CouncilMeeting } from '../ui/ai';
 
 export function CharacterSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const v = useView();
@@ -69,7 +70,32 @@ export function CharacterSheet({ id, onClose }: { id: number | null; onClose: ()
           </div>
         </>
       )}
+      <TalkTo persona={own && !isRuler && c.alive ? `char:${c.id}` : !own && c.alive && c.role === 'ruler' && c.faction !== v.partner.faction ? `monarch:${c.faction}` : null} name={c.name} gender={c.gender} />
     </Sheet>
+  );
+}
+
+/** A private conversation with a character (own court) or a foreign monarch. */
+export function TalkTo({ persona, name, gender }: { persona: string | null; name: string; gender: 'm' | 'f' }) {
+  const [open, setOpen] = useState(false);
+  if (!persona) return null;
+  const monarch = persona.startsWith('monarch:');
+  return (
+    <>
+      <hr className="sep" />
+      {!open ? (
+        <button className="btn small" onClick={() => setOpen(true)}>{monarch ? `مخاطبة ${name} عبر السفير` : `${gender === 'f' ? 'تحدّث معها' : 'تحدّث معه'}`}</button>
+      ) : (
+        <div>
+          <div className="h3">{monarch ? `حديث مع ${name}` : `مجلس خاص مع ${name}`}</div>
+          <AiChat
+            persona={persona}
+            intro={monarch ? 'عاهل مستقل له مصالحه: قد يساوم أو يرفض أو يخفي نيته. لا اتفاق إلا بعرض رسمي يقبله ديوانه عند نهاية الشهر.' : 'له طبعه وولاؤه ومصالحه: قد يوافق أو يعترض أو يجامل. الحديث لا يستهلك الشهر ولا يغيّر شيئًا إلا بأمر تعتمده.'}
+            presets={monarch ? ['ما موقفكم من مملكتنا؟', 'هل تقبلون اتفاقًا تجاريًا؟'] : ['ما رأيك في أحوال المملكة؟', 'ماذا تنصحني أن أفعل هذا الشهر؟']}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -86,6 +112,7 @@ export function Council() {
       {tab === 'advice' && (
         <div className="list">
           <div className="hint">لكل وزير علمه وهواه ومصالحه. قد تكون النصيحة صائبة أو خاطئة أو مغرضة، وقد يختلف الوزراء فيما بينهم. القرار للعرش وحده.</div>
+          {v.advice.length > 0 && <CouncilMeeting />}
           {v.advice.map((a) => {
             const m = minister(a.minister);
             const slot = v.council.find((c) => c.portfolio === a.portfolio)!;
@@ -102,6 +129,7 @@ export function Council() {
                     {a.minister >= 0 && <div className="faint">ثقة الوزير برأيه: {pct(a.confidence)}</div>}
                     <div className="row wrap" style={{ marginTop: 6 }}>
                       {a.actions.map((x, i) => <Act key={i} action={x.action}>{x.label}</Act>)}
+                      {m && <button className="btn small ghost" onClick={() => setSel(m.id)}>حادِثه</button>}
                       {a.minister < 0 && slot.candidates.length > 0 && (
                         <select className="select" style={{ maxWidth: 280 }} defaultValue="" onChange={(e) => { if (e.target.value) { order({ t: 'appoint', office: a.portfolio, char: Number(e.target.value) }); toast('أُضيف أمر التعيين', 'good'); } }}>
                           <option value="">اختر من يتولى المنصب…</option>

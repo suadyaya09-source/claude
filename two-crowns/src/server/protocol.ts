@@ -133,6 +133,12 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('autoAdvance'), on: z.boolean() }),
   z.object({ type: z.literal('rewind'), op: z.enum(['request', 'consent', 'cancel']) }),
   z.object({ type: z.literal('ping'), t: z.number().optional() }),
+  // AI court (never changes the game; proposals still need the ruler's confirmation)
+  z.object({ type: z.literal('ai'), rid: oid, persona: z.string().regex(/^(scribe|char:\d{1,7}|monarch:\d{1,4})$/), text: z.string().trim().min(1).max(2000) }),
+  z.object({ type: z.literal('aiThread'), persona: z.string().regex(/^(scribe|council|historian|summit|char:\d{1,7}|monarch:\d{1,4})$/) }),
+  z.object({ type: z.literal('aiCouncil'), rid: oid, topic: z.string().trim().max(1000).default('') }),
+  z.object({ type: z.literal('aiNarrate'), rid: oid }),
+  z.object({ type: z.literal('aiSummit'), rid: oid, text: z.string().trim().min(1).max(2000) }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;

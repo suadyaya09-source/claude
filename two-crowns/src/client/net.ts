@@ -2,7 +2,7 @@
 // client-generated id so that a resend after a dropped connection can never be
 // applied twice (the server de-duplicates).
 
-import { getState, setState, toast, type Interp } from './store';
+import { getState, setState, toast, type Interp, type AiMsg, type AiReply } from './store';
 import type { Action, Seat, Settings } from '../sim/types';
 import { cinematicsFrom } from './cinematics';
 import { sfx } from './audio';
@@ -164,7 +164,7 @@ export function disconnect() {
     ws.close();
   }
   ws = null;
-  setState({ conn: 'idle', view: null, lobby: null, geo: null, code: null, seat: null, interps: {}, lastTurnSeen: 0 });
+  setState({ conn: 'idle', view: null, lobby: null, geo: null, code: null, seat: null, interps: {}, aiThreads: {}, lastTurnSeen: 0 });
 }
 
 function open() {
@@ -254,6 +254,28 @@ function onMessage(m: any) {
     case 'interpretation':
       setState((s) => ({ interps: { ...s.interps, [m.rid]: m as Interp } }));
       return;
+    case 'aiThread':
+      setState((s) => ({ aiThreads: { ...s.aiThreads, [m.persona]: (m.messages as AiMsg[]).concat((s.aiThreads[m.persona] ?? []).filter((x) => x.pending)) } }));
+      return;
+    case 'aiReply': {
+      const r = m.reply as AiReply;
+      const key = r.persona;
+      // a repeated question reuses the earlier answer: its orders are already offered above, never twice
+      const msg: AiMsg = { role: 'assistant', text: r.text, at: Date.now(), proposals: r.note === 'deduplicated' ? [] : r.proposals, note: r.note, council: r.council, rid: m.rid };
+      setState((s) => {
+        // the shared summit: the other crown's placeholder has no rid of its own
+        const list = (s.aiThreads[key] ?? []).filter((x) => !(x.pending && (x.rid === m.rid || `summit_${x.rid}` === m.rid || (key === 'summit' && x.rid === ''))));
+        if (list.some((x) => x.rid === m.rid && x.role === 'assistant')) return {};
+        return { aiThreads: { ...s.aiThreads, [key]: [...list, msg] } };
+      });
+      if (r.note === 'budget') toast('بلغت ميزانية الذكاء الاصطناعي حدّها الشهري', 'bad');
+      return;
+    }
+    case 'aiSummitMsg':
+      if (m.from !== getState().seat) {
+        setState((s) => ({ aiThreads: { ...s.aiThreads, summit: [...(s.aiThreads.summit ?? []), { role: 'user', text: m.text, at: m.at, seat: m.from }, { role: 'assistant', text: '', at: m.at, pending: true, rid: '' }] } }));
+      }
+      return;
     case 'error':
       toast(m.msg, 'bad');
       return;
@@ -317,6 +339,41 @@ export function lobbySettings(settings: Settings) {
 export function lobbyReady(ready: boolean) {
   send({ type: 'lobbyReady', ready });
 }
+// ---------------------------------------------------------------- AI court
+function pushPending(persona: string, rid: string, text: string, seat?: AiMsg['seat']) {
+  setState((s) => ({
+    aiThreads: { ...s.aiThreads, [persona]: [...(s.aiThreads[persona] ?? []), { role: 'user', text, at: Date.now(), seat, rid }, { role: 'assistant', text: '', at: Date.now(), pending: true, rid }] },
+  }));
+}
+/** Ask a persona (scribe, char:<id>, monarch:<id>). Never changes the game by itself. */
+export function aiAsk(persona: string, text: string): string {
+  const rid = newId('a');
+  pushPending(persona, rid, text);
+  send({ type: 'ai', rid, persona, text });
+  return rid;
+}
+export function aiLoadThread(persona: string) {
+  send({ type: 'aiThread', persona });
+}
+export function aiCouncil(topic: string): string {
+  const rid = newId('a');
+  pushPending('council', rid, topic || 'اجتماع طارئ');
+  send({ type: 'aiCouncil', rid, topic });
+  return rid;
+}
+export function aiNarrate(): string {
+  const rid = newId('a');
+  pushPending('historian', rid, 'فصل جديد من الحوليات');
+  send({ type: 'aiNarrate', rid });
+  return rid;
+}
+export function aiSummit(text: string): string {
+  const rid = newId('a');
+  pushPending('summit', rid, text, getState().seat ?? undefined);
+  send({ type: 'aiSummit', rid, text });
+  return rid;
+}
+
 export function resume(s: Saved) {
   connect(s.code, s.seat, s.token);
 }

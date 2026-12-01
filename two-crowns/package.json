@@ -21,8 +21,8 @@
     "e2e:cold": "node tests/e2e/cold-start.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.15.0",
     "d3-delaunay": "6.0.6",
+    "openai": "^7.66.0",
     "pg": "8.23.1",
     "ws": "8.23.1",
     "zod": "3.25.76"

@@ -78,7 +78,7 @@ authority on outcomes.
 - **Saud and Lina**: private sealed letters delivered in real time, emergency summits, shared intelligence reports, gold, grain and armies sent as transfers or as humanitarian aid, joint projects (a trade road, a border fortress, a granary network, an academy, a canal, a shipyard), a joint military command, a federation (حلف التاجين), a royal union, and an eventual marriage. Every joint step needs both players' consent. The relationship is tracked as bond, political trust, economic interdependence and diplomatic standing. Moments are generated from what happens: the first letter, rescues in a crisis, shared victories, difficult conversations after a refusal, and rare quiet moments that only appear when bond and trust are high and earned.
 - **Crises**: 51 handcrafted decision templates, each with three or four options (droughts, famine, epidemics, floods, earthquakes, locusts, banking collapse, creditors, price riots, bandits, tax revolts, noble demands, accusations at court, pretenders, succession questions, unpaid soldiers, mercenaries, imperial ultimatums, border incidents, refugee waves, spies, poets, students, and more). They sit on top of the systemic crises that emerge from the simulation itself (famine, disease, revolts, mutinies, defaults, coups, wars, coalitions). Options carry real costs, uncertain outcomes and delayed consequences (for example, a province surrendered to keep the peace can invite a second demand two years later). You can always write your own answer in Arabic, and it is mapped onto a real option or refused with an explanation. NPC realms face the same templates.
 - **Fog of war**: foreign armies, treasuries, stability and populations are shown as estimates, with error ranges and the age of the information. Intelligence reports carry a reliability score and can contradict each other. Hidden motives, undiscovered plots, AI plans and the RNG state never leave the server; this is covered by tests.
-- **Free-text royal decrees (مرسوم)**: an Arabic parser turns orders into validated actions. It handles taxes, loans, recruitment (including number words such as «ألفي فارس»), troop movement to a named town, war, peace, treaties, gifts and transfers, buildings, grain, appointments, investigations, arrests, policies, spies and more. Each action is dry-run against the simulation first. Impossible orders are refused with an explanation («اهزم كل الممالك» is refused); partially feasible ones are clamped and explained. If an `ANTHROPIC_API_KEY` is configured, Claude helps with orders the rules cannot map, but it only proposes actions; every proposal is re-validated and dry-run, and Claude never decides outcomes. Without a key, the rule-based parser handles everything.
+- **Free-text royal decrees (مرسوم)**: an Arabic parser turns orders into validated actions. It handles taxes, loans, recruitment (including number words such as «ألفي فارس»), troop movement to a named town, war, peace, treaties, gifts and transfers, buildings, grain, appointments, investigations, arrests, policies, spies and more. Each action is dry-run against the simulation first. Impossible orders are refused with an explanation («اهزم كل الممالك» is refused); partially feasible ones are clamped and explained. Plain orders the rules fully understand are handled without any AI cost. Questions, reports and complex or dialect orders go to the AI court (see [The AI court](#the-ai-court-srcserverai-openai-responses-api)) when `OPENAI_API_KEY` is set; without it, the rule-based parser handles orders and questions get a full report built from the simulation's own figures.
 - **Defeat and continuation**: regency, a captive ruler, a lost capital that moves elsewhere, tributary dependence, government in exile (with a host, loyalist support, recruiting in exile, and a war to restore the throne), restoration, succession by an heir, and permanent defeat. When both crowns fall, the campaign ends with a historical account of why.
 - **Difficulty**: Royal Story, Sovereign, Merciless and Iron Crown. They change event rates and severity, AI aggression and reasoning, the amount of fog, lending terms, starting debt and the number of rewinds allowed (10, 5, 2, and none on Iron Crown). NPC realms never receive resources the players can't get.
 
@@ -121,6 +121,70 @@ Node 22 with `ws`. The server is the only authority on outcomes.
 - A strict Content Security Policy and security headers.
 - Storage is **SQLite** (built into Node 22) by default, or **PostgreSQL** when `DATABASE_URL` is set. Both use the same versioned migrations.
 
+### The AI court (`src/server/ai`, OpenAI Responses API)
+
+The official `openai` SDK and the Responses API give the court a voice. The
+default model is **`gpt-5-mini`**: $0.25 per 1M input tokens, $0.025 cached,
+$2.00 output. It understands Arabic and Saudi dialect well and supports tool
+calling and structured outputs. `gpt-5-nano` is the only other allowed model,
+and it is cheaper. A model that is not on the price list is refused, and the
+model is never upgraded automatically.
+
+Where it appears in the game:
+
+| Where | What |
+|---|---|
+| Royal decree box (and the "kingdom report" and "world report" buttons) | Questions get detailed reports, for example «معرفة أوضاع العالم وإعطائي تقارير لأحداث المملكة». Orders, including complex ones, become proposed orders. Follow-up questions continue the conversation. |
+| Character sheet → «تحدّث معه» | Private conversations with ministers, commanders and courtiers. |
+| Foreign realm / ruler → «مخاطبة … عبر السفير» | Conversations and negotiations with foreign monarchs. |
+| Council → «اجتماع طارئ للمجلس» | Minutes of an emergency council: one statement per minister, then a summary. |
+| Letters → «المجلس المشترك» | The shared Saud–Lina meeting, with a neutral secretary that both crowns read. |
+| Chronicle → «رواية المؤرخ» | A literary chapter about the latest events, cached per month. |
+| Settings → «الذكاء الاصطناعي» | Model, connection status, tokens, actual and reserved costs, and the monthly limit (changing them needs `AI_ADMIN_CODE`). |
+
+Guarantees, enforced in code:
+
+- **The simulation decides everything.** The model reads only through tools
+  built on the asking crown's fog-of-war view (`buildView`). It cannot change
+  the game. Orders it suggests go through `propose_orders`: they are checked
+  against the protocol schema, dry-run by the simulation, and shown with a
+  confirm button. Nothing is queued until the ruler confirms, and nothing
+  happens before the month resolves. Informational requests never use up the
+  month.
+- **Characters have their own minds.** Each character's disposition comes from
+  their real loyalty, opinion of the ruler, personality, beliefs and memories.
+  A minister's view is the simulation's own council advice, which can be biased
+  or wrong. A foreign monarch's leanings come from the simulation's own
+  proposal evaluation (`evaluateProposal`). Characters can disagree, bargain,
+  refuse or mislead. Hidden facts are passed only as behaviour, for example
+  "evasive about money", never as content such as "embezzler", a hidden plan,
+  or a realm's true treasury. An agreement exists only after a formal proposal
+  that the simulation accepts. The other human crown can never be impersonated.
+- **Privacy.** Conversation threads are stored per room, per seat and per
+  persona. A seat can only load its own threads, plus the shared summit thread.
+  The summit describes each realm only as the other crown already sees it.
+- **Memory.** Threads and character memories are kept in PostgreSQL in
+  `ai_threads`. The model keeps notes with a `remember` tool, and they are fed
+  back into later conversations.
+- **Cost.** The rulebook and tools form an identical prefix on every call, so
+  OpenAI's prompt cache can hit; `prompt_cache_key` is also set per persona.
+  Context is compressed: compact digests, only the last 6 messages, and the
+  model fetches details through tools. Answers are concise
+  (`verbosity: low`), with caps on output tokens and tool rounds and minimal or
+  low reasoning effort. Identical requests are deduplicated, and a repeated
+  question on the same game day is served from the thread. Each seat is
+  rate-limited. `store: false` is set on every call.
+- **Monthly budget**, $1 by default (`AI_MONTHLY_BUDGET_USD`). Before every API
+  call the server reserves that call's worst case: the estimated input plus the
+  full output allowance. If what's already spent, plus everything still in
+  flight, plus this reservation would exceed the limit, the call is refused and
+  never sent. After each call the real token counts are priced and added to
+  `ai_usage` in the database, so spending survives restarts.
+- **Fallback.** With no key, AI disabled, the budget reached, the API failing or
+  the rate limit hit, every place still answers from the simulation's own
+  records. The decree box returns a full Arabic report built from the same
+  view. Gameplay never depends on the AI.
+
 ---
 
 ## Running it locally
@@ -146,7 +210,12 @@ Environment variables:
 | `SQLITE_FILE` | `./data/two-crowns.sqlite` | SQLite database file |
 | `DATABASE_URL` | unset | use PostgreSQL instead of SQLite |
 | `STATIC_DIR` | `./dist` | built client |
-| `ANTHROPIC_API_KEY` | unset | optional AI help for free-text orders (`claude-opus-5-5`; override with `CLAUDE_MODEL`) |
+| `OPENAI_API_KEY` | unset | enables the AI court (OpenAI Responses API) |
+| `OPENAI_MODEL` | `gpt-5-mini` | `gpt-5-mini` or `gpt-5-nano` only; anything else disables the AI rather than guessing a price |
+| `AI_MONTHLY_BUDGET_USD` | `1` | hard monthly spending limit, enforced before every request |
+| `AI_ADMIN_CODE` | unset | lets the AI settings page change the limit, model or on/off switch |
+| `AI_BUDGET_CEILING_USD` | `20` | the highest limit the settings page may set |
+| `AI_RATE_PER_MIN` / `AI_RATE_PER_DAY` | `6` / `150` | AI requests per seat |
 | `TWO_CROWNS_AI` | unset | set to `off` to disable AI help even when a key is present |
 
 ## Deploying
@@ -208,7 +277,7 @@ a turn.
 ### Other hosts
 
 - **Docker** (any host): `docker build -t two-crowns . && docker run -p 8080:8080 -v tc-data:/data two-crowns`
-- **Render** from scratch: create a Blueprint from `two-crowns/render.yaml` (Free plan), then paste a PostgreSQL connection string, for example Neon's, into `DATABASE_URL`. Optionally add `ANTHROPIC_API_KEY`.
+- **Render** from scratch: create a Blueprint from `two-crowns/render.yaml` (Free plan), then paste a PostgreSQL connection string, for example Neon's, into `DATABASE_URL`. Optionally add `OPENAI_API_KEY` (and `AI_ADMIN_CODE`).
 - **Railway** (PostgreSQL, paid plan): from `two-crowns/`, run `railway init`, then `railway add --database postgres`, then `railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'`, then `railway up --service web`, then `railway domain --service web`. `railway.json` sets the Dockerfile build, one replica and the `/api/health` check.
 - **Fly.io**: run `fly launch --no-deploy --copy-config`, then `fly volumes create tc_data --size 1`, then `fly deploy` (config in `fly.toml`).
 
@@ -304,7 +373,12 @@ another turn.
   run verified resuming from a sleeping database. Render had **not** put the
   web server to sleep yet: same process, and the first page load took 1.7 s.
   The server-restart path is covered by the restart test above.
-<!-- COLD-START-RUN2 -->
+- Run 2, 30.1 idle minutes: **5/5 passed**
+  (`docs/test-results/sleep-wake-production-run2.json`). This time Render had
+  put the server to sleep: a new process (boot id changed, uptime 18 s)
+  answered, and the first page load took **18.0 s** while it woke. Neon was
+  suspended as well. Both phones resumed the campaign at the saved date with the
+  letter, and the next turn resolved.
 
 **Docker**: the image builds, the container starts, `/api/health` responds,
 and it serves the client and creates campaigns.
@@ -419,7 +493,8 @@ Run on commit `fecc7b4`. Since then the simulation rules (`src/sim`) are unchang
 - **Phones were emulated** in tests (Chromium with iPhone profiles). Real Safari on real iPhones has not been tested by an automated run.
 - **Deploys briefly overlap** two server processes, for about a second. Deploy when nobody is mid-turn.
 - **51 handcrafted crisis templates**, not hundreds. Along with the systemic crises and about 100 narrated event types, they produce varied campaigns, but the long tail of rare events is thinner than intended.
-- **The narrative is template-based.** Arabic text is written by hand and filled in from simulation data. The optional Claude integration is only used to interpret free-text orders, not for prose.
+- **The chronicle's narrative is template-based.** Arabic text is written by hand and filled in from simulation data. The AI historian writes an optional extra chapter on request, from the same recorded events.
+- **AI answers depend on the model.** They are grounded in tool data and cannot change the game, but wording, judgement and the occasional misreading of a question are the model's. The court's rules forbid inventing figures; the simulation still validates every order.
 - **NPC AI** reasons with the same information limits and the same constraints as the players. It is competent but not deep: it does not plan long multi-front campaigns or complex diplomatic intrigue.
 - **Naval warfare is abstract**: fleets blockade and fight, and armies can cross water by sea, but there are no individually moved fleets.
 - **Players are authenticated by seat tokens** stored on the device that joined. There are no accounts. Losing the browser storage means losing access to that seat (the creator's device also keeps the invitation key).

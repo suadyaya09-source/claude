@@ -4,8 +4,9 @@ import { order, command, cancelOrder } from '../net';
 import type { Action } from '../../sim/types';
 import { sfx } from '../audio';
 import { num } from '../format';
+import { AiChat, AiText, NOTE_AR } from './ai';
 
-const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const P ={ fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 export const Icon = {
   crown: () => (<svg viewBox="0 0 24 24" {...P}><path d="M3 18 L5 7 L9.5 12 L12 5 L14.5 12 L19 7 L21 18 Z" /><path d="M3 21 H21" /></svg>),
   map: () => (<svg viewBox="0 0 24 24" {...P}><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z" /><path d="M9 4 V18 M15 6 V20" /></svg>),
@@ -156,19 +157,34 @@ export function OrdersPanel() {
 }
 
 /** Free-text royal command: interpreted into real, validated actions. */
-export function CommandBox({ onDone }: { onDone?: () => void }) {
-  const [text, setText] = useState('');
+export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: string }) {
+  const [text, setText] = useState(preset ?? '');
   const [rid, setRid] = useState<string | null>(null);
   const interp = useApp((s) => (rid ? s.interps[rid] : undefined));
   const ai = useApp((s) => s.aiAssist);
+  const submit = (t: string) => {
+    const s = t.trim();
+    if (!s) return;
+    setText(s);
+    setRid(command(s));
+  };
+  useEffect(() => {
+    if (preset) submit(preset);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="col">
       <div className="parchment">
         <div className="title" style={{ fontSize: '1.2rem', marginBottom: 6 }}>المرسوم الملكي</div>
-        <textarea className="textarea" placeholder="اكتب أمرك بالعربية… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة، وأرسل ٢٠٠٠ دينار إلى الملكة لينا" value={text} onChange={(e) => setText(e.target.value)} dir="rtl" />
+        <textarea className="textarea" placeholder="اكتب أمرك أو سؤالك بالعربية أو باللهجة… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة — أو: وش أوضاع العالم وأعطني تقرير عن أحداث المملكة" value={text} onChange={(e) => setText(e.target.value)} dir="rtl" />
+        <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+          {['تقرير شامل عن أوضاع المملكة والعالم', 'ما أخطر ما يواجهنا الآن؟', 'اقترح خطة لتحسين الخزينة'].map((p) => (
+            <button key={p} className="btn small ghost" onClick={() => submit(p)}>{p}</button>
+          ))}
+        </div>
         <div className="row between" style={{ marginTop: 8 }}>
-          <span className="muted small">{ai ? 'يفسّر الديوان الأمر، ويستعين بالكاتب الذكي عند الحاجة' : 'يفسّر الديوان الأمر وفق ما تملكه المملكة فعلًا'}</span>
-          <button className="btn primary small" disabled={!text.trim()} onClick={() => setRid(command(text.trim()))}>
+          <span className="muted small">{ai ? 'يجيب الكاتب الذكي من أرقام الديوان، ولا يُنفَّذ أمر إلا بموافقتك' : 'يفسّر الديوان الأمر ويجيب من سجلاته وفق ما تملكه المملكة فعلًا'}</span>
+          <button className="btn primary small" disabled={!text.trim()} onClick={() => submit(text)}>
             عرض على الديوان
           </button>
         </div>
@@ -178,6 +194,13 @@ export function CommandBox({ onDone }: { onDone?: () => void }) {
       )}
       {interp && (
         <div className="panel col">
+          {interp.answer && (
+            <div>
+              <div className="h3">جواب الديوان {interp.via === 'ai' ? <span className="tag info">الكاتب الذكي</span> : <span className="tag">من سجلات الديوان</span>}</div>
+              <AiText text={interp.answer} />
+              {interp.note && NOTE_AR[interp.note] && <div className="faint small" style={{ marginTop: 6 }}>{NOTE_AR[interp.note]}</div>}
+            </div>
+          )}
           {interp.understood.length > 0 && (
             <div>
               <div className="h3">فهم الديوان {interp.via === 'ai' && <span className="tag info">بمساعدة الكاتب الذكي</span>}</div>
@@ -206,6 +229,12 @@ export function CommandBox({ onDone }: { onDone?: () => void }) {
             >
               اعتماد المرسوم
             </button>
+          )}
+          {ai && (
+            <div style={{ marginTop: 8 }}>
+              <div className="h3">متابعة الحديث مع كاتب الديوان</div>
+              <AiChat persona="scribe" compact after={interp.at ?? Date.now()} placeholder="اسأل سؤالًا تابعًا أو اطلب تعديلًا…" />
+            </div>
           )}
         </div>
       )}

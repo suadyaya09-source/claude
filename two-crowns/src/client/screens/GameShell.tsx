@@ -35,6 +35,7 @@ export function GameShell() {
   const prefs = useApp((s) => s.prefs);
   const [more, setMore] = useState(false);
   const [decree, setDecree] = useState(false);
+  const [preset, setPreset] = useState<string | undefined>(undefined);
   const [orders, setOrders] = useState(false);
   useEffect(() => {
     if (prefs.music) startMusic();
@@ -86,7 +87,7 @@ export function GameShell() {
         </button>
       </nav>
       <main className="main">
-        {screen === 'dashboard' && <Dashboard openDecree={() => setDecree(true)} openOrders={() => setOrders(true)} />}
+        {screen === 'dashboard' && <Dashboard openDecree={(p?: string) => { setPreset(p); setDecree(true); }} openOrders={() => setOrders(true)} />}
         {screen === 'map' && <MapScreen />}
         {screen === 'council' && <Council />}
         {screen === 'treasury' && <Treasury />}
@@ -115,8 +116,8 @@ export function GameShell() {
           ))}
         </div>
       </Sheet>
-      <Sheet open={decree} onClose={() => setDecree(false)} title="مرسوم ملكي بنص حر">
-        <CommandBox onDone={() => setDecree(false)} />
+      <Sheet open={decree} onClose={() => { setDecree(false); setPreset(undefined); }} title="مرسوم ملكي بنص حر">
+        <CommandBox key={preset ?? 'free'} preset={preset} onDone={() => { setDecree(false); setPreset(undefined); }} />
       </Sheet>
       <Sheet open={orders} onClose={() => setOrders(false)} title={`أوامر ${v.meta.date}`}>
         <OrdersPanel />
@@ -148,7 +149,7 @@ function EndTurn({ openOrders }: { openOrders: () => void }) {
   );
 }
 
-function Dashboard({ openDecree, openOrders }: { openDecree: () => void; openOrders: () => void }) {
+function Dashboard({ openDecree, openOrders }: { openDecree: (preset?: string) => void; openOrders: () => void }) {
   const v = useView();
   const r = v.realm;
   const ruler = r.ruler;
@@ -279,7 +280,9 @@ function Dashboard({ openDecree, openOrders }: { openDecree: () => void; openOrd
       </Section>
 
       <div className="row wrap">
-        <button className="btn" onClick={openDecree}><Icon.quill /> مرسوم بنص حر</button>
+        <button className="btn" onClick={() => openDecree()}><Icon.quill /> مرسوم بنص حر</button>
+        <button className="btn" onClick={() => openDecree('تقرير مفصل عن أوضاع المملكة وأحداثها الأخيرة')}><Icon.scroll /> تقرير المملكة</button>
+        <button className="btn" onClick={() => openDecree('تقرير عن أوضاع العالم والممالك المجاورة والمخاطر')}><Icon.eye /> تقرير العالم</button>
         <button className="btn" onClick={openOrders}>أوامر هذا الشهر ({num(v.me.orders.length)})</button>
         <button className="btn" onClick={() => go('council')}>مشورة المجلس</button>
       </div>

@@ -52,4 +52,19 @@ describe.skipIf(!url)('PostgreSQL store', () => {
     expect(await s.logOrder(code, 'o_after_kill', 'saud', 2, '{}')).toBe(true);
     await s.close();
   });
+
+  it('stores AI usage atomically, settings and private threads', async () => {
+    const s = new PgStore(url!);
+    await s.init();
+    const month = 'T' + Math.random().toString(36).slice(2, 8);
+    await Promise.all([s.aiAddUsage(month, { requests: 1, input_tokens: 100, cost_micro: 50 }), s.aiAddUsage(month, { requests: 1, input_tokens: 200, cost_micro: 70, refused: 1 })]);
+    const u = await s.aiGetUsage(month);
+    expect(u).toMatchObject({ requests: 2, input_tokens: 300, cost_micro: 120, refused: 1, output_tokens: 0 });
+    await s.aiSetSettings({ limitUsd: 1, model: 'gpt-5-mini', enabled: true });
+    expect(await s.aiGetSettings()).toMatchObject({ limitUsd: 1, model: 'gpt-5-mini' });
+    await s.aiSaveThread('ROOMAI', 'saud', 'char:5', { messages: [{ role: 'user', text: 'سلام', at: 1 }], memory: ['وعد'] });
+    expect((await s.aiGetThread('ROOMAI', 'saud', 'char:5'))?.memory).toEqual(['وعد']);
+    expect(await s.aiGetThread('ROOMAI', 'lina', 'char:5')).toBeNull();
+    await s.close();
+  });
 });

@@ -3,6 +3,7 @@ import { setAuto, rewind, disconnect, inviteLink, order } from '../net';
 import { Section, Switch, Seg, useView, Stat, Act } from '../ui/common';
 import { num, gold, DIFF_AR, seatTitle } from '../format';
 import { startMusic, stopMusic, setVolume, unlockAudio } from '../audio';
+import { AiSettingsPanel } from '../ui/ai';
 
 export function Settings() {
   const v = useView();
@@ -14,6 +15,7 @@ export function Settings() {
   return (
     <div>
       <div className="screen-title"><h1 className="h1">الإعدادات</h1></div>
+      <AiSettingsPanel />
       <Section title="الصوت والحركة">
         <Switch label="الموسيقى" desc="ألحان أصلية تُولَّد في المتصفح" checked={prefs.music} onChange={(m) => { setState({ prefs: { ...prefs, music: m } }); if (m) { unlockAudio(); startMusic(); } else stopMusic(); }} />
         <Switch label="المؤثرات الصوتية" checked={prefs.sfx} onChange={(x) => setState({ prefs: { ...prefs, sfx: x } })} />

@@ -42,6 +42,33 @@ export interface Store {
   loadGeo(code: string): Promise<string | null>;
   logOrder(code: string, oid: string, seat: string, turn: number, action: string): Promise<boolean>; // false if duplicate
   close(): Promise<void>;
+  // --- AI (usage ledger, settings, private conversation threads)
+  aiGetUsage(month: string): Promise<AiUsage>;
+  aiAddUsage(month: string, d: Partial<AiUsage>): Promise<void>;
+  aiGetSettings(): Promise<Record<string, unknown> | null>;
+  aiSetSettings(data: Record<string, unknown>): Promise<void>;
+  aiGetThread(code: string, seat: string, persona: string): Promise<AiThread | null>;
+  aiSaveThread(code: string, seat: string, persona: string, data: AiThread): Promise<void>;
+}
+
+export interface AiUsage {
+  requests: number;
+  input_tokens: number;
+  cached_tokens: number;
+  output_tokens: number;
+  reasoning_tokens: number;
+  cost_micro: number; // computed from the price table, in millionths of a dollar
+  est_micro: number; // pre-request worst-case estimates (what the budget reserved)
+  refused: number; // requests stopped by the budget
+  errors: number;
+}
+export const AI_USAGE_KEYS = ['requests', 'input_tokens', 'cached_tokens', 'output_tokens', 'reasoning_tokens', 'cost_micro', 'est_micro', 'refused', 'errors'] as const;
+export const emptyUsage = (): AiUsage => ({ requests: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, reasoning_tokens: 0, cost_micro: 0, est_micro: 0, refused: 0, errors: 0 });
+
+export interface AiThread {
+  messages: { role: 'user' | 'assistant'; text: string; at: number; seat?: string; day?: number; proposals?: unknown[] }[];
+  memory: string[]; // persistent notes (character memories)
+  updated?: number;
 }
 
 const MIGRATIONS: { version: number; sql: string[] }[] = [
@@ -59,7 +86,29 @@ const MIGRATIONS: { version: number; sql: string[] }[] = [
     version: 2,
     sql: [`CREATE INDEX IF NOT EXISTS snapshots_room ON snapshots (room_code, turn)`],
   },
+  {
+    // AI layer: only new tables, existing campaigns are untouched
+    version: 3,
+    sql: [
+      `CREATE TABLE IF NOT EXISTS ai_usage (month TEXT PRIMARY KEY, requests BIGINT NOT NULL DEFAULT 0, input_tokens BIGINT NOT NULL DEFAULT 0, cached_tokens BIGINT NOT NULL DEFAULT 0, output_tokens BIGINT NOT NULL DEFAULT 0, reasoning_tokens BIGINT NOT NULL DEFAULT 0, cost_micro BIGINT NOT NULL DEFAULT 0, est_micro BIGINT NOT NULL DEFAULT 0, refused BIGINT NOT NULL DEFAULT 0, errors BIGINT NOT NULL DEFAULT 0, updated_at BIGINT NOT NULL DEFAULT 0)`,
+      `CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at BIGINT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS ai_threads (room_code TEXT NOT NULL, seat TEXT NOT NULL, persona TEXT NOT NULL, data TEXT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY (room_code, seat, persona))`,
+    ],
+  },
 ];
+
+const usageRow = (r: any): AiUsage => {
+  const u = emptyUsage();
+  if (r) for (const k of AI_USAGE_KEYS) u[k] = Number(r[k] ?? 0);
+  return u;
+};
+/** Atomic "add these deltas to this month" (works in SQLite and PostgreSQL). */
+function usageUpsert(ph: (i: number) => string): string {
+  const cols = ['month', ...AI_USAGE_KEYS, 'updated_at'];
+  const values = cols.map((_, i) => ph(i + 1)).join(', ');
+  const adds = AI_USAGE_KEYS.map((k) => `${k} = ai_usage.${k} + excluded.${k}`).join(', ');
+  return `INSERT INTO ai_usage (${cols.join(', ')}) VALUES (${values}) ON CONFLICT (month) DO UPDATE SET ${adds}, updated_at = excluded.updated_at`;
+}
 
 const STATE_VERSION_FROM = (json: string) => {
   const m = json.slice(0, 40).match(/"version":(\d+)/);
@@ -165,6 +214,26 @@ export class SqliteStore implements Store {
     } catch {
       return false;
     }
+  }
+  async aiGetUsage(month: string) {
+    return usageRow(this.db.prepare('SELECT * FROM ai_usage WHERE month = ?').get(month));
+  }
+  async aiAddUsage(month: string, d: Partial<AiUsage>) {
+    this.db.prepare(usageUpsert(() => '?')).run(month, ...AI_USAGE_KEYS.map((k) => Math.round(d[k] ?? 0)), Date.now());
+  }
+  async aiGetSettings() {
+    const r = this.db.prepare('SELECT data FROM ai_settings WHERE id = 1').get();
+    return r ? JSON.parse(r.data) : null;
+  }
+  async aiSetSettings(data: Record<string, unknown>) {
+    this.db.prepare('INSERT INTO ai_settings (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').run(JSON.stringify(data), Date.now());
+  }
+  async aiGetThread(code: string, seat: string, persona: string) {
+    const r = this.db.prepare('SELECT data FROM ai_threads WHERE room_code = ? AND seat = ? AND persona = ?').get(code, seat, persona);
+    return r ? (JSON.parse(r.data) as AiThread) : null;
+  }
+  async aiSaveThread(code: string, seat: string, persona: string, data: AiThread) {
+    this.db.prepare('INSERT INTO ai_threads (room_code, seat, persona, data, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(room_code, seat, persona) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').run(code, seat, persona, JSON.stringify(data), Date.now());
   }
   async close() {
     this.db?.close();
@@ -337,6 +406,26 @@ export class PgStore implements Store {
       const ex = (await this.pool.query('SELECT created_at, seat FROM orders_log WHERE room_code = $1 AND oid = $2', [code, oid])).rows[0];
       return !!ex && Number(ex.created_at) === now && ex.seat === seat;
     });
+  }
+  async aiGetUsage(month: string) {
+    return usageRow((await this.q('SELECT * FROM ai_usage WHERE month = $1', [month])).rows[0]);
+  }
+  async aiAddUsage(month: string, d: Partial<AiUsage>) {
+    await this.q(usageUpsert((i) => '$' + i), [month, ...AI_USAGE_KEYS.map((k) => Math.round(d[k] ?? 0)), Date.now()]);
+  }
+  async aiGetSettings() {
+    const r = (await this.q('SELECT data FROM ai_settings WHERE id = 1')).rows[0];
+    return r ? JSON.parse(r.data) : null;
+  }
+  async aiSetSettings(data: Record<string, unknown>) {
+    await this.q('INSERT INTO ai_settings (id, data, updated_at) VALUES (1, $1, $2) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at', [JSON.stringify(data), Date.now()]);
+  }
+  async aiGetThread(code: string, seat: string, persona: string) {
+    const r = (await this.q('SELECT data FROM ai_threads WHERE room_code = $1 AND seat = $2 AND persona = $3', [code, seat, persona])).rows[0];
+    return r ? (JSON.parse(r.data) as AiThread) : null;
+  }
+  async aiSaveThread(code: string, seat: string, persona: string, data: AiThread) {
+    await this.q('INSERT INTO ai_threads (room_code, seat, persona, data, updated_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (room_code, seat, persona) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at', [code, seat, persona, JSON.stringify(data), Date.now()]);
   }
   async close() {
     await this.pool?.end();

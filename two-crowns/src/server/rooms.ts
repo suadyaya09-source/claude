@@ -15,7 +15,8 @@ import { Rng } from '../sim/rng';
 import { STATE_VERSION, type GameState, type Seat, type Settings } from '../sim/types';
 import { clientMessage, type ClientMessage } from './protocol';
 import type { Store, RoomRow, SeatRow } from './store';
-import { aiEnabled, interpretWithClaude } from './ai-interpret';
+import { AiService, type AiReply, type RoomHandle } from './ai/engine';
+import { fallbackReport, looksInformational } from './ai/digest';
 import { migrateState } from './migrate';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -92,7 +93,7 @@ export class Room {
     for (const c of this.conns) this.send(c, { type: 'lobby', lobby: this.lobbyView(c.seat) });
   }
   lobbyView(seat: Seat) {
-    return { code: this.code, phase: this.row.phase, settings: this.row.settings, creator: this.row.creator, you: seat, setups: this.lobby.setups, ready: this.lobby.ready, joined: this.lobby.joined, online: this.online(), ai: aiEnabled() };
+    return { code: this.code, phase: this.row.phase, settings: this.row.settings, creator: this.row.creator, you: seat, setups: this.lobby.setups, ready: this.lobby.ready, joined: this.lobby.joined, online: this.online(), ai: this.mgr.ai.available() };
   }
   pushViews(reason: string, extra: Record<string, unknown> = {}) {
     if (!this.state) return;
@@ -101,7 +102,7 @@ export class Room {
   pushView(c: Conn, reason: string, extra: Record<string, unknown> = {}) {
     if (!this.state) return;
     const view = buildView(this.state, c.seat);
-    this.send(c, { type: 'view', reason, view, online: this.online(), rewindRequest: this.rewindRequest, aiAssist: aiEnabled(), ...extra });
+    this.send(c, { type: 'view', reason, view, online: this.online(), rewindRequest: this.rewindRequest, aiAssist: this.mgr.ai.available(), ...extra });
   }
   scheduleSave() {
     if (this.saveTimer) return;
@@ -160,7 +161,31 @@ export class Room {
 
 export class RoomManager {
   rooms = new Map<string, Room>();
-  constructor(public store: Store) {}
+  ai: AiService;
+  constructor(public store: Store, ai?: AiService) {
+    this.ai = ai ?? new AiService(store);
+  }
+
+  /** Send to every open connection of one seat (a reply survives a reconnect to another tab). */
+  sendToSeat(room: Room, seat: Seat, msg: unknown) {
+    for (const c of room.conns) if (c.seat === seat) room.send(c, msg);
+  }
+  private handleOf(room: Room): RoomHandle {
+    return { code: room.code, state: () => room.state! };
+  }
+  /**
+   * AI work runs OUTSIDE the room lock: a slow model reply must never hold up
+   * orders, letters or turn resolution for either player. It only reads the
+   * state; nothing it produces is applied without the ruler's confirmation.
+   */
+  private spawnAi(room: Room, seat: Seat | 'both', job: () => Promise<unknown>, onError: () => unknown) {
+    void job().catch((e) => {
+      console.error(`[room ${room.code}] ai`, e);
+      const msg = onError();
+      if (seat === 'both') for (const c of room.conns) room.send(c, msg);
+      else this.sendToSeat(room, seat, msg);
+    });
+  }
 
   async createRoom(seat: Seat, settings: Partial<Settings> = {}) {
     let code = randomCode(6);
@@ -267,7 +292,7 @@ export class RoomManager {
       });
     });
     void room.run(async () => {
-      room.send(conn, { type: 'welcome', seat, code: room.code, phase: room.row.phase, ai: aiEnabled() });
+      room.send(conn, { type: 'welcome', seat, code: room.code, phase: room.row.phase, ai: this.ai.available() });
       if (room.row.phase === 'lobby') room.broadcastLobby();
       else {
         if (room.geoJson) room.send(conn, { type: 'geo', geo: JSON.parse(room.geoJson) });
@@ -308,21 +333,73 @@ export class RoomManager {
         return;
       }
       case 'command': {
-        let interp = interpretCommand(st, seat, m.text);
-        let via = 'rules';
-        let explanation = '';
-        if (!interp.actions.length && aiEnabled()) {
-          const ai = await interpretWithClaude(st, seat, m.text);
-          if (ai && ai.actions.length) {
-            interp = { actions: ai.actions, understood: [ai.explanation], rejected: [] };
-            via = 'ai';
-          } else if (ai) explanation = ai.explanation;
-        }
-        const previews = interp.actions.map((a) => {
-          const r = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, a, true);
+        // the royal decree box: orders, questions, reports, or a mix of them
+        const interp = interpretCommand(st, seat, m.text);
+        const info = looksInformational(m.text);
+        const rulePreviews = () => interp.actions.map((a) => {
+          const r = applyAction(room.state!, new Rng([1, 2, 3, 4]), slot.faction, a, true);
           return { action: a, ok: r.ok, msg: r.msg };
         });
-        room.send(conn, { type: 'interpretation', rid: m.rid, via, understood: interp.understood, rejected: explanation ? [...interp.rejected, explanation] : interp.rejected, previews });
+        const fullyUnderstood = interp.actions.length > 0 && interp.rejected.length === 0 && !info;
+        if (this.ai.available() && !fullyUnderstood) {
+          const rid = m.rid;
+          const text = m.text;
+          this.spawnAi(room, seat, async () => {
+            const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', text);
+            const aiOk = r.via === 'ai';
+            const previews = aiOk ? r.proposals : rulePreviews();
+            this.sendToSeat(room, seat, {
+              type: 'interpretation', rid, persona: 'scribe', via: aiOk ? 'ai' : 'rules',
+              understood: aiOk ? [] : interp.understood, rejected: aiOk || info ? [] : interp.rejected,
+              previews, answer: r.text, note: r.note, costUsd: r.costUsd, at: Date.now(),
+            });
+          }, () => ({ type: 'interpretation', rid, via: 'rules', understood: interp.understood, rejected: interp.rejected, previews: rulePreviews(), answer: fallbackReport(buildView(room.state!, seat), text) }));
+          return;
+        }
+        // no AI (or a plain order the rules fully understood): the simulation's own interpreter
+        const answer = info || (!interp.actions.length && !interp.rejected.length) ? fallbackReport(buildView(st, seat), m.text) : undefined;
+        room.send(conn, { type: 'interpretation', rid: m.rid, persona: 'scribe', via: 'rules', understood: interp.understood, rejected: info ? [] : interp.rejected, previews: rulePreviews(), answer, note: answer && !this.ai.available() ? 'not_configured' : undefined });
+        return;
+      }
+      case 'ai': {
+        const { rid, persona, text } = m;
+        this.spawnAi(room, seat, async () => {
+          const r = await this.ai.chat(this.handleOf(room), seat, persona, text);
+          this.sendToSeat(room, seat, { type: 'aiReply', rid, reply: r });
+        }, () => ({ type: 'aiReply', rid, reply: { persona, title: '', text: 'تعذّر الجواب الآن.', proposals: [], via: 'rules', note: 'error' } satisfies AiReply }));
+        return;
+      }
+      case 'aiCouncil': {
+        const { rid, topic } = m;
+        this.spawnAi(room, seat, async () => {
+          const r = await this.ai.council(this.handleOf(room), seat, topic);
+          this.sendToSeat(room, seat, { type: 'aiReply', rid, reply: r });
+        }, () => ({ type: 'aiReply', rid, reply: { persona: 'council', title: '', text: 'تعذّر عقد المجلس الآن.', proposals: [], via: 'rules', note: 'error' } }));
+        return;
+      }
+      case 'aiNarrate': {
+        const { rid } = m;
+        this.spawnAi(room, seat, async () => {
+          const r = await this.ai.narrate(this.handleOf(room), seat);
+          this.sendToSeat(room, seat, { type: 'aiReply', rid, reply: r });
+        }, () => ({ type: 'aiReply', rid, reply: { persona: 'historian', title: '', text: 'تعذّر على المؤرخ الكتابة الآن.', proposals: [], via: 'rules', note: 'error' } }));
+        return;
+      }
+      case 'aiSummit': {
+        const { rid, text } = m;
+        // the question itself is shown to both crowns at once
+        for (const c of room.conns) room.send(c, { type: 'aiSummitMsg', from: seat, text, at: Date.now() });
+        this.spawnAi(room, 'both', async () => {
+          const r = await this.ai.summit(this.handleOf(room), seat, text);
+          for (const c of room.conns) room.send(c, { type: 'aiReply', rid: c.seat === seat ? rid : `summit_${rid}`, reply: r });
+        }, () => ({ type: 'aiReply', rid, reply: { persona: 'summit', title: '', text: 'تعذّر على أمين المجلس الرد الآن.', proposals: [], via: 'rules', note: 'error' } }));
+        return;
+      }
+      case 'aiThread': {
+        // a seat can only ever read its own threads, and the shared summit thread
+        const persona = m.persona;
+        const t = await this.ai.thread(room.code, persona === 'summit' ? 'both' : seat, persona);
+        room.send(conn, { type: 'aiThread', persona, messages: t.messages.slice(-30).map((x) => ({ role: x.role, text: x.text, at: x.at, seat: x.seat })) });
         return;
       }
       case 'decideCustom': {

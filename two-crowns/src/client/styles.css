@@ -442,3 +442,11 @@ details.fold[open] > summary::after { transform: rotate(180deg); }
 @media (min-width: 1000px) { .mapwrap { height: calc(100vh - var(--top-h) - 140px); } }
 .letter .seal-mark.saud { background: radial-gradient(circle at 40% 35%, #5aa7bf, #1f4e5f); }
 .letter .seal-mark.lina { background: radial-gradient(circle at 40% 35%, #cf7891, #7b2d43); }
+
+/* ---------------------------------------------------------------- AI court */
+.ai-text { font-family: var(--f-prose); font-size: 1.04rem; line-height: 1.8; white-space: normal; overflow-wrap: anywhere; }
+.ai-text .ai-h { font-family: var(--f-title); color: var(--gold-hi); font-size: 1.05rem; margin: 8px 0 2px; }
+.ai-chat { gap: 8px; }
+.ai-msg { padding: 8px 12px; border-radius: 14px; max-width: 100%; overflow-wrap: anywhere; line-height: 1.7; }
+.ai-me { align-self: flex-start; background: rgba(201, 162, 74, 0.14); border: 1px solid rgba(201, 162, 74, 0.3); white-space: pre-wrap; }
+.ai-bot { align-self: stretch; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); }

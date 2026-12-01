@@ -9,7 +9,10 @@ export type ScreenId =
   | 'letters' | 'chronicle' | 'crises' | 'settings' | 'end';
 
 export interface Toast { id: number; text: string; tone?: 'good' | 'bad' | 'info' }
-export interface Interp { rid: string; via: string; understood: string[]; rejected: string[]; previews: { action: Action; ok: boolean; msg: string }[] }
+export interface Preview { action: Action; ok: boolean; msg: string }
+export interface Interp { rid: string; via: string; understood: string[]; rejected: string[]; previews: Preview[]; answer?: string; note?: string; costUsd?: number; at?: number }
+export interface AiReply { persona: string; title: string; text: string; proposals: Preview[]; via: 'ai' | 'rules'; note?: string; council?: { portfolio: string; speaker: string; stance: string; text: string }[]; costUsd?: number }
+export interface AiMsg { role: 'user' | 'assistant'; text: string; at: number; seat?: Seat; proposals?: Preview[]; note?: string; council?: AiReply['council']; pending?: boolean; rid?: string }
 export interface Cine { id: number; kind: string; headline: string; text: string; tone: string }
 
 export interface AppState {
@@ -27,6 +30,8 @@ export interface AppState {
   toasts: Toast[];
   cine: Cine[];
   interps: Record<string, Interp>;
+  /** AI conversations by persona (this seat's own, plus the shared summit) */
+  aiThreads: Record<string, AiMsg[]>;
   prefs: { music: boolean; sfx: boolean; motion: boolean; volume: number };
   focusProvince: number | null;
   pendingMove: number | null; // army id waiting for a destination on the map
@@ -57,6 +62,7 @@ let state: AppState = {
   toasts: [],
   cine: [],
   interps: {},
+  aiThreads: {},
   prefs: loadPrefs(),
   focusProvince: null,
   pendingMove: null,

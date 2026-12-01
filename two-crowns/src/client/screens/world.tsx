@@ -5,6 +5,8 @@ import { Act, Meter, Section, Seg, Sheet, useView } from '../ui/common';
 import { Emblem, Portrait } from '../ui/art';
 import { num, gold, pct, TREATY_AR, PROPOSAL_AR, STATUS_AR } from '../format';
 import type { FactionView } from '../../sim/view';
+import { AiChat, HistorianPanel } from '../ui/ai';
+import { TalkTo } from './court';
 
 export function Diplomacy() {
   const v = useView();
@@ -177,6 +179,7 @@ function RealmSheet({ f, onClose }: { f: FactionView | null; onClose: () => void
             <input className="range grow" type="range" min={50} max={Math.max(100, Math.round(v.realm.treasury * 0.5))} step={50} value={gift} onChange={(e) => setGift(Number(e.target.value))} />
             <Act action={{ t: 'gift', to: f.id, amount: gift }}>هدية {gold(gift)}</Act>
           </div>
+          {ruler && !partner && <TalkTo persona={`monarch:${f.id}`} name={ruler.name} gender={ruler.gender} />}
           {f.overlord === v.me.faction || myTreaties.some((t: any) => t.type === 'tributary' && t.b === v.me.faction) ? (
             <Act action={{ t: 'breakTreaty', treatyId: myTreaties.find((t: any) => t.type === 'tributary')?.id ?? -1 }} className="btn small danger" confirm="التوقف عن دفع الجزية إعلان تمرد. متيقن؟">التوقف عن دفع الجزية</Act>
           ) : null}
@@ -190,7 +193,7 @@ export function Letters() {
   const v = useView();
   const B = v.bilateral;
   const [text, setText] = useState('');
-  const [tab, setTab] = useState<'letters' | 'pact' | 'moments'>('letters');
+  const [tab, setTab] = useState<'letters' | 'pact' | 'moments' | 'summit'>('letters');
   const [give, setGive] = useState({ gold: 1000, food: 20000 });
   const end = useRef<HTMLDivElement>(null);
   const partnerF = v.factions[v.partner.faction];
@@ -219,7 +222,7 @@ export function Letters() {
           <div><div className="row between small"><span>المكانة الدبلوماسية</span><b>{num(B.standing)}</b></div><Meter value={B.standing + 100} max={200} /></div>
         </div>
       </div>
-      <Seg value={tab} options={[['letters', 'الرسائل'], ['pact', 'العهود والعون'], ['moments', 'لحظات']]} onChange={setTab} />
+      <Seg value={tab} options={[['letters', 'الرسائل'], ['summit', 'المجلس المشترك'], ['pact', 'العهود والعون'], ['moments', 'لحظات']]} onChange={setTab} />
       <div style={{ height: 12 }} />
       {tab === 'letters' && (
         <>
@@ -255,6 +258,17 @@ export function Letters() {
           </div>
           {!B.summit && <div className="row" style={{ marginTop: 10 }}><Act action={{ t: 'summit', agenda: 'شؤون عاجلة تخص المملكتين' }}>الدعوة إلى اجتماع طارئ</Act><span className="faint">ولطلب أدوار نصف شهرية وقت الأزمات: الإعدادات</span></div>}
         </>
+      )}
+      {tab === 'summit' && (
+        <Section title="المجلس المشترك للتاجين">
+          <AiChat
+            persona="summit"
+            summit
+            intro="يقرأ التاجان كل ما يُكتب هنا. أمين المجلس محايد: يلخّص المواقف ويقترح حلولًا مشتركة، ولا يذكر عن أي مملكة إلا ما يعرفه الطرف الآخر عنها أصلًا أو ما يقوله صاحبها هنا."
+            presets={['لخّص لنا موقفنا المشترك', 'ما أخطر ما يهدد التاجين معًا؟']}
+            placeholder="اكتب للمجلس المشترك…"
+          />
+        </Section>
       )}
       {tab === 'pact' && (
         <>
@@ -327,6 +341,7 @@ export function Chronicle() {
   return (
     <div>
       <div className="screen-title"><h1 className="h1">الحوليات</h1></div>
+      <HistorianPanel />
       <Seg value={tab} options={[['news', 'أخبار الأمصار'], ['all', 'كل الحوادث'], ['mine', 'مملكتنا'], ['war', 'الحروب']]} onChange={setTab} />
       <div style={{ height: 12 }} />
       {tab === 'news' ? (
