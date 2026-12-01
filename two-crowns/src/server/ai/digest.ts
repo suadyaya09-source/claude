@@ -11,7 +11,8 @@ import {
 import { normalizeAr } from '../../sim/command';
 
 const n0 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '?' : Math.round(v).toLocaleString('en-US'));
-const p0 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '?' : `${Math.round(v * 100)}%`);
+const p0 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '?' : `${Math.round(v * 100)}%`); // for fractions (0.12)
+const pc = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '?' : `${Math.round(v)}%`); // for values already in percent (0..100)
 const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1) + '…' : s);
 const sum = (r: Record<string, number> | undefined) => Object.values(r ?? {}).reduce((a, b) => a + b, 0);
 
@@ -98,7 +99,7 @@ export function realmSection(v: PlayerView, s: Section): string {
     }
     case 'society': {
       const g = Object.entries(r.groups ?? {}).map(([k, x]: any) => `${GROUP_AR[k] ?? k}: ولاء ${Math.round(x.loyalty)} نفوذ ${Math.round(x.influence)}`);
-      const unrest = myProvinces(v).filter((p) => (p.unrestEst ?? 0) > 0.35 || p.rebels).map((p) => `${p.town || p.name} (اضطراب ${p0(p.unrestEst)}${p.rebels ? `، متمردون: ${p.rebels.cause}` : ''})`);
+      const unrest = myProvinces(v).filter((p) => (p.unrestEst ?? 0) > 35 || p.rebels).map((p) => `${p.town || p.name} (اضطراب ${pc(p.unrestEst)}${p.rebels ? `، متمردون: ${p.rebels.cause}` : ''})`);
       return [
         `السكان ${n0(sum(r.pop))}؛ الفقر ${p0(r.poverty)}؛ البطالة ${p0(r.unemployment)}؛ التفاوت ${p0(r.inequality)}`,
         `الفئات: ${g.join('؛ ')}`,
@@ -109,7 +110,7 @@ export function realmSection(v: PlayerView, s: Section): string {
     case 'provinces':
       return myProvinces(v)
         .slice(0, 24)
-        .map((p) => `#${p.id} ${p.town || p.name} (${p.kind}): سكان ${n0(p.popEst)}، ولاء ${p.loyalty ?? '?'}، اضطراب ${p0(p.unrestEst)}، طعام ${p.foodMonths ?? '?'} شهر، ازدهار ${p.prosperity ?? '?'}${p.construction ? `، يُبنى ${BUILDING_AR[p.construction.building]} (${p.construction.daysLeft} يومًا)` : ''}${p.siege ? `، تحت حصار ${facName(v, p.siege.by)}` : ''}${p.famine ? '، مجاعة' : ''}${p.disease ? '، وباء' : ''}`)
+        .map((p) => `#${p.id} ${p.town || p.name} (${p.kind}): سكان ${n0(p.popEst)}، ولاء ${p.loyalty ?? '?'}، اضطراب ${pc(p.unrestEst)}، طعام ${p.foodMonths ?? '?'} شهر، ازدهار ${pc(p.prosperity)}${p.construction ? `، يُبنى ${BUILDING_AR[p.construction.building]} (${p.construction.daysLeft} يومًا)` : ''}${p.siege ? `، تحت حصار ${facName(v, p.siege.by)}` : ''}${p.famine ? '، مجاعة' : ''}${p.disease ? '، وباء' : ''}`)
         .join('\n');
     case 'court': {
       const council = v.council.map((c) => {
@@ -169,7 +170,11 @@ export function worldReport(v: PlayerView, focus?: string): string {
 }
 
 export function factionLine(v: PlayerView, f: FactionView): string {
-  return `#${f.id} ${f.name} (${f.kindAr})${f.seat ? ' [التاج الآخر]' : ''}: العاهل ${f.ruler} (${f.rulerAge})، ${STATUS_AR[f.status] ?? f.status}، أقاليم ${f.provinces}، جيش نحو ${n0(f.armyEst)}±${p0(f.armyErr)}، خزينة ${f.treasuryEst}، استقرار ${f.stabilityEst}، رأينا فيهم ${Math.round(f.opinionOfThem)}، رأيهم فينا ${f.theirOpinion}، الثقة ${f.trust}${f.atWar ? '، في حرب معنا' : ''}${f.neighbor ? '، جار' : ''}${f.treaties.length ? `، معاهدات: ${f.treaties.map((t) => TREATY_AR[t.type] ?? t.type).join('/')}` : ''}${f.embargo ? '، حظر تجاري' : ''}، توسّع عدواني ${f.aggressiveExpansion}`;
+  // say WITH WHOM each treaty is: one realm's treaties with third parties are not treaties with us
+  const tr = f.treaties as (FactionView['treaties'][number] & { other?: number })[];
+  const withUs = tr.filter((t) => t.other === v.me.faction).map((t) => TREATY_AR[t.type] ?? t.type);
+  const withOthers = tr.filter((t) => t.other !== undefined && t.other !== v.me.faction).map((t) => `${TREATY_AR[t.type] ?? t.type} مع ${facName(v, t.other!)}`);
+  return `#${f.id} ${f.name} (${f.kindAr})${f.seat ? ' [التاج الآخر]' : ''}: العاهل ${f.ruler} (${f.rulerAge})، ${STATUS_AR[f.status] ?? f.status}، أقاليم ${f.provinces}، جيش نحو ${n0(f.armyEst)} (هامش الخطأ ±${pc(f.armyErr)})، خزينة ${f.treasuryEst}، استقرار ${f.stabilityEst}، رأينا فيهم ${Math.round(f.opinionOfThem)}، رأيهم فينا ${f.theirOpinion}، الثقة ${f.trust}${f.atWar ? '، في حرب معنا' : ''}${f.neighbor ? '، جار' : ''}، معاهداتهم معنا: ${withUs.join('/') || 'لا شيء'}${withOthers.length ? `، معاهداتهم مع غيرنا: ${withOthers.join('، ')}` : ''}${f.embargo ? '، حظر تجاري' : ''}، توسّع عدواني ${f.aggressiveExpansion}`;
 }
 
 export function matches(name: string, q: string): boolean {
@@ -196,11 +201,11 @@ export function provinceDetail(v: PlayerView, p: ProvView): string {
   const own = p.owner === v.me.faction;
   return [
     `#${p.id} ${p.town || p.name} — ${p.name}؛ المالك ${facName(v, p.owner)}${p.controller !== p.owner ? `، يسيطر عليه ${facName(v, p.controller)}` : ''}؛ التضاريس ${p.terrain}${p.river ? '، على نهر' : ''}${p.coastal ? '، ساحلي' : ''}`,
-    `معلوماتنا عمرها ${p.age} يومًا؛ السكان نحو ${n0(p.popEst)}؛ الأسوار ${p.walls}؛ الدمار ${p0(p.devastation)}`,
+    `معلوماتنا عمرها ${p.age} يومًا؛ السكان نحو ${n0(p.popEst)}؛ الأسوار ${p.walls}؛ الدمار ${pc(p.devastation)}`,
     own
-      ? `ولاء ${p.loyalty}، اضطراب ${p0(p.unrestEst)}، طعام ${p.foodMonths} شهر، صحة ${p0(p.health)}، تعليم ${p0(p.literacy)}، لاجئون ${n0(p.refugees)}، المباني: ${Object.entries(p.buildings ?? {}).filter(([, x]) => (x as number) > 0).map(([k, x]) => `${BUILDING_AR[k] ?? k} ${x}`).join('، ') || 'لا شيء'}`
-      : `اضطراب ${p.unrestEst === null ? 'غير معروف' : p0(p.unrestEst)}، ازدهار ${p.prosperity ?? 'غير معروف'}`,
-    p.siege ? `تحت حصار ${facName(v, p.siege.by)} (${p0(p.siege.progress)})` : '',
+      ? `ولاء ${p.loyalty}، اضطراب ${pc(p.unrestEst)}، طعام ${p.foodMonths} شهر، صحة ${pc(p.health)}، تعليم ${pc(p.literacy)}، جوع ${pc(p.hunger)}، لاجئون ${n0(p.refugees)}، المباني: ${Object.entries(p.buildings ?? {}).filter(([, x]) => (x as number) > 0).map(([k, x]) => `${BUILDING_AR[k] ?? k} ${x}`).join('، ') || 'لا شيء'}`
+      : `اضطراب ${p.unrestEst === null ? 'غير معروف' : pc(p.unrestEst)}، ازدهار ${p.prosperity === null ? 'غير معروف' : pc(p.prosperity)}`,
+    p.siege ? `تحت حصار ${facName(v, p.siege.by)} (تقدّم الحصار ${pc(p.siege.progress)})` : '',
     p.rebels ? `متمردون: ${p.rebels.cause} بقوة ${n0(p.rebels.strength)}` : '',
     `الجيوش هناك: ${v.armies.filter((a) => a.location === p.id).map((a) => `${facName(v, a.faction)} ${n0(a.size)}${a.sizeEst ? ' (تقدير)' : ''}`).join('، ') || 'لا جيوش معروفة'}`,
   ].filter(Boolean).join('\n');

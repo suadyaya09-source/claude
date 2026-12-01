@@ -20,6 +20,12 @@ export const NOTE_AR: Record<string, string> = {
   cached: 'من سجل المؤرخ دون كلفة.',
 };
 
+/** **bold** spans (some models add them despite instructions) shown as bold, never as asterisks. */
+function Inline({ s }: { s: string }) {
+  const parts = s.split(/\*\*(.+?)\*\*/g);
+  return <>{parts.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p.replace(/^#{1,4}\s+/, '')))}</>;
+}
+
 /** Arabic report text: 【headings】 become headings, bullets keep their lines. */
 export function AiText({ text }: { text: string }) {
   const parts = text.split(/\n/);
@@ -27,9 +33,9 @@ export function AiText({ text }: { text: string }) {
     <div className="ai-text">
       {parts.map((line, i) => {
         const h = line.match(/^\s*【(.+?)】\s*(.*)$/);
-        if (h) return <div key={i}><div className="ai-h">{h[1]}</div>{h[2] && <div>{h[2]}</div>}</div>;
+        if (h) return <div key={i}><div className="ai-h"><Inline s={h[1]} /></div>{h[2] && <div><Inline s={h[2]} /></div>}</div>;
         if (!line.trim()) return <div key={i} style={{ height: 6 }} />;
-        return <div key={i}>{line}</div>;
+        return <div key={i}><Inline s={line} /></div>;
       })}
     </div>
   );

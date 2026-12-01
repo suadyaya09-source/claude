@@ -10,7 +10,7 @@ import { buildView, type PlayerView } from '../../sim/view';
 import { normalizeAr } from '../../sim/command';
 import { PORTFOLIO_AR } from '../../client/format';
 import type { Store, AiThread } from '../store';
-import { AiBudget, costMicro, type TokenUsage } from './budget';
+import { AiBudget, MODELS, costMicro, type TokenUsage } from './budget';
 import { CORE, resolvePersona, summitPersona, type PersonaSpec } from './personas';
 import { TOOL_DEFS, runTool, type Proposal, type ToolContext } from './tools';
 import { characterDetail, fallbackReport, realmSection } from './digest';
@@ -38,8 +38,9 @@ interface Compat {
   noParallel: boolean;
 }
 /** The cheapest reasoning effort the model accepts; undefined = send none (model default). */
-export function pickEffort(wanted: 'minimal' | 'low', c: Compat): string | undefined {
-  const order = wanted === 'minimal' ? ['minimal', 'none', 'low'] : ['low', 'minimal', 'none'];
+export function pickEffort(wanted: 'minimal' | 'low', c: Compat, model?: string): string | undefined {
+  const preferred = model && MODELS[model] ? (wanted === 'minimal' ? MODELS[model].efforts.fast : MODELS[model].efforts.plan) : undefined;
+  const order = [...(preferred ? [preferred] : []), ...(wanted === 'minimal' ? ['none', 'minimal', 'low'] : ['low', 'none', 'minimal'])];
   return order.find((e) => !c.rejectedEfforts.includes(e));
 }
 export function parseUsage(u: any): TokenUsage {
@@ -236,7 +237,7 @@ export class AiService {
       if (!hold) return { ...this.fallback(spec, view, text, base, 'budget'), proposals: ctx.proposals.filter((p) => p.ok).length ? ctx.proposals : [] };
       let usage: TokenUsage | null = null;
       const compat = this.compatOf(model);
-      const effort = pickEffort(spec.effort, compat);
+      const effort = pickEffort(spec.effort, compat, model);
       try {
         const resp: any = await this.budget.api().responses.create({
           model,

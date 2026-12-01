@@ -26,8 +26,13 @@ const arabicShare = (s) => {
   const letters = s.match(/[\p{L}]/gu) ?? [];
   return letters.length ? letters.filter((c) => /[؀-ۿ]/.test(c)).length / letters.length : 0;
 };
+// Behind an HTTPS proxy (e.g. a sandbox), the WebSocket must tunnel through it;
+// fetch() follows the proxy when the script runs with NODE_USE_ENV_PROXY=1.
+const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)/.test(BASE);
+const proxyUrl = !LOCAL ? process.env.HTTPS_PROXY || process.env.https_proxy : undefined;
+const agent = proxyUrl ? new (require('https-proxy-agent').HttpsProxyAgent)(proxyUrl) : undefined;
 function client(code, token) {
-  const ws = new WebSocket(`${WSB}/ws?code=${code}&token=${token}`);
+  const ws = new WebSocket(`${WSB}/ws?code=${code}&token=${token}`, agent ? { agent } : {});
   const msgs = [];
   ws.on('message', (d) => msgs.push(JSON.parse(String(d))));
   const opened = new Promise((res, rej) => {

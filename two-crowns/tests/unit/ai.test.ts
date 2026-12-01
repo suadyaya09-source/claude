@@ -389,4 +389,17 @@ describe('fallback reports (no AI at all)', () => {
     expect(looksInformational('وش اخبار الجيش؟')).toBe(true);
     expect(looksInformational('ارفع الخراج إلى ١٢٪')).toBe(false);
   });
+  it('states estimate margins in the right unit and says with whom each treaty is', async () => {
+    const { factionLine } = await import('../../src/server/ai/digest');
+    const g = game('digest-units');
+    const v = buildView(g.state, 'saud');
+    const f = { ...v.factions.find((x) => x.id !== v.me.faction && !x.seat)!, armyErr: 33 };
+    const third = v.factions.find((x) => x.id !== v.me.faction && x.id !== f.id)!;
+    (f as any).treaties = [{ id: 1, type: 'tributary', secret: false, until: null, other: third.id, a: f.id, b: third.id }];
+    const line = factionLine(v, f);
+    expect(line).toContain('±33%');
+    expect(line).not.toContain('3300%');
+    expect(line).toContain('معاهداتهم معنا: لا شيء');
+    expect(line).toContain(`مع ${third.name}`);
+  });
 });

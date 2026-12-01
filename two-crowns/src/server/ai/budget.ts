@@ -23,8 +23,9 @@ import { emptyUsage } from '../store';
  *   write12h  cache writes with 12-hour retention (not requested by this game)
  *   out       output tokens, reasoning tokens included
  */
-export const MODELS: Record<string, { label: string; in: number; cached: number; write: number; write12h: number; out: number }> = {
-  'gpt-6-luna': { label: 'GPT-6 Luna', in: 0.1, cached: 0.01, write: 0.125, write12h: 0.25, out: 0.5 },
+export const MODELS: Record<string, { label: string; in: number; cached: number; write: number; write12h: number; out: number; efforts: { fast: string; plan: string } }> = {
+  // reasoning efforts this model accepts (confirmed by the API: none, low, medium, high, xhigh)
+  'gpt-6-luna': { label: 'GPT-6 Luna', in: 0.1, cached: 0.01, write: 0.125, write12h: 0.25, out: 0.5, efforts: { fast: 'none', plan: 'low' } },
 };
 export const DEFAULT_MODEL = 'gpt-6-luna';
 
