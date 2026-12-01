@@ -1,0 +1,82 @@
+{
+  "base": "http://127.0.0.1:8799",
+  "at": "2026-12-01T10:59:13.266Z",
+  "aiAvailable": true,
+  "model": "gpt-5-mini",
+  "used": {
+    "requests": 11,
+    "costUsd": 0.010038,
+    "refused": 0,
+    "errors": 0
+  },
+  "monthCostUsd": 0.0374275,
+  "limitUsd": 1,
+  "results": [
+    {
+      "name": "AI status endpoint answers",
+      "ok": true,
+      "detail": "model gpt-5-mini, available true, limit $1, spent $0.02739"
+    },
+    {
+      "name": "decree «معرفة أوضاع العالم…» gets a detailed answer",
+      "ok": true,
+      "detail": "430 chars, via: الكاتب الذكي"
+    },
+    {
+      "name": "the answer cites the realm’s real figures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "follow-up question answered",
+      "ok": true,
+      "detail": "جواب الكاتب • التاريخ: كانون الثاني ٦٩٤ (الدور 1، الصعوبة: السيادة) • المملكة: مملكة السُّهى — الحكم: الشورى — حال العرش"
+    },
+    {
+      "name": "questions did not use the month or queue orders",
+      "ok": true,
+      "detail": "كانون الثاني ٦٩٤ · الشتاء"
+    },
+    {
+      "name": "a minister answers in character",
+      "ok": true,
+      "detail": "جواب الكاتب • التاريخ: كانون الثاني ٦٩٤ (الدور 1، الصعوبة: السيادة) • المملكة: مملكة السُّهى — الحكم: الشورى — حال العرش"
+    },
+    {
+      "name": "emergency council holds a meeting",
+      "ok": true,
+      "detail": "وزير المال — حكيميحذّرالخزينة لا تحتمل مغامرة الآن.وزير الحرب — حكيمعاجليجب تحصين الحدود.الخلاصةانقسم المجلس بين الحذر والاستعداد."
+    },
+    {
+      "name": "a foreign monarch replies through the envoy",
+      "ok": true,
+      "detail": "جواب الكاتب • لا وقائع إضافية. توصية • التروي ومراجعة الخزينة قبل أي حرب."
+    },
+    {
+      "name": "shared meeting: Lina’s question is answered for both crowns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the historian writes a chapter",
+      "ok": true,
+      "detail": "جواب الكاتب• لا وقائع إضافية.توصية• التروي ومراجعة الخزينة قبل أي حرب."
+    },
+    {
+      "name": "AI settings page shows model, status, usage and limit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "spending stayed within the monthly limit",
+      "ok": true,
+      "detail": "this run: 11 requests, $0.010038; month: $0.0374275 of $1"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

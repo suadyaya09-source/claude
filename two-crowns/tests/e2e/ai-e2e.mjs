@@ -83,11 +83,15 @@ check('the answer cites the realm’s real figures', /الخزينة|خزينة|
 writeFileSync(`${OUT}/decree-answer.txt`, answer);
 await shot(S, 'ai-01-decree-report');
 // follow-up in the same conversation
-const n1 = await botCount(S, '.sheet');
-await S.fill('.sheet .ai-chat textarea', 'وش أخطر شي يهددنا الحين؟ باختصار');
-await S.click('.sheet .ai-chat button:has-text("إرسال")');
-check('follow-up question answered', await waitBot(S, '.sheet', n1), (await lastBotText(S, '.sheet')).slice(0, 120).replace(/\n/g, ' '));
-await shot(S, 'ai-02-followup');
+if (s0.available) {
+  const n1 = await botCount(S, '.sheet');
+  await S.fill('.sheet .ai-chat textarea', 'وش أخطر شي يهددنا الحين؟ باختصار');
+  await S.click('.sheet .ai-chat button:has-text("إرسال")');
+  check('follow-up question answered', await waitBot(S, '.sheet', n1), (await lastBotText(S, '.sheet')).slice(0, 120).replace(/\n/g, ' '));
+  await shot(S, 'ai-02-followup');
+} else {
+  console.log('SKIP follow-up conversation — the AI is not available on this server (the follow-up box is hidden by design)');
+}
 await S.click('.sheet button[aria-label="إغلاق"]');
 check('questions did not use the month or queue orders', (await S.textContent('.topbar .date')) === date0 && (await S.textContent('.endturn .btn.small').catch(() => '')) === ordersBtn0, `${date0}`);
 

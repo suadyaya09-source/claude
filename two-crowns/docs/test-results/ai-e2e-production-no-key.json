@@ -1,0 +1,77 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-01T11:06:31.021Z",
+  "aiAvailable": false,
+  "model": "gpt-5-mini",
+  "used": {
+    "requests": 0,
+    "costUsd": 0,
+    "refused": 0,
+    "errors": 0
+  },
+  "monthCostUsd": 0,
+  "limitUsd": 1,
+  "results": [
+    {
+      "name": "AI status endpoint answers",
+      "ok": true,
+      "detail": "model gpt-5-mini, available false, limit $1, spent $0"
+    },
+    {
+      "name": "decree «معرفة أوضاع العالم…» gets a detailed answer",
+      "ok": true,
+      "detail": "6072 chars, via: من سجلات الديوان"
+    },
+    {
+      "name": "the answer cites the realm’s real figures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "questions did not use the month or queue orders",
+      "ok": true,
+      "detail": "كانون الثاني ٧٤٣ · الشتاء"
+    },
+    {
+      "name": "a minister answers in character",
+      "ok": true,
+      "detail": "#9 عامر بن فيصل الشمري — وزير (وزير المال) من مملكة السُّهى؛ العمر 33؛ الصحة معافى القدرات: علم 8، حرب 12، دبلوماسية 5، "
+    },
+    {
+      "name": "emergency council holds a meeting",
+      "ok": true,
+      "detail": "عجز في الميزانية: أقدّر أن العجز الشهري نحو ٧٥٠ دينار، والخزينة لا تحتمل طويلًا. أرى تقليص الجيش المرابط في الحاميات، فهو أثقل بنود النفقة. الدين القائم ٢٠٬٨٩٨ "
+    },
+    {
+      "name": "a foreign monarch replies through the envoy",
+      "ok": true,
+      "detail": "يستقبل الرسول ببرود رسمي ولا يزيد على عبارات المجاملة. ما نعرفه عنه: مدينة السراب الحرّة — رأيهم فينا متوجس، الثقة حذرون"
+    },
+    {
+      "name": "shared meeting: Lina’s question is answered for both crowns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the historian writes a chapter",
+      "ok": true,
+      "detail": "كانون الثاني ٧٤٣: ورث العرشان نزاعًا قديمًا على شطّ اللؤلؤ: يحكمها الزُّهرة، ويرى السُّهى أنها من أرضه.كانون الثاني ٧٤٣:"
+    },
+    {
+      "name": "AI settings page shows model, status, usage and limit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "spending stayed within the monthly limit",
+      "ok": true,
+      "detail": "this run: 0 requests, $0; month: $0 of $1"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

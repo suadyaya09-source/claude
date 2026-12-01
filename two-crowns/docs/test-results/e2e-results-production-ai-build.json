@@ -1,0 +1,203 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-01T11:05:16.772Z",
+  "results": [
+    {
+      "name": "menu renders Arabic title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "document is RTL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: menu",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "invite link produced",
+      "ok": true,
+      "detail": "https://two-crowns.onrender.com/join/K4KTSM/TDKHCJ34NZ"
+    },
+    {
+      "name": "no horizontal scroll: lobby",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "Lina reached the lobby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "campaign started for both",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "coronation cinematic shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kingdom name applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: dashboard",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: map",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: crises",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: letters",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: council",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: treasury",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: military",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: diplomacy",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: intel",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: society",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: cities",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: chronicle",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: settings",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "tapping the map opens a province",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "letter delivered to Lina in real time",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "decree became queued orders",
+      "ok": true,
+      "detail": "٢ أمر"
+    },
+    {
+      "name": "Saud waits for Lina",
+      "ok": true,
+      "detail": " بانتظار الملكة لينا…"
+    },
+    {
+      "name": "turn resolved for both players",
+      "ok": true,
+      "detail": "كانون الثاني ٧٣٥ · الشتاء → شباط ٧٣٥ · الشتاء"
+    },
+    {
+      "name": "Saud's trade proposal reached Lina",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume after reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server restarted (new process)",
+      "ok": true,
+      "detail": "lawmwkmk → pz6jdkhu, store postgres"
+    },
+    {
+      "name": "Saud reconnected automatically after restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lina reconnected automatically after restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "campaign date survived the restart (Saud)",
+      "ok": true,
+      "detail": "شباط ٧٣٥ · الشتاء"
+    },
+    {
+      "name": "campaign date survived the restart (Lina)",
+      "ok": true,
+      "detail": "شباط ٧٣٥ · الشتاء"
+    },
+    {
+      "name": "letter from before the restart is still stored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "letter after restart delivered in real time",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn resolves after restart",
+      "ok": true,
+      "detail": "شباط ٧٣٥ · الشتاء → آذار ٧٣٥ · الربيع"
+    },
+    {
+      "name": "both phones agree on the new date",
+      "ok": true,
+      "detail": "آذار ٧٣٥ · الربيع"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "expectedNoiseDuringRestart": 0
+}

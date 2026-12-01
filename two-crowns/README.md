@@ -299,7 +299,7 @@ npm run e2e -- http://127.0.0.1:8787   # two-phone browser test (Playwright/Chro
 npm run sim:batch -- --n 10000 --out tests/out/batch-10000
 ```
 
-**Unit and integration tests**: 35 tests in 6 files, all passing (the 2
+**Unit and integration tests**: 54 tests in 7 files, all passing (the 3
 PostgreSQL tests run when `TEST_DATABASE_URL` is set). They cover:
 
 - Deterministic replay from the same seed.
@@ -379,6 +379,44 @@ another turn.
   answered, and the first page load took **18.0 s** while it woke. Neon was
   suspended as well. Both phones resumed the campaign at the saved date with the
   letter, and the next turn resolved.
+
+**AI court** (OpenAI). The code paths are tested against a mock of the
+Responses API, so no key and no cost are needed:
+
+- `tests/unit/ai.test.ts`, 18 tests, all passing. They check:
+  - The decree «معرفة أوضاع العالم وإعطائي تقارير لأحداث المملكة» is answered
+    from tool calls with the realm's real treasury figure, queues no orders and
+    leaves the month unchanged.
+  - Proposed orders are validated by the simulation and queued only after
+    confirmation.
+  - The budget refuses a call before sending it, and usage and cost are recorded
+    exactly.
+  - A character's secret never reaches the prompt, only a behavioural cue does.
+  - Memory persists across conversations, and threads are private per seat.
+  - The other crown's private orders never appear in a prompt.
+  - A monarch gets the simulation's leanings but not exact figures, and can only
+    invite formal offers to their own realm.
+  - Council minutes use a JSON schema, the historian's chapter is cached, and
+    the summit thread is shared.
+  - Duplicate requests make one API call, and an API failure falls back to the
+    simulation's report.
+  - An unknown model is refused, never upgraded.
+  - The PostgreSQL usage ledger is atomic.
+- `tests/e2e/ai-e2e.mjs`, two phones in the browser, checks the decree report,
+  a follow-up, a minister, the emergency council, a foreign monarch, the shared
+  meeting, the historian, the settings page and the budget.
+  - Local, against the mock: **13/13** (`docs/test-results/ai-e2e-local-mock.json`).
+  - Production, without an OpenAI key: **12/12**
+    (`docs/test-results/ai-e2e-production-no-key.json`). Every feature falls
+    back to the simulation's own records. The decree question got a
+    6,072-character report. The follow-up box is hidden by design when no AI is
+    available.
+- The original two-phone test with a real service restart, run on production
+  after the AI upgrade: **39/39**
+  (`docs/test-results/e2e-results-production-ai-build.json`).
+- A campaign created before the upgrade (code N2QC7E) resumed on both phones
+  with its letter, and its next turn resolved. Migration v3 only adds tables.
+<!-- AI-REAL-MODEL -->
 
 **Docker**: the image builds, the container starts, `/api/health` responds,
 and it serves the client and creates campaigns.
