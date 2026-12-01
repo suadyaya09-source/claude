@@ -13,6 +13,8 @@ import { settingsSchema } from './protocol';
 import { aiEnabled } from './ai-interpret';
 
 const PORT = Number(process.env.PORT ?? 8787);
+// Changes every time the process starts; lets monitoring tell a restart happened.
+const BOOT_ID = Math.random().toString(36).slice(2, 10);
 const STATIC_DIR = resolve(process.env.STATIC_DIR ?? './dist');
 
 const MIME: Record<string, string> = {
@@ -109,7 +111,7 @@ export async function startServer(port = PORT) {
     const url = new URL(req.url ?? '/', 'http://x');
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
     try {
-      if (url.pathname === '/api/health') return json(res, 200, { ok: true, store: store.kind, ai: aiEnabled() });
+      if (url.pathname === '/api/health') return json(res, 200, { ok: true, store: store.kind, ai: aiEnabled(), boot: BOOT_ID, up: Math.round(process.uptime()) });
       if (url.pathname === '/api/rooms' && req.method === 'POST') {
         if (throttled(ip, 10)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });
         const body = createSchema.safeParse(await readBody(req));
@@ -171,13 +173,28 @@ export async function startServer(port = PORT) {
 
 const isMain = process.argv[1] && /main\.(t|j)s$/.test(process.argv[1]);
 if (isMain) {
+  // A stray rejected promise (for example a database blip during a background
+  // save) must be logged, not take the whole game server down.
+  process.on('unhandledRejection', (e) => console.error('unhandled rejection:', e));
   startServer().then(({ close }) => {
+    let stopping = false;
     const stop = async () => {
+      if (stopping) return;
+      stopping = true;
       console.log('shutting down: saving campaigns…');
-      await close();
+      try {
+        await close();
+      } catch (e) {
+        console.error('error while saving on shutdown:', e);
+      }
       process.exit(0);
     };
     process.on('SIGINT', stop);
     process.on('SIGTERM', stop);
+  }).catch((e) => {
+    // e.g. the database stayed unreachable for the whole start-up window: exit so
+    // the host restarts the service instead of leaving it half-started
+    console.error('server failed to start:', e);
+    process.exit(1);
   });
 }

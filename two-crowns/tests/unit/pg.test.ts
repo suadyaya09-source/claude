@@ -30,4 +30,26 @@ describe.skipIf(!url)('PostgreSQL store', () => {
     expect(await s.loadGeo(code)).toBe('{"g":1}');
     await s.close();
   });
+
+  it('survives the database closing every connection (serverless scale-to-zero)', async () => {
+    const s = new PgStore(url!);
+    await s.init();
+    const code = 'PK' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    await s.createRoom({ code, phase: 'playing', settings: {}, setup: {}, creator: 'saud', turn: 1, created_at: Date.now(), updated_at: Date.now() }, [
+      { room_code: code, seat: 'saud', token_hash: 'h', invite_hash: null, claimed_at: 1, last_seen: 1 },
+    ]);
+    await s.saveSnapshot(code, 1, 0, JSON.stringify({ version: 3, x: 1 }));
+    // what Neon does when its compute suspends: every open connection is terminated
+    const pg = await import('pg');
+    const admin = new (pg as any).default.Client({ connectionString: url });
+    await admin.connect();
+    const killed = await admin.query('SELECT count(*)::int AS n FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()) t');
+    await admin.end();
+    expect(killed.rows[0].n).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 200)); // the pool notices the dead idle clients (error event, no crash)
+    await s.saveSnapshot(code, 2, 30, JSON.stringify({ version: 3, x: 2 }));
+    expect(JSON.parse((await s.loadSnapshot(code))!.state).x).toBe(2);
+    expect(await s.logOrder(code, 'o_after_kill', 'saud', 2, '{}')).toBe(true);
+    await s.close();
+  });
 });

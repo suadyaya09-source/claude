@@ -46,11 +46,39 @@ function updateSavedName(code: string, seat: Seat, name: string) {
   }
 }
 
+/** Wakes a sleeping server (free hosting sleeps after inactivity) as early as
+ *  possible, e.g. while the player is still on the menu. */
+export function warmUp() {
+  fetch('/api/health', { cache: 'no-store' }).catch(() => undefined);
+}
+
+const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function api(path: string, body: unknown) {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({ error: 'تعذّر الاتصال بالخادم' }));
-  if (!res.ok || data.error) throw new Error(data.error ?? 'تعذّر الاتصال بالخادم');
-  return data;
+  // While a sleeping server starts (up to about a minute on free hosting) the
+  // gateway may answer 502/503/504 or drop the connection: the request never
+  // reached the game, so it is safe to send it again.
+  const started = Date.now();
+  let warned = false;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response | null = null;
+    try {
+      res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch {
+      res = null;
+    }
+    if (res && ![502, 503, 504].includes(res.status)) {
+      const data = await res.json().catch(() => ({ error: 'تعذّر الاتصال بالخادم' }));
+      if (!res.ok || data.error) throw new Error(data.error ?? 'تعذّر الاتصال بالخادم');
+      return data;
+    }
+    if (Date.now() - started > 120_000) throw new Error('تعذّر الاتصال بالخادم؛ تحقّق من الشبكة وحاول مجددًا');
+    if (!warned) {
+      warned = true;
+      toast('الخادم يستيقظ من السكون… قد يستغرق ذلك دقيقة', 'info');
+    }
+    await sleepMs(Math.min(8_000, 1_000 * 2 ** attempt));
+  }
 }
 
 export async function createCampaign(seat: Seat, settings: Partial<Settings>) {
@@ -79,6 +107,44 @@ let retry = 0;
 let retryTimer: number | null = null;
 const pending = new Map<string, Record<string, unknown>>(); // unacked messages keyed by oid/cid
 let pingTimer: number | null = null;
+let lastMsgAt = 0; // last time anything arrived from the server
+const PING_EVERY = 20_000;
+const STALE_AFTER = 50_000; // no message (not even a pong) for this long: the socket is dead
+
+/** Drop the current socket without waiting for a close handshake and connect again. */
+function reconnectNow() {
+  if (!current) return;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  if (pingTimer) clearInterval(pingTimer);
+  pingTimer = null;
+  if (ws) {
+    ws.onclose = null;
+    ws.onmessage = null;
+    try {
+      ws.close();
+    } catch {}
+  }
+  ws = null;
+  retry = 0;
+  setState({ conn: 'connecting' });
+  open();
+}
+
+// Phones suspend background tabs and kill their sockets (iOS especially), and
+// networks change (Wi-Fi to mobile data). Reconnect at once when the player
+// comes back instead of waiting for the backoff timer.
+function onWake() {
+  if (!current) return;
+  const stale = Date.now() - lastMsgAt > STALE_AFTER;
+  if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING || stale) reconnectNow();
+  else if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+}
+if (typeof window !== 'undefined') {
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && onWake());
+  window.addEventListener('online', onWake);
+  window.addEventListener('pageshow', (e) => (e as PageTransitionEvent).persisted && onWake());
+}
 
 export function connect(code: string, seat: Seat, token: string) {
   disconnect();
@@ -110,20 +176,29 @@ function open() {
   sock.onopen = () => {
     opened = true;
     retry = 0;
+    lastMsgAt = Date.now();
     setState({ conn: 'open' });
     // resend anything the server never acknowledged (safe: ids are deduplicated)
     for (const m of pending.values()) sock.send(JSON.stringify(m));
     if (pingTimer) clearInterval(pingTimer);
-    pingTimer = window.setInterval(() => sock.readyState === 1 && sock.send(JSON.stringify({ type: 'ping', t: Date.now() })), 30_000);
+    pingTimer = window.setInterval(() => {
+      if (ws !== sock) return;
+      if (Date.now() - lastMsgAt > STALE_AFTER) return reconnectNow(); // half-open socket
+      if (sock.readyState === 1) sock.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+    }, PING_EVERY);
   };
-  sock.onmessage = (e) => onMessage(JSON.parse(e.data));
-  sock.onclose = (ev) => {
+  sock.onmessage = (e) => {
+    lastMsgAt = Date.now();
+    onMessage(JSON.parse(e.data));
+  };
+  sock.onclose = () => {
     if (ws !== sock) return;
-    if (!opened && retry > 2 && ev.code === 1006 && getState().conn !== 'open') {
-      // never connected after several tries: maybe the token is invalid
-    }
-    setState({ conn: 'closed' });
-    const delay = Math.min(15_000, 800 * 2 ** retry++);
+    if (pingTimer) clearInterval(pingTimer);
+    pingTimer = null;
+    // never opened yet (first connection, e.g. server still waking): stay 'connecting'
+    if (opened || getState().conn !== 'connecting') setState({ conn: 'closed' });
+    // a sleeping free server takes up to a minute to start: keep trying, never give up
+    const delay = Math.min(10_000, 800 * 2 ** retry++);
     retryTimer = window.setTimeout(open, delay);
   };
 }

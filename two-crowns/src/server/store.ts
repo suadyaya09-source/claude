@@ -173,48 +173,104 @@ export class SqliteStore implements Store {
 
 // ------------------------------------------------------------------ PostgreSQL
 
+// Errors that mean "the connection went away", not "the query was wrong".
+// Serverless Postgres (Neon) closes idle connections when its compute scales to
+// zero and takes a moment to wake up again, so these are retried.
+const TRANSIENT_CODES = new Set(['57P01', '57P02', '57P03', '08000', '08001', '08003', '08004', '08006', '53300', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
+export function isTransientDbError(e: unknown): boolean {
+  const err = e as { code?: string; message?: string } | null;
+  if (!err) return false;
+  if (err.code && TRANSIENT_CODES.has(err.code)) return true;
+  return /Connection terminated|connection timeout|timeout exceeded when trying to connect|terminating connection|Client has encountered a connection error|Connection ended unexpectedly|socket hang up|compute is not ready|endpoint is disabled/i.test(err.message ?? '');
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Connection options for a DATABASE_URL: verified TLS whenever the URL asks for
+ *  TLS, and SCRAM channel binding when the URL requires it (Neon does). */
+export function pgConfig(url: string) {
+  const u = new URL(url);
+  const mode = u.searchParams.get('sslmode');
+  // pg already treats require/prefer/verify-ca as verify-full; say so explicitly
+  // so the certificate is always checked against the system CA store.
+  if (mode && ['require', 'prefer', 'verify-ca'].includes(mode)) u.searchParams.set('sslmode', 'verify-full');
+  const channelBinding = u.searchParams.get('channel_binding') === 'require';
+  u.searchParams.delete('channel_binding');
+  return {
+    connectionString: u.toString(),
+    enableChannelBinding: channelBinding,
+    max: Number(process.env.PG_POOL_MAX ?? 4),
+    // Close idle connections quickly so a serverless database can scale to zero
+    // between play sessions (saves free-tier compute hours).
+    idleTimeoutMillis: Number(process.env.PG_IDLE_MS ?? 20_000),
+    // A sleeping Neon compute needs a few seconds to wake.
+    connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS ?? 20_000),
+    keepAlive: true,
+  };
+}
+
 export class PgStore implements Store {
   kind = 'postgres';
   pool: any;
   constructor(private url: string) {}
-  async init() {
-    const pg = await import('pg');
-    const Pool = (pg as any).default?.Pool ?? (pg as any).Pool;
-    this.pool = new Pool({ connectionString: this.url, max: 8, ssl: /sslmode=require/.test(this.url) ? { rejectUnauthorized: false } : undefined });
-    await this.pool.query('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at BIGINT NOT NULL)');
-    const done = new Set<number>((await this.pool.query('SELECT version FROM schema_migrations')).rows.map((r: any) => Number(r.version)));
-    for (const m of MIGRATIONS) {
-      if (done.has(m.version)) continue;
-      const client = await this.pool.connect();
+  /** Runs fn, retrying with backoff when the connection (not the query) failed. */
+  async retry<T>(fn: () => Promise<T>, attempts = Number(process.env.PG_RETRIES ?? 5)): Promise<T> {
+    for (let i = 0; ; i++) {
       try {
-        await client.query('BEGIN');
-        for (const s of m.sql) await client.query(s.replace(/BLOB_TYPE/g, 'BYTEA'));
-        await client.query('INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2)', [m.version, Date.now()]);
-        await client.query('COMMIT');
+        return await fn();
       } catch (e) {
-        await client.query('ROLLBACK');
-        throw e;
-      } finally {
-        client.release();
+        if (i >= attempts - 1 || !isTransientDbError(e)) throw e;
+        console.warn(`database connection problem (${(e as Error).message}); retry ${i + 1}/${attempts - 1}`);
+        await sleep(Math.min(8_000, 400 * 2 ** i));
       }
     }
   }
-  async createRoom(room: RoomRow, seats: SeatRow[]) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query('INSERT INTO rooms (code, phase, settings, setup, creator, turn, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [room.code, room.phase, JSON.stringify(room.settings), JSON.stringify(room.setup), room.creator, room.turn, room.created_at, room.updated_at]);
-      for (const s of seats) await client.query('INSERT INTO seats (room_code, seat, token_hash, invite_hash, claimed_at, last_seen) VALUES ($1,$2,$3,$4,$5,$6)', [s.room_code, s.seat, s.token_hash, s.invite_hash, s.claimed_at, s.last_seen]);
-      await client.query('COMMIT');
-    } catch (e) {
-      await client.query('ROLLBACK');
-      throw e;
-    } finally {
-      client.release();
+  q(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount: number }> {
+    return this.retry(() => this.pool.query(sql, params));
+  }
+  /** One transaction; the whole transaction is retried if the connection drops. */
+  tx(fn: (client: any) => Promise<void>) {
+    return this.retry(async () => {
+      const client = await this.pool.connect();
+      let broken = false;
+      try {
+        await client.query('BEGIN');
+        await fn(client);
+        await client.query('COMMIT');
+      } catch (e) {
+        broken = isTransientDbError(e);
+        if (!broken) await client.query('ROLLBACK').catch(() => undefined);
+        throw e;
+      } finally {
+        client.release(broken ? true : undefined);
+      }
+    });
+  }
+  async init() {
+    const pg = await import('pg');
+    const Pool = (pg as any).default?.Pool ?? (pg as any).Pool;
+    this.pool = new Pool(pgConfig(this.url));
+    // An idle connection closed by the server must not crash the process; the
+    // pool drops it and opens a fresh one on the next query.
+    this.pool.on('error', (e: Error) => console.warn('database connection closed by server:', e.message));
+    // At start-up the database may still be waking up: keep trying for ~2 min.
+    await this.retry(() => this.pool.query('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at BIGINT NOT NULL)'), 12);
+    const done = new Set<number>((await this.q('SELECT version FROM schema_migrations')).rows.map((r: any) => Number(r.version)));
+    for (const m of MIGRATIONS) {
+      if (done.has(m.version)) continue;
+      await this.tx(async (client) => {
+        for (const s of m.sql) await client.query(s.replace(/BLOB_TYPE/g, 'BYTEA'));
+        await client.query('INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.version, Date.now()]);
+      });
     }
   }
+  async createRoom(room: RoomRow, seats: SeatRow[]) {
+    await this.tx(async (client) => {
+      await client.query('INSERT INTO rooms (code, phase, settings, setup, creator, turn, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [room.code, room.phase, JSON.stringify(room.settings), JSON.stringify(room.setup), room.creator, room.turn, room.created_at, room.updated_at]);
+      for (const s of seats) await client.query('INSERT INTO seats (room_code, seat, token_hash, invite_hash, claimed_at, last_seen) VALUES ($1,$2,$3,$4,$5,$6)', [s.room_code, s.seat, s.token_hash, s.invite_hash, s.claimed_at, s.last_seen]);
+    });
+  }
   async getRoom(code: string) {
-    const r = (await this.pool.query('SELECT * FROM rooms WHERE code = $1', [code])).rows[0];
+    const r = (await this.q('SELECT * FROM rooms WHERE code = $1', [code])).rows[0];
     if (!r) return null;
     return { ...r, settings: JSON.parse(r.settings), setup: JSON.parse(r.setup), turn: Number(r.turn), created_at: Number(r.created_at), updated_at: Number(r.updated_at) } as RoomRow;
   }
@@ -229,10 +285,10 @@ export class PgStore implements Store {
     sets.push(`updated_at = $${i++}`);
     vals.push(Date.now());
     vals.push(code);
-    await this.pool.query(`UPDATE rooms SET ${sets.join(', ')} WHERE code = $${i}`, vals);
+    await this.q(`UPDATE rooms SET ${sets.join(', ')} WHERE code = $${i}`, vals);
   }
   async getSeats(code: string) {
-    return (await this.pool.query('SELECT * FROM seats WHERE room_code = $1', [code])).rows as SeatRow[];
+    return (await this.q('SELECT * FROM seats WHERE room_code = $1', [code])).rows as SeatRow[];
   }
   async updateSeat(code: string, seat: string, patch: Partial<SeatRow>) {
     const sets: string[] = [];
@@ -243,37 +299,44 @@ export class PgStore implements Store {
       vals.push(v);
     }
     vals.push(code, seat);
-    await this.pool.query(`UPDATE seats SET ${sets.join(', ')} WHERE room_code = $${i} AND seat = $${i + 1}`, vals);
+    await this.q(`UPDATE seats SET ${sets.join(', ')} WHERE room_code = $${i} AND seat = $${i + 1}`, vals);
   }
   async saveSnapshot(code: string, turn: number, day: number, stateJson: string) {
-    await this.pool.query(
+    await this.q(
       'INSERT INTO snapshots (room_code, turn, day, state_version, created_at, state) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (room_code, turn) DO UPDATE SET day = EXCLUDED.day, state_version = EXCLUDED.state_version, created_at = EXCLUDED.created_at, state = EXCLUDED.state',
       [code, turn, day, STATE_VERSION_FROM(stateJson), Date.now(), gzipSync(stateJson)],
     );
   }
   async loadSnapshot(code: string, turn?: number) {
     const r = turn === undefined
-      ? (await this.pool.query('SELECT turn, state FROM snapshots WHERE room_code = $1 ORDER BY turn DESC LIMIT 1', [code])).rows[0]
-      : (await this.pool.query('SELECT turn, state FROM snapshots WHERE room_code = $1 AND turn = $2', [code, turn])).rows[0];
+      ? (await this.q('SELECT turn, state FROM snapshots WHERE room_code = $1 ORDER BY turn DESC LIMIT 1', [code])).rows[0]
+      : (await this.q('SELECT turn, state FROM snapshots WHERE room_code = $1 AND turn = $2', [code, turn])).rows[0];
     if (!r) return null;
     return { turn: Number(r.turn), state: gunzipSync(r.state).toString('utf8') };
   }
   async listSnapshotTurns(code: string) {
-    return (await this.pool.query('SELECT turn FROM snapshots WHERE room_code = $1 ORDER BY turn', [code])).rows.map((r: any) => Number(r.turn));
+    return (await this.q('SELECT turn FROM snapshots WHERE room_code = $1 ORDER BY turn', [code])).rows.map((r: any) => Number(r.turn));
   }
   async pruneSnapshots(code: string, keep: number[]) {
-    await this.pool.query('DELETE FROM snapshots WHERE room_code = $1 AND NOT (turn = ANY($2::int[]))', [code, keep]);
+    await this.q('DELETE FROM snapshots WHERE room_code = $1 AND NOT (turn = ANY($2::int[]))', [code, keep]);
   }
   async saveGeo(code: string, geoJson: string) {
-    await this.pool.query('INSERT INTO geo (room_code, geo) VALUES ($1, $2) ON CONFLICT (room_code) DO UPDATE SET geo = EXCLUDED.geo', [code, gzipSync(geoJson)]);
+    await this.q('INSERT INTO geo (room_code, geo) VALUES ($1, $2) ON CONFLICT (room_code) DO UPDATE SET geo = EXCLUDED.geo', [code, gzipSync(geoJson)]);
   }
   async loadGeo(code: string) {
-    const r = (await this.pool.query('SELECT geo FROM geo WHERE room_code = $1', [code])).rows[0];
+    const r = (await this.q('SELECT geo FROM geo WHERE room_code = $1', [code])).rows[0];
     return r ? gunzipSync(r.geo).toString('utf8') : null;
   }
   async logOrder(code: string, oid: string, seat: string, turn: number, action: string) {
-    const r = await this.pool.query('INSERT INTO orders_log (room_code, oid, seat, turn, action, created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [code, oid, seat, turn, action, Date.now()]);
-    return r.rowCount === 1;
+    const now = Date.now();
+    return this.retry(async () => {
+      const r = await this.pool.query('INSERT INTO orders_log (room_code, oid, seat, turn, action, created_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [code, oid, seat, turn, action, now]);
+      if (r.rowCount === 1) return true;
+      // After a dropped connection the first attempt may have been committed
+      // without us seeing the reply: that row is ours, not a duplicate.
+      const ex = (await this.pool.query('SELECT created_at, seat FROM orders_log WHERE room_code = $1 AND oid = $2', [code, oid])).rows[0];
+      return !!ex && Number(ex.created_at) === now && ex.seat === seat;
+    });
   }
   async close() {
     await this.pool?.end();

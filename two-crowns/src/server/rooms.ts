@@ -20,6 +20,9 @@ import { migrateState } from './migrate';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const SEATS: Seat[] = ['saud', 'lina'];
+// Debounce for writing the current turn's snapshot after a change. Shutdown
+// (SIGTERM, which Render sends before stopping or sleeping) always saves.
+const SAVE_DEBOUNCE_MS = Number(process.env.SAVE_DEBOUNCE_MS ?? 400);
 
 export function sha256(s: string) {
   return createHash('sha256').update(s).digest('hex');
@@ -104,8 +107,12 @@ export class Room {
     if (this.saveTimer) return;
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
-      void this.run(() => this.saveNow());
-    }, 400);
+      this.run(() => this.saveNow()).catch((e) => {
+        // database unreachable even after retries: keep the state in memory and try again
+        console.error(`[room ${this.code}] save failed, retrying in 5 s:`, (e as Error).message);
+        setTimeout(() => this.scheduleSave(), 5_000);
+      });
+    }, SAVE_DEBOUNCE_MS);
   }
   async saveNow() {
     if (!this.state) return;
@@ -120,7 +127,12 @@ export class Room {
     const both = SEATS.every((s) => st.players[s].autoAdvance || st.players[s].ai || st.players[s].defeated);
     if (!mins || !both) return;
     const wait = Math.max(5_000, mins * 60_000 - (Date.now() - this.lastResolved));
-    this.autoTimer = setTimeout(() => void this.run(() => this.resolve('auto')), wait);
+    this.autoTimer = setTimeout(() => {
+      this.run(() => this.resolve('auto')).catch((e) => {
+        console.error(`[room ${this.code}] auto-advance failed:`, (e as Error).message);
+        this.scheduleSave();
+      });
+    }, wait);
   }
   async resolve(trigger: string) {
     const st = this.state;
@@ -451,7 +463,7 @@ export class RoomManager {
     for (const r of this.rooms.values()) {
       if (r.saveTimer) clearTimeout(r.saveTimer);
       if (r.autoTimer) clearTimeout(r.autoTimer);
-      await r.run(() => r.saveNow());
+      await r.run(() => r.saveNow()).catch((e) => console.error(`[room ${r.code}] save on shutdown failed:`, (e as Error).message));
     }
   }
 }

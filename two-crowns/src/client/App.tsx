@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setState, useApp, toast } from './store';
-import { createCampaign, joinCampaign, savedCampaigns, resume, forgetCampaign, lobbySetup, lobbySettings, lobbyReady, disconnect, type Saved } from './net';
+import { createCampaign, joinCampaign, savedCampaigns, resume, forgetCampaign, lobbySetup, lobbySettings, lobbyReady, disconnect, warmUp, type Saved } from './net';
 import { Crowns, Emblem } from './ui/art';
 import { Toasts, Switch, Seg } from './ui/common';
 import { GameShell } from './screens/GameShell';
@@ -15,6 +15,7 @@ export function App() {
     // invitation links: /join/CODE/KEY
     const m = location.pathname.match(/^\/join\/([A-Za-z0-9]{6})\/([A-Za-z0-9]{6,20})/);
     if (m) setState({ route: 'join' });
+    warmUp();
   }, []);
   return (
     <>
@@ -24,9 +25,32 @@ export function App() {
       {route === 'about' && <About />}
       {route === 'lobby' && <Lobby />}
       {route === 'game' && <GameShell />}
-      {conn === 'closed' && <div className="toasts"><div className="toast bad">انقطع الاتصال بالخادم… نعيد المحاولة تلقائيًا</div></div>}
+      <ConnBanner conn={conn} />
       <Toasts />
     </>
+  );
+}
+
+/** Shown while the socket is down. Free hosting puts the server to sleep after
+ *  inactivity, so a long wait usually means it is starting up again. */
+function ConnBanner({ conn }: { conn: string }) {
+  const [since, setSince] = useState<number | null>(null);
+  const [, tick] = useState(0);
+  const down = conn === 'closed' || conn === 'connecting';
+  useEffect(() => {
+    if (!down) return setSince(null);
+    setSince((s) => s ?? Date.now());
+    const t = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [down]);
+  if (!down || since === null) return null;
+  const waited = Date.now() - since;
+  if (conn === 'connecting' && waited < 2500) return null;
+  const msg = waited > 6000 ? 'الخادم يستيقظ من السكون… قد يستغرق ذلك دقيقة، وحملتكما محفوظة' : conn === 'closed' ? 'انقطع الاتصال بالخادم… نعيد المحاولة تلقائيًا' : 'جارٍ الاتصال بالخادم…';
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      <div className={`toast ${conn === 'closed' ? 'bad' : 'info'}`}>{msg}</div>
+    </div>
   );
 }
 

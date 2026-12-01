@@ -1,21 +1,27 @@
 # Render blueprint (set the blueprint path to two-crowns/render.yaml).
-# One web service with a persistent disk for the SQLite database.
-# To use PostgreSQL instead, add a Render Postgres instance and set DATABASE_URL.
+# $0/month setup: Render's Free web service runs the game (client, server and
+# WebSockets); campaigns live in an external free PostgreSQL (Neon). Render's own
+# free Postgres is not used because it expires after 30 days.
+# Free web services sleep after 15 minutes without traffic and take about a
+# minute to wake; the client shows a "waking up" banner and reconnects by itself.
 services:
   - type: web
     name: two-crowns
     runtime: docker
     rootDir: two-crowns
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
+    region: frankfurt
     healthCheckPath: /api/health
     autoDeploy: false
-    disk:
-      name: two-crowns-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
-      - key: SQLITE_FILE
-        value: /data/two-crowns.sqlite
+      - key: DATABASE_URL
+        sync: false # Neon connection string (…?sslmode=require&channel_binding=require)
+      - key: SAVE_DEBOUNCE_MS
+        value: "1000"
+      - key: PG_POOL_MAX
+        value: "4"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
       - key: ANTHROPIC_API_KEY
         sync: false # optional: enables the AI scribe for free-text orders
