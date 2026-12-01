@@ -291,7 +291,20 @@ Lina" button 300 ms after the tap, before the server's reply had crossed the
 internet; the turn then resolved for both players. The test now waits for the
 reply, and the run on the final build passed 39/39.
 
-<!-- COLD-START -->
+**Sleep and wake on production** (`tests/e2e/cold-start.mjs`): two phones
+(iPhone 13 and iPhone 14 Pro Max profiles) set up a campaign, exchange a letter
+and play a turn. Both are then closed, keeping only what a phone keeps (cookies
+and local storage), and the site gets no traffic for a while. Afterwards both
+phones reopen the game, resume the saved campaign, find the letter and play
+another turn.
+
+- Run 1, 17.6 idle minutes: **5/5 passed**
+  (`docs/test-results/sleep-wake-production-run1.json`). Neon had suspended the
+  database (`suspended_at` 09:59:31, six minutes after the last query), so this
+  run verified resuming from a sleeping database. Render had **not** put the
+  web server to sleep yet: same process, and the first page load took 1.7 s.
+  The server-restart path is covered by the restart test above.
+<!-- COLD-START-RUN2 -->
 
 **Docker**: the image builds, the container starts, `/api/health` responds,
 and it serves the client and creates campaigns.
