@@ -31,6 +31,8 @@ export interface Store {
   init(): Promise<void>;
   createRoom(room: RoomRow, seats: SeatRow[]): Promise<void>;
   getRoom(code: string): Promise<RoomRow | null>;
+  /** most recently active campaigns first (codes and phases only) */
+  listRooms(limit: number): Promise<{ code: string; phase: string; turn: number; updated_at: number }[]>;
   updateRoom(code: string, patch: Partial<Pick<RoomRow, 'phase' | 'settings' | 'setup' | 'turn'>>): Promise<void>;
   getSeats(code: string): Promise<SeatRow[]>;
   updateSeat(code: string, seat: string, patch: Partial<SeatRow>): Promise<void>;
@@ -168,6 +170,9 @@ export class SqliteStore implements Store {
       this.db.exec('ROLLBACK');
       throw e;
     }
+  }
+  async listRooms(limit: number) {
+    return (this.db.prepare('SELECT code, phase, turn, updated_at FROM rooms ORDER BY updated_at DESC LIMIT ?').all(limit) as any[]).map((r) => ({ code: r.code, phase: r.phase, turn: Number(r.turn), updated_at: Number(r.updated_at) }));
   }
   async getRoom(code: string) {
     const r = this.db.prepare('SELECT * FROM rooms WHERE code = ?').get(code);
@@ -372,6 +377,9 @@ export class PgStore implements Store {
       await client.query('INSERT INTO rooms (code, phase, settings, setup, creator, turn, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [room.code, room.phase, JSON.stringify(room.settings), JSON.stringify(room.setup), room.creator, room.turn, room.created_at, room.updated_at]);
       for (const s of seats) await client.query('INSERT INTO seats (room_code, seat, token_hash, invite_hash, claimed_at, last_seen) VALUES ($1,$2,$3,$4,$5,$6)', [s.room_code, s.seat, s.token_hash, s.invite_hash, s.claimed_at, s.last_seen]);
     });
+  }
+  async listRooms(limit: number) {
+    return (await this.q('SELECT code, phase, turn, updated_at FROM rooms ORDER BY updated_at DESC LIMIT $1', [limit])).rows.map((r: any) => ({ code: r.code, phase: r.phase, turn: Number(r.turn), updated_at: Number(r.updated_at) }));
   }
   async getRoom(code: string) {
     const r = (await this.q('SELECT * FROM rooms WHERE code = $1', [code])).rows[0];

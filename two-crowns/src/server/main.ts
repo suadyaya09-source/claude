@@ -1,6 +1,7 @@
 // HTTP + WebSocket entry point. Serves the built client, the small REST API for
 // creating and joining private campaigns, and the authoritative real-time channel.
 
+import { selfCheck, selfCheckResult } from './selfcheck';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -123,7 +124,10 @@ export async function startServer(port = PORT) {
     const url = new URL(req.url ?? '/', 'http://x');
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
     try {
-      if (url.pathname === '/api/health') return json(res, 200, { ok: true, store: store.kind, ai: ai.available(), boot: BOOT_ID, up: Math.round(process.uptime()) });
+      if (url.pathname === '/api/health') {
+        const c = selfCheckResult;
+        return json(res, 200, { ok: true, store: store.kind, ai: ai.available(), boot: BOOT_ID, up: Math.round(process.uptime()), version: '2.0', campaigns: { checked: c.checked, ok: c.ok, failed: c.failed, upgraded: c.upgraded, running: c.running } });
+      }
       if (url.pathname === '/api/ai/status' && req.method === 'GET') {
         if (throttled(`ai-status:${ip}`, 30)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });
         await ai.budget.checkConnection(url.searchParams.get('check') === '1');
@@ -187,6 +191,8 @@ export async function startServer(port = PORT) {
     for (const ws of wss.clients) if (ws.readyState === 1) ws.ping();
   }, 25_000);
   await new Promise<void>((r) => server.listen(port, r));
+  // after an upgrade: read every recent campaign and upgrade it in memory (writes nothing)
+  setTimeout(() => void selfCheck(store).catch((e) => console.warn('[selfcheck] skipped:', (e as Error).message)), 3000).unref?.();
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
   const aiLine = ai.available() ? `on, ${ai.budget.settings.model}, limit ${ai.budget.settings.limitUsd} USD/month` : ai.budget.envModelRejected ? 'off (OPENAI_MODEL not on the price list)' : 'off';
