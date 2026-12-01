@@ -2,18 +2,23 @@
 import { useSyncExternalStore } from 'react';
 import type { PlayerView } from '../sim/view';
 import type { Geo, Seat, Action } from '../sim/types';
+import type { Chapter } from '../sim/story';
 
 export type Route = 'menu' | 'create' | 'join' | 'lobby' | 'game' | 'about';
 export type ScreenId =
   | 'dashboard' | 'map' | 'council' | 'treasury' | 'military' | 'diplomacy' | 'intel' | 'society' | 'cities'
-  | 'letters' | 'chronicle' | 'crises' | 'settings' | 'end';
+  | 'letters' | 'chronicle' | 'crises' | 'settings' | 'end'
+  | 'projects' | 'story' | 'archive' | 'notifications' | 'audience';
 
 export interface Toast { id: number; text: string; tone?: 'good' | 'bad' | 'info' }
-export interface Preview { action: Action; ok: boolean; msg: string }
+export interface Preview { action: Action; ok: boolean; msg: string; plan?: any; note?: string }
 export interface Interp { rid: string; via: string; understood: string[]; rejected: string[]; previews: Preview[]; answer?: string; note?: string; costUsd?: number; at?: number }
 export interface AiReply { persona: string; title: string; text: string; proposals: Preview[]; via: 'ai' | 'rules'; note?: string; council?: { portfolio: string; speaker: string; stance: string; text: string }[]; costUsd?: number }
 export interface AiMsg { role: 'user' | 'assistant'; text: string; at: number; seat?: Seat; proposals?: Preview[]; note?: string; council?: AiReply['council']; pending?: boolean; rid?: string }
 export interface Cine { id: number; kind: string; headline: string; text: string; tone: string }
+export type { Chapter };
+export interface Prose { text: string | null; via?: string; note?: string; pending?: boolean }
+export interface Prefs { music: boolean; sfx: boolean; motion: boolean; volume: number; musicVol: number; sfxVol: number; numerals: 'arab' | 'latn'; textScale: number }
 
 export interface AppState {
   route: Route;
@@ -32,18 +37,27 @@ export interface AppState {
   interps: Record<string, Interp>;
   /** AI conversations by persona (this seat's own, plus the shared summit) */
   aiThreads: Record<string, AiMsg[]>;
-  prefs: { music: boolean; sfx: boolean; motion: boolean; volume: number };
+  prefs: Prefs;
+  /** this crown's monthly chapters, newest first */
+  chapters: Chapter[];
+  chaptersState: 'idle' | 'loading' | 'loaded' | 'end';
+  /** a chapter that has just been written (shown once, after the cinematics) */
+  freshChapter: Chapter | null;
+  prose: Record<number, Prose>;
+  /** the server's plans for design variants, by request id */
+  plans: Record<string, Preview>;
   focusProvince: number | null;
   pendingMove: number | null; // army id waiting for a destination on the map
   lastTurnSeen: number;
 }
 
 const PREFS_KEY = 'tc.prefs';
-function loadPrefs(): AppState['prefs'] {
+const DEFAULT_PREFS: Prefs = { music: true, sfx: true, motion: true, volume: 0.6, musicVol: 0.55, sfxVol: 0.8, numerals: 'arab', textScale: 1 };
+function loadPrefs(): Prefs {
   try {
-    return { music: true, sfx: true, motion: true, volume: 0.6, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
   } catch {
-    return { music: true, sfx: true, motion: true, volume: 0.6 };
+    return { ...DEFAULT_PREFS };
   }
 }
 
@@ -64,6 +78,11 @@ let state: AppState = {
   interps: {},
   aiThreads: {},
   prefs: loadPrefs(),
+  chapters: [],
+  chaptersState: 'idle',
+  freshChapter: null,
+  prose: {},
+  plans: {},
   focusProvince: null,
   pendingMove: null,
   lastTurnSeen: 0,
@@ -80,10 +99,25 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
     } catch {}
-    document.documentElement.classList.toggle('reduce-motion', !state.prefs.motion);
+    applyPrefs(state.prefs);
   }
   for (const s of subs) s();
 }
+const prefHooks: ((p: Prefs) => void)[] = [];
+/** Modules that follow a preference (numerals, text size, motion) register here. */
+export function onPrefs(fn: (p: Prefs) => void) {
+  prefHooks.push(fn);
+  fn(state.prefs);
+}
+function applyPrefs(p: Prefs) {
+  document.documentElement.classList.toggle('reduce-motion', !p.motion);
+  document.documentElement.style.setProperty('--text-scale', String(p.textScale || 1));
+  for (const h of prefHooks) h(p);
+}
+export function setPrefs(patch: Partial<Prefs>) {
+  setState((s) => ({ prefs: { ...s.prefs, ...patch } }));
+}
+
 export function useApp<T>(sel: (s: AppState) => T): T {
   return useSyncExternalStore(
     (cb) => {

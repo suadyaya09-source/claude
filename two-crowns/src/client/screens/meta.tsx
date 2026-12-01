@@ -1,4 +1,4 @@
-import { setState, useApp, toast } from '../store';
+import { setState, setPrefs, useApp, toast } from '../store';
 import { setAuto, rewind, disconnect, inviteLink, order } from '../net';
 import { Section, Switch, Seg, useView, Stat, Act } from '../ui/common';
 import { num, gold, DIFF_AR, seatTitle } from '../format';
@@ -16,11 +16,23 @@ export function Settings() {
     <div>
       <div className="screen-title"><h1 className="h1">الإعدادات</h1></div>
       <AiSettingsPanel />
-      <Section title="الصوت والحركة">
-        <Switch label="الموسيقى" desc="ألحان أصلية تُولَّد في المتصفح" checked={prefs.music} onChange={(m) => { setState({ prefs: { ...prefs, music: m } }); if (m) { unlockAudio(); startMusic(); } else stopMusic(); }} />
-        <Switch label="المؤثرات الصوتية" checked={prefs.sfx} onChange={(x) => setState({ prefs: { ...prefs, sfx: x } })} />
-        <label className="field">مستوى الصوت<input className="range" type="range" min={0} max={1} step={0.05} value={prefs.volume} onChange={(e) => { const vol = Number(e.target.value); setVolume(vol); setState({ prefs: { ...prefs, volume: vol } }); }} /></label>
-        <Switch label="الحركة والمشاهد السينمائية" desc="إيقافها يُبقي النصوص ويزيل الحركة" checked={prefs.motion} onChange={(x) => setState({ prefs: { ...prefs, motion: x } })} />
+      <Section title="العرض">
+        <div className="field" style={{ marginBottom: 8 }}>
+          <span>الأرقام</span>
+          <Seg value={prefs.numerals} options={[['arab', <span key="a">مشرقية <span className="raw">١٢٣</span></span>], ['latn', <span key="l">غربية <span className="raw" dir="ltr">123</span></span>]]} onChange={(n) => setPrefs({ numerals: n })} />
+        </div>
+        <div className="field">
+          <span>حجم النص</span>
+          <Seg value={String(prefs.textScale) as '0.92' | '1' | '1.1' | '1.2'} options={[['0.92', 'صغير'], ['1', 'عادي'], ['1.1', 'كبير'], ['1.2', 'أكبر']]} onChange={(t) => setPrefs({ textScale: Number(t) })} />
+        </div>
+        <Switch label="الحركة والمشاهد السينمائية" desc="إيقافها يُبقي النصوص ويزيل الحركة" checked={prefs.motion} onChange={(x) => setPrefs({ motion: x })} />
+      </Section>
+      <Section title="الصوت">
+        <Switch label="الموسيقى" desc="ألحان أصلية تُولَّد في المتصفح" checked={prefs.music} onChange={(m) => { setPrefs({ music: m }); if (m) { unlockAudio(); startMusic(); } else stopMusic(); }} />
+        <label className="field">مستوى الموسيقى<input className="range" type="range" min={0} max={1} step={0.05} value={prefs.musicVol} disabled={!prefs.music} onChange={(e) => setPrefs({ musicVol: Number(e.target.value) })} /></label>
+        <Switch label="المؤثرات الصوتية" checked={prefs.sfx} onChange={(x) => setPrefs({ sfx: x })} />
+        <label className="field">مستوى المؤثرات<input className="range" type="range" min={0} max={1} step={0.05} value={prefs.sfxVol} disabled={!prefs.sfx} onChange={(e) => setPrefs({ sfxVol: Number(e.target.value) })} /></label>
+        <label className="field">الصوت العام<input className="range" type="range" min={0} max={1} step={0.05} value={prefs.volume} onChange={(e) => { const vol = Number(e.target.value); setVolume(vol); setPrefs({ volume: vol }); }} /></label>
       </Section>
       <Section title="إيقاع الزمن">
         <div className="faint" style={{ marginBottom: 6 }}>في الأزمات والحروب يمكن أن يكون الدور نصف شهر — إذا طلب ذلك التاجان كلاهما.</div>

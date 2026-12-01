@@ -2,7 +2,7 @@
 // in maqam Hijaz (Karplus–Strong synthesis), a frame drum, and short stingers.
 // Nothing is sampled or licensed; everything is generated in the browser.
 
-import { getState } from './store';
+import { getState, onPrefs } from './store';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -21,10 +21,10 @@ function ensure(): AudioContext | null {
   master.gain.value = getState().prefs.volume;
   master.connect(ctx!.destination);
   musicBus = ctx!.createGain();
-  musicBus.gain.value = 0.55;
+  musicBus.gain.value = getState().prefs.musicVol ?? 0.55;
   musicBus.connect(master);
   sfxBus = ctx!.createGain();
-  sfxBus.gain.value = 0.8;
+  sfxBus.gain.value = getState().prefs.sfxVol ?? 0.8;
   sfxBus.connect(master);
   return ctx;
 }
@@ -32,6 +32,12 @@ function ensure(): AudioContext | null {
 export function setVolume(v: number) {
   if (master) master.gain.value = v;
 }
+// music and effects have their own volumes, under the master volume
+onPrefs((p) => {
+  if (master) master.gain.value = p.volume;
+  if (musicBus) musicBus.gain.value = p.musicVol;
+  if (sfxBus) sfxBus.gain.value = p.sfxVol;
+});
 
 /** Must be called from a user gesture (browsers block autoplay). */
 export function unlockAudio() {

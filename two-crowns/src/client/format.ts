@@ -1,10 +1,29 @@
-const nf = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 1 });
+import { onPrefs } from './store';
+
+// Numbers follow the numeral setting (Arabic-Indic by default, Western as an option).
+let nf = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 0 });
+let nf1 = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 1 });
+let pctSign = '٪';
+onPrefs((p) => {
+  const loc = p.numerals === 'latn' ? 'ar-SA-u-nu-latn' : 'ar-SA';
+  nf = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
+  nf1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
+  pctSign = p.numerals === 'latn' ? '%' : '٪';
+});
 export const num = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : nf.format(Math.round(v)));
 export const num1 = (v: number) => nf1.format(v);
-export const pct = (v: number) => `${nf.format(Math.round(v * 100))}٪`;
+export const pct = (v: number) => `${nf.format(Math.round(v * 100))}${pctSign}`;
+export const pctN = (v: number) => `${nf.format(Math.round(v))}${pctSign}`;
 export const gold = (v: number) => `${num(v)} د`;
 export const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
+/** A change with its direction: ▲ for up, ▼ for down. `good` says which direction is good news. */
+export function trend(delta: number | null | undefined, good: 'up' | 'down' = 'up', digits = 0): { text: string; tone: 'good' | 'bad' | 'flat' } | null {
+  if (delta === null || delta === undefined || !Number.isFinite(delta)) return null;
+  const r = digits ? Math.round(delta * 10 ** digits) / 10 ** digits : Math.round(delta);
+  if (r === 0) return { text: '◆ ثابت', tone: 'flat' };
+  const up = r > 0;
+  return { text: `${up ? '▲' : '▼'} ${digits ? nf1.format(Math.abs(r)) : nf.format(Math.abs(r))}`, tone: up === (good === 'up') ? 'good' : 'bad' };
+}
 export function compact(v: number) {
   const a = Math.abs(v);
   if (a >= 1e6) return `${nf1.format(v / 1e6)} مليون`;

@@ -6,6 +6,7 @@ import { Portrait } from '../ui/art';
 import { num, pct, gold, PORTFOLIO_AR, ROLE_AR, PLOT_AR } from '../format';
 import type { CharView } from '../../sim/view';
 import { AiChat, CouncilMeeting } from '../ui/ai';
+import { DecisionScene } from './story';
 
 export function CharacterSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const v = useView();
@@ -280,55 +281,11 @@ export function Intel() {
 
 export function Crises() {
   const v = useView();
-  const [custom, setCustom] = useState<Record<number, string>>({});
-  const [rid, setRid] = useState<Record<number, string>>({});
-  const interps = useApp((s) => s.interps);
   return (
     <div>
-      <div className="screen-title"><h1 className="h1">إدارة الأزمات</h1></div>
+      <div className="screen-title"><h1 className="h1">قرارات العرش</h1></div>
       {v.decisions.length === 0 && <div className="empty">لا مسائل معلّقة. الهدوء قد يكون نعمة، وقد يكون ما قبل العاصفة.</div>}
-      {v.decisions.map((d) => {
-        const r = rid[d.id] ? interps[rid[d.id]] : undefined;
-        const queued = v.me.orders.find((o) => o.action.t === 'decide' && (o.action as any).decisionId === d.id);
-        return (
-          <section key={d.id} className="parchment" style={{ marginBottom: 14 }}>
-            <div className="row between">
-              <div className="title" style={{ fontSize: '1.35rem' }}>{d.title}</div>
-              {d.urgent && <span className="tag grave">عاجل</span>}
-            </div>
-            <p className="prose" style={{ margin: '6px 0 10px' }}>{d.body || (d.template === 'callToArms' ? 'حليف لنا دخل حربًا ويطلب نصرتنا بموجب العهد.' : '')}</p>
-            {queued && <div className="hint" style={{ marginBottom: 8 }}>اخترت: «{d.options.find((o) => o.id === (queued.action as any).option)?.label}» — يُنفَّذ عند انتهاء الشهر</div>}
-            <div className="list">
-              {d.options.map((o, i) => (
-                <button key={o.id} className="card selectable" style={{ textAlign: 'start', background: 'rgba(255,250,235,.5)', color: 'var(--parch-ink)', borderColor: '#b99b6b' }} disabled={!!queued} onClick={() => { order({ t: 'decide', decisionId: d.id, option: o.id }); toast('سُجّل القرار', 'good'); }}>
-                  <b>{['أ', 'ب', 'ج', 'د', 'هـ'][i]}. {o.label}</b>
-                  <div className="small muted">{o.desc}</div>
-                </button>
-              ))}
-            </div>
-            {!queued && (
-              <div className="col" style={{ marginTop: 10 }}>
-                <div className="small muted">أو اكتب ردًا خاصًا بك (يفسّره الديوان ضمن الممكن):</div>
-                <textarea className="textarea" style={{ minHeight: 80 }} value={custom[d.id] ?? ''} onChange={(e) => setCustom({ ...custom, [d.id]: e.target.value })} placeholder="مثلًا: نرفض المطلب، ونطلب وساطة سلطنة الزمرد، ونرسل ٣٠٠٠ دينار للملكة لينا لتعزيز حدودها" />
-                <button className="btn small" disabled={!(custom[d.id] ?? '').trim()} onClick={() => setRid({ ...rid, [d.id]: decideCustom(d.id, custom[d.id]) })}>عرض على الديوان</button>
-                {r && (
-                  <div className="col" style={{ gap: 6 }}>
-                    {r.understood.map((u, i) => <div key={i} className="small">✦ {u}</div>)}
-                    {r.rejected.map((u, i) => <div key={i} className="small" style={{ color: '#8a2a1a' }}>✕ {u}</div>)}
-                    {r.previews.some((p) => p.ok) && (
-                      <button className="btn primary small" onClick={() => {
-                        for (const p of r.previews) if (p.ok) order(p.action);
-                        toast('سُجّل الرد', 'good');
-                      }}>اعتماد هذا الرد</button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="faint" style={{ marginTop: 8 }}>إن لم يُتخذ قرار قبل انقضاء الأجل، تمضي الأمور على حالها.</div>
-          </section>
-        );
-      })}
+      {v.decisions.map((d) => <DecisionScene key={d.id} d={d} />)}
       {v.decisionsDone.length > 0 && (
         <Section title="قرارات سابقة">
           {v.decisionsDone.slice().reverse().map((d) => <div key={d.id} className="small">{d.day}: {d.title} — <span className="muted">{d.option}</span></div>)}

@@ -45,6 +45,38 @@ async function noOverflow(page, label) {
   check(`no horizontal scroll: ${label}`, o.sw <= o.cw + 1, `${o.sw} vs ${o.cw}`);
 }
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+// 2.0 navigation: five sections, each with sub-sections
+const TAB = { dashboard: 'throne', map: 'world', diplomacy: 'world', letters: 'world', council: 'diwan', crises: 'diwan', audience: 'diwan', intel: 'diwan', treasury: 'realm', projects: 'realm', military: 'realm', society: 'realm', cities: 'realm', story: 'more', archive: 'more', chronicle: 'more', notifications: 'more', settings: 'more' };
+async function nav(p, id) {
+  await p.click(`.tabbtn[data-nav=${TAB[id]}]`);
+  await p.waitForTimeout(120);
+  const sub = (await p.$(`.subtabs [data-screen=${id}]`)) ?? (await p.$(`.subbtn[data-screen=${id}]`));
+  if (sub && (await sub.isVisible())) await sub.click();
+  await p.waitForTimeout(250);
+}
+/** close cinematics and the new-chapter sheet */
+async function dismiss(p) {
+  for (let i = 0; i < 12; i++) {
+    if (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(600); continue; }
+    const later = await p.$('.sheet button:has-text("لاحقًا")');
+    if (later) { await later.click(); await p.waitForTimeout(250); continue; }
+    break;
+  }
+}
+async function endMonth() {
+  await dismiss(S);
+  await dismiss(L);
+  const d0 = await S.textContent('.topbar .date');
+  await S.click('.end-btn');
+  await S.waitForFunction(() => document.querySelector('.end-btn')?.textContent?.includes('بانتظار'), null, { timeout: 5000 * SLOW }).catch(() => undefined);
+  await L.click('.end-btn');
+  const ok = await S.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, d0, { timeout: 25000 * SLOW }).then(() => true).catch(() => false);
+  await L.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, d0, { timeout: 15000 * SLOW }).catch(() => undefined);
+  await S.waitForTimeout(600);
+  await dismiss(S);
+  await dismiss(L);
+  return ok;
+}
 
 // --- main menu
 await S.goto(BASE);
@@ -97,24 +129,16 @@ await shot(S, '05-dashboard');
 await noOverflow(S, 'dashboard');
 
 // --- visit every screen on the phone
-const screens = [['الخريطة', 'map'], ['الأزمات', 'crises'], ['المراسلات', 'letters']];
-for (const [label, id] of screens) {
-  await S.click(`.bottomnav button:has-text("${label}")`);
-  await S.waitForTimeout(400);
+await dismiss(S);
+await dismiss(L);
+for (const id of Object.keys(TAB)) {
+  await nav(S, id);
   await shot(S, `06-${id}`);
-  await noOverflow(S, id);
-}
-const more = [['المجلس', 'council'], ['الخزينة', 'treasury'], ['الجيش', 'military'], ['الدبلوماسية', 'diplomacy'], ['الاستخبارات', 'intel'], ['المجتمع', 'society'], ['المدن والعمران', 'cities'], ['الحوليات', 'chronicle'], ['الإعدادات', 'settings']];
-for (const [label, id] of more) {
-  await S.click('.bottomnav button:has-text("المزيد")');
-  await S.click(`.sheet button:has-text("${label}")`);
-  await S.waitForTimeout(400);
-  await shot(S, `07-${id}`);
   await noOverflow(S, id);
 }
 
 // --- map interaction: tap a province
-await S.click('.bottomnav button:has-text("الخريطة")');
+await nav(S, 'map');
 await S.waitForSelector('.mapwrap svg');
 const box = await S.$eval('.mapwrap', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await S.mouse.click(box.x, box.y);
@@ -127,55 +151,114 @@ if (sheetOpen) {
 }
 
 // --- a letter from Saud to Lina, delivered instantly
-await S.click('.bottomnav button:has-text("المراسلات")');
+await nav(S, 'letters');
 await S.fill('textarea', 'إلى الملكة لينا: لنبدأ عهدنا بالسلام والتجارة بين المملكتين.');
 await S.click('button:has-text("إرسال")');
-await L.click('.bottomnav button:has-text("المراسلات")');
+await nav(L, 'letters');
 await L.waitForSelector('text=لنبدأ عهدنا بالسلام', { timeout: 8000 * SLOW });
 check('letter delivered to Lina in real time', true);
 await shot(L, '09-letter-lina');
 
 // --- orders: Saud raises a tax via the royal decree box, Lina proposes trade
-await S.click('.fab');
+await S.click('[aria-label="مرسوم ملكي بنص حر"]');
 await S.fill('.sheet textarea', 'ارفع الخراج إلى ١٢٪ واعقد اتفاقًا تجاريًا مع الملكة لينا');
 await S.click('.sheet button:has-text("عرض على الديوان")');
 await S.waitForSelector('.sheet button:has-text("اعتماد المرسوم")', { timeout: 8000 * SLOW });
 await shot(S, '10-decree');
 await S.click('.sheet button:has-text("اعتماد المرسوم")');
 await S.waitForTimeout(800 * SLOW);
-const orderCount = await S.textContent('.endturn .btn.small');
+await S.keyboard.press('Escape').catch(() => undefined);
+const orderCount = await S.textContent('.orders-btn');
 check('decree became queued orders', /[١٢٣٤٥٦٧٨٩1-9]/.test(orderCount ?? ''), orderCount ?? '');
 
 // --- both end the month
 const dateBefore = await S.textContent('.topbar .date');
-await S.click('.endturn .btn:first-child');
+await S.click('.end-btn');
 // the button changes once the server has registered Saud as ready (a network round trip)
-await S.waitForFunction(() => document.querySelector('.endturn .btn')?.textContent?.includes('بانتظار'), null, { timeout: 5000 * SLOW }).catch(() => undefined);
-const waiting = await S.textContent('.endturn .btn:first-child');
+await S.waitForFunction(() => document.querySelector('.end-btn')?.textContent?.includes('بانتظار'), null, { timeout: 5000 * SLOW }).catch(() => undefined);
+const waiting = await S.textContent('.end-btn');
 check('Saud waits for Lina', waiting.includes('بانتظار'), waiting);
-await L.click('.endturn .btn:first-child');
+const pill = await L.textContent('.turnbar .crown-pill.saud').catch(() => '');
+check("Lina's status bar shows Saud ready", (pill ?? '').includes('✓'), pill ?? '');
+await L.click('.end-btn');
 await S.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, dateBefore, { timeout: 20000 * SLOW });
 const dateAfter = await S.textContent('.topbar .date');
 check('turn resolved for both players', dateAfter !== dateBefore, `${dateBefore} → ${dateAfter}`);
 while (await S.$('.cine')) { await S.click('.cine'); await S.waitForTimeout(600); }
 while (await L.$('.cine')) { await L.click('.cine'); await L.waitForTimeout(600); }
-await S.click('.bottomnav button:has-text("العرش")');
+check('a new chapter of the story is offered after the month', !!(await S.waitForSelector('.sheet .chapter', { timeout: 8000 * SLOW }).catch(() => null)));
+await shot(S, '11a-fresh-chapter');
+await dismiss(S);
+await dismiss(L);
+await nav(S, 'dashboard');
 await shot(S, '11-after-turn');
 
 // trade proposal reached Lina's inbox?
-await L.click('.bottomnav button:has-text("المزيد")');
-await L.click('.sheet button:has-text("الدبلوماسية")');
+await nav(L, 'diplomacy');
 await L.waitForTimeout(500);
 const hasProposal = !!(await L.$('text=اتفاق تجاري'));
 check("Saud's trade proposal reached Lina", hasProposal);
 await shot(L, '12-lina-inbox');
 
+// --- 2.0: a joint royal creation, proposed by one crown and approved by the other
+await S.click('[aria-label="مرسوم ملكي بنص حر"]');
+await S.fill('.sheet textarea', 'أبي أنا ولينا ننشئ مؤسسة تجارية مشتركة');
+await S.click('.sheet button:has-text("عرض على الديوان")');
+const card = await S.waitForSelector('.sheet .project-card', { timeout: 10000 * SLOW }).catch(() => null);
+const cardText = card ? await card.textContent() : '';
+check('joint creation is offered as a costed proposal card', cardText.includes('مشترك') && cardText.includes('الكلفة الكلية') && cardText.includes('اعتماد'), cardText.slice(0, 90));
+await shot(S, '12a-joint-card');
+if (card) {
+  await S.click('.sheet .project-card button:has-text("اعتماد وختم المرسوم")');
+  check('the decree is sealed', !!(await S.waitForSelector('.sheet .pc-seal', { timeout: 5000 * SLOW }).catch(() => null)));
+}
+await S.keyboard.press('Escape');
+check('month resolves with the joint creation', await endMonth());
+await nav(L, 'projects');
+const invite = await L.waitForSelector('.project-row.attention', { timeout: 8000 * SLOW }).catch(() => null);
+check('the other crown receives the joint invitation', !!invite);
+await shot(L, '12b-lina-invitation');
+if (invite) {
+  await invite.click();
+  await L.click('.sheet button:has-text("الموافقة والمشاركة")');
+  await L.waitForTimeout(500 * SLOW);
+  await L.keyboard.press('Escape');
+}
+check('month resolves after the approval', await endMonth());
+await nav(S, 'projects');
+await nav(L, 'projects');
+const rowS = (await S.textContent('.project-row').catch(() => '')) ?? '';
+const rowL = (await L.textContent('.project-row').catch(() => '')) ?? '';
+check('joint project under construction for Saud', rowS.includes('قيد الإنشاء') && rowS.includes('مشترك'), rowS.slice(0, 80));
+check('joint project under construction for Lina', rowL.includes('قيد الإنشاء') && rowL.includes('مشترك'), rowL.slice(0, 80));
+await shot(S, '12c-saud-projects');
+// the story: each crown has its own chapters
+await nav(S, 'story');
+await nav(L, 'story');
+check('Saud has chapters of the story', !!(await S.waitForSelector('.chapter .ch-title', { timeout: 8000 * SLOW }).catch(() => null)));
+check('Lina has chapters of the story', !!(await L.waitForSelector('.chapter .ch-title', { timeout: 8000 * SLOW }).catch(() => null)));
+await shot(S, '12d-story');
+await noOverflow(S, 'story');
+// sleep and wake: the phone loses its network, then comes back
+await ctxL.setOffline(true);
+await L.waitForTimeout(2500);
+await ctxL.setOffline(false);
+await L.evaluate(() => { window.dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
+const woke = await L.waitForFunction(() => !document.querySelector('.turnbar .conn-warn'), null, { timeout: 30000 * SLOW }).then(() => true).catch(() => false);
+check('Lina reconnects after the network drops and returns', woke);
+await nav(L, 'letters');
+await nav(S, 'letters');
+await L.fill('textarea', 'إلى الملك سعود: عادت الشبكة بعد انقطاع.');
+await L.click('button:has-text("إرسال")');
+check('messages flow again after the network returns', !!(await S.waitForSelector('text=عادت الشبكة بعد انقطاع', { timeout: 15000 * SLOW }).catch(() => null)));
+
 // --- reconnection: reload Saud's page and resume from the saved campaign
+const dateBeforeReload = await S.textContent('.topbar .date');
 await S.reload();
 await S.waitForSelector('.game-title');
 await S.click('.item.click');
 await S.waitForSelector('.topbar', { timeout: 15000 * SLOW });
-check('resume after reload', (await S.textContent('.topbar .date')) === dateAfter);
+check('resume after reload', (await S.textContent('.topbar .date')) === dateBeforeReload, dateBeforeReload ?? '');
 
 // --- server restart in the middle of the campaign (both phones stay open)
 if (process.env.E2E_RESTART_CMD) {
@@ -226,21 +309,20 @@ if (process.env.E2E_RESTART_CMD) {
   check('campaign date survived the restart (Saud)', (await S.textContent('.topbar .date')) === dateS, `${dateS}`);
   check('campaign date survived the restart (Lina)', (await L.textContent('.topbar .date')) === dateL, `${dateL}`);
   // the letter written before the restart is still in Lina's archive
-  await L.click('.bottomnav button:has-text("المراسلات")').catch(async () => {
-    await L.click('.sheet button[aria-label="إغلاق"]').catch(() => undefined);
-    await L.click('.bottomnav button:has-text("المراسلات")');
-  });
+  await dismiss(L);
+  await L.click('.sheet button[aria-label="إغلاق"]').catch(() => undefined);
+  await nav(L, 'letters');
   check('letter from before the restart is still stored', !!(await L.waitForSelector('text=لنبدأ عهدنا بالسلام', { timeout: 15000 * SLOW }).catch(() => null)));
   // real-time messaging works over the new connections
   await L.fill('textarea', 'إلى الملك سعود: عاد الخادم وحملتنا محفوظة.');
   await L.click('button:has-text("إرسال")');
-  await S.click('.bottomnav button:has-text("المراسلات")');
+  await nav(S, 'letters');
   check('letter after restart delivered in real time', !!(await S.waitForSelector('text=عاد الخادم وحملتنا محفوظة', { timeout: 15000 * SLOW }).catch(() => null)));
   await shot(S, '14-after-restart-letter');
   // and a full turn still resolves from the recovered state
   const d0 = await S.textContent('.topbar .date');
-  await S.click('.endturn .btn:first-child');
-  await L.click('.endturn .btn:first-child');
+  await S.click('.end-btn');
+  await L.click('.end-btn');
   const advanced = await S.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, d0, { timeout: 20000 * SLOW }).then(() => true).catch(() => false);
   check('turn resolves after restart', advanced, `${d0} → ${await S.textContent('.topbar .date')}`);
   const dS = await S.textContent('.topbar .date');

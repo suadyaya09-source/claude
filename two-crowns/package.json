@@ -30,6 +30,7 @@
   "devDependencies": {
     "@fontsource/amiri": "5.2.5",
     "@fontsource/aref-ruqaa": "5.2.5",
+    "@fontsource/ibm-plex-sans-arabic": "^5.2.6",
     "@fontsource/noto-naskh-arabic": "5.2.5",
     "@types/d3-delaunay": "6.0.4",
     "@types/node": "22.15.21",

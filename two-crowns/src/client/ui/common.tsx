@@ -5,6 +5,7 @@ import type { Action } from '../../sim/types';
 import { sfx } from '../audio';
 import { num } from '../format';
 import { AiChat, AiText, NOTE_AR } from './ai';
+import { ProjectCard } from './project';
 
 const P ={ fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 export const Icon = {
@@ -27,6 +28,15 @@ export const Icon = {
   close: () => (<svg viewBox="0 0 24 24" {...P}><path d="M6 6 L18 18 M18 6 L6 18" /></svg>),
   plus: () => (<svg viewBox="0 0 24 24" {...P}><path d="M12 5 V19 M5 12 H19" /></svg>),
   minus: () => (<svg viewBox="0 0 24 24" {...P}><path d="M5 12 H19" /></svg>),
+  bell: () => (<svg viewBox="0 0 24 24" {...P}><path d="M6 16 V11 A6 6 0 0 1 18 11 V16 L20 18 H4 Z" /><path d="M10 21 H14" /></svg>),
+  globe: () => (<svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="12" r="9" /><path d="M3 12 H21 M12 3 C15 6 15 18 12 21 C9 18 9 6 12 3" /></svg>),
+  realm: () => (<svg viewBox="0 0 24 24" {...P}><path d="M4 20 V9 L12 4 L20 9 V20 Z" /><path d="M9 20 V14 H15 V20 M4 9 H20" /></svg>),
+  diwan: () => (<svg viewBox="0 0 24 24" {...P}><path d="M4 19 H20 M6 19 V11 M10 19 V11 M14 19 V11 M18 19 V11 M3 11 H21 L12 5 Z" /></svg>),
+  project: () => (<svg viewBox="0 0 24 24" {...P}><path d="M3 21 H21 M5 21 V10 L12 6 L19 10 V21" /><path d="M12 6 V2 L16 3.5 L12 5" /><path d="M9 21 V15 H15 V21" /></svg>),
+  archive: () => (<svg viewBox="0 0 24 24" {...P}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9 V20 H19 V9 M10 13 H14" /></svg>),
+  story: () => (<svg viewBox="0 0 24 24" {...P}><path d="M5 4 H15 A4 4 0 0 1 19 8 V20 H9 A4 4 0 0 1 5 16 Z" /><path d="M9 9 H15 M9 12 H15 M9 15 H13" /></svg>),
+  check: () => (<svg viewBox="0 0 24 24" {...P}><path d="M5 12 L10 17 L19 7" /></svg>),
+  wifiOff: () => (<svg viewBox="0 0 24 24" {...P}><path d="M2 8 C8 3 16 3 22 8 M5 12 C9 9 15 9 19 12 M8.5 15.5 C10.5 14 13.5 14 15.5 15.5" /><circle cx="12" cy="19" r="1.2" fill="currentColor" /><path d="M3 3 L21 21" /></svg>),
 };
 
 export function Meter({ value, max = 100, tone, target }: { value: number; max?: number; tone?: 'good' | 'bad' | 'auto'; target?: number }) {
@@ -50,7 +60,7 @@ export function Stat({ k, v, d, tone }: { k: string; v: ReactNode; d?: ReactNode
   );
 }
 
-export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, ReactNode][]; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="tablist">
       {options.map(([v, label]) => (
@@ -210,18 +220,20 @@ export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: s
           {interp.rejected.length > 0 && (
             <div className="bad small">{interp.rejected.map((r, i) => <div key={i}>• {r}</div>)}</div>
           )}
-          {interp.previews.map((p, i) => (
+          {interp.previews.filter((p) => p.plan).map((p, i) => <ProjectCard key={`pc${i}`} preview={p} />)}
+          {interp.previews.filter((p) => !p.plan).map((p, i) => (
             <div key={i} className="item" style={{ alignItems: 'center' }}>
               <span className={p.ok ? 'good' : 'bad'}>{p.ok ? '✦' : '✕'}</span>
               <span className="grow small">{p.msg}</span>
             </div>
           ))}
-          {interp.previews.some((p) => p.ok) && (
+          {interp.previews.some((p) => p.ok && !p.plan) && (
             <button
               className="btn primary"
               onClick={() => {
-                for (const p of interp.previews) if (p.ok) order(p.action);
-                toast(`أُضيف ${num(interp.previews.filter((p) => p.ok).length)} أمرًا`, 'good');
+                const list = interp.previews.filter((p) => p.ok && !p.plan);
+                for (const p of list) order(p.action);
+                toast(`أُضيف ${num(list.length)} ${list.length === 1 ? 'أمر' : 'أوامر'}`, 'good');
                 setText('');
                 setRid(null);
                 onDone?.();

@@ -2,7 +2,7 @@
 // client-generated id so that a resend after a dropped connection can never be
 // applied twice (the server de-duplicates).
 
-import { getState, setState, toast, type Interp, type AiMsg, type AiReply } from './store';
+import { getState, setState, toast, type Interp, type AiMsg, type AiReply, type Chapter } from './store';
 import type { Action, Seat, Settings } from '../sim/types';
 import { cinematicsFrom } from './cinematics';
 import { sfx } from './audio';
@@ -164,7 +164,7 @@ export function disconnect() {
     ws.close();
   }
   ws = null;
-  setState({ conn: 'idle', view: null, lobby: null, geo: null, code: null, seat: null, interps: {}, aiThreads: {}, lastTurnSeen: 0 });
+  setState({ conn: 'idle', view: null, lobby: null, geo: null, code: null, seat: null, interps: {}, aiThreads: {}, lastTurnSeen: 0, chapters: [], chaptersState: 'idle', freshChapter: null, prose: {}, plans: {} });
 }
 
 function open() {
@@ -276,6 +276,33 @@ function onMessage(m: any) {
         setState((s) => ({ aiThreads: { ...s.aiThreads, summit: [...(s.aiThreads.summit ?? []), { role: 'user', text: m.text, at: m.at, seat: m.from }, { role: 'assistant', text: '', at: m.at, pending: true, rid: '' }] } }));
       }
       return;
+    case 'chapter': {
+      // a new chapter of this crown's story, written when the month resolved
+      const ch = m.chapter as Chapter;
+      setState((s) => ({
+        chapters: [ch, ...s.chapters.filter((c) => c.turn !== ch.turn)].sort((a, b) => b.turn - a.turn),
+        freshChapter: m.fresh ? ch : s.freshChapter,
+      }));
+      return;
+    }
+    case 'chapters': {
+      const list = (m.chapters as (Chapter & { prose?: string | null })[]) ?? [];
+      setState((s) => {
+        const byTurn = new Map(s.chapters.map((c) => [c.turn, c]));
+        for (const c of list) byTurn.set(c.turn, c);
+        const prose = { ...s.prose };
+        for (const c of list) if (c.prose) prose[c.turn] = { text: c.prose, via: 'cache' };
+        return { chapters: [...byTurn.values()].sort((a, b) => b.turn - a.turn), chaptersState: list.length < 8 ? 'end' : 'loaded', prose };
+      });
+      return;
+    }
+    case 'chapterProse':
+      setState((s) => ({ prose: { ...s.prose, [m.turn]: { text: m.prose ?? null, via: m.via, note: m.note } } }));
+      if (m.note === 'budget') toast('بلغت ميزانية الذكاء الاصطناعي حدّها الشهري', 'bad');
+      return;
+    case 'customPlan':
+      setState((s) => ({ plans: { ...s.plans, [m.rid]: m.preview } }));
+      return;
     case 'error':
       toast(m.msg, 'bad');
       return;
@@ -371,6 +398,26 @@ export function aiSummit(text: string): string {
   const rid = newId('a');
   pushPending('summit', rid, text, getState().seat ?? undefined);
   send({ type: 'aiSummit', rid, text });
+  return rid;
+}
+
+// ---------------------------------------------------------------- the story
+/** This crown's chapters, newest first; `before` pages back through older ones. */
+export function loadChapters(before?: number) {
+  setState({ chaptersState: 'loading' });
+  send(before === undefined ? { type: 'chapters' } : { type: 'chapters', before });
+}
+/** Ask the royal historian to tell a chapter as prose (AI, within the budget; cached once written). */
+export function chapterProse(turn: number) {
+  const rid = newId('h');
+  setState((s) => ({ prose: { ...s.prose, [turn]: { text: null, pending: true } } }));
+  send({ type: 'chapterProse', rid, turn });
+}
+// ---------------------------------------------------------------- creations
+/** The server's plan for a design or a variant of it (smaller, phased, elsewhere…). Changes nothing. */
+export function customPlan(spec: unknown): string {
+  const rid = newId('p');
+  send({ type: 'customPlan', rid, spec });
   return rid;
 }
 

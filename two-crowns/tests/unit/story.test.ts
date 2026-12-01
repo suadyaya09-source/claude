@@ -9,6 +9,8 @@ import { applyAction } from '../../src/sim/actions';
 import { addEvent } from '../../src/sim/util';
 import { Rng } from '../../src/sim/rng';
 import type { CustomSpec, GameState, Seat } from '../../src/sim/types';
+import { STATE_VERSION } from '../../src/sim/types';
+import { migrateState } from '../../src/server/migrate';
 
 let oid = 0;
 const order = (s: GameState, seat: Seat, action: any) => s.players[seat].orders.push({ oid: `st_${++oid}`, action, submittedDay: s.day });
@@ -102,5 +104,35 @@ describe('monthly chapters', () => {
     expect(s.invariantErrors).toEqual([]);
     // what was done years ago keeps surfacing as the cause of later events
     expect(consequences).toBeGreaterThan(0);
+  });
+});
+
+describe('older campaigns', () => {
+  it('upgrade in place to 2.0 and get chapters rebuilt only from their real event log', () => {
+    const { state: s0 } = game('story-old');
+    for (let i = 0; i < 6; i++) resolveTurn(s0);
+    // a 1.x save: no creations, no story arcs, no causal links
+    const old = JSON.parse(JSON.stringify(s0));
+    old.version = 3;
+    delete old.customs;
+    delete old.arcs;
+    for (const e of old.events) { delete e.cause; delete e.arc; }
+    for (const c of old.characters) { delete c.bio; delete c.origin; }
+    const ids = new Set(old.events.map((e: any) => e.id));
+    const s = migrateState(old);
+    expect(s.version).toBe(STATE_VERSION);
+    expect(s.customs).toEqual([]);
+    expect(s.arcs).toEqual([]);
+    // nothing of the past is lost or invented
+    expect(s.events.map((e) => e.id)).toEqual([...ids]);
+    // a reconstructed chapter for a past month uses only events that really happened
+    const ch = buildChapter(s, 'saud', s.day - 60, s.day - 30, 1, s.turn - 2);
+    for (const sec of ch.sections) for (const it of sec.items) if (sec.key !== 'decisions') expect(ids.has(it.id)).toBe(true);
+    // and the campaign plays on, with 2.0 creations, without breaking its books
+    s.factions[s.players.saud.faction].treasury += 6000;
+    order(s, 'saud', { t: 'customFound', spec: academy(s, 'saud') });
+    for (let i = 0; i < 3; i++) resolveTurn(s);
+    expect(s.customs.length).toBe(1);
+    expect(s.invariantErrors).toEqual([]);
   });
 });

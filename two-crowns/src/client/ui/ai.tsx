@@ -9,6 +9,8 @@ import { useApp, toast, type AiMsg, type Preview } from '../store';
 import { aiAsk, aiLoadThread, aiCouncil, aiNarrate, aiSummit, order } from '../net';
 import { num } from '../format';
 import { Meter, Section, useView } from './common';
+import { ProjectCard } from './project';
+import { Portrait } from './art';
 
 export const NOTE_AR: Record<string, string> = {
   budget: 'بلغت ميزانية الذكاء الاصطناعي حدّها الشهري؛ هذا جواب الديوان من سجلاته.',
@@ -41,13 +43,17 @@ export function AiText({ text }: { text: string }) {
   );
 }
 
-export function Proposals({ list, onDone, readOnly = false }: { list: Preview[]; onDone?: () => void; readOnly?: boolean }) {
+export function Proposals({ list: all, onDone, readOnly = false }: { list: Preview[]; onDone?: () => void; readOnly?: boolean }) {
   const [sent, setSent] = useState(false);
-  if (!list.length) return null;
+  if (!all.length) return null;
+  // royal creations come as full proposal cards, each confirmed on its own
+  const projects = all.filter((p) => p.plan);
+  const list = all.filter((p) => !p.plan);
   const ok = list.filter((p) => p.ok);
   return (
     <div className="col" style={{ gap: 4, marginTop: 6 }}>
-      <div className="h3" style={{ margin: 0 }}>أوامر مقترحة (لا تُنفّذ إلا بموافقتك، وتسري عند نهاية الشهر)</div>
+      {projects.map((p, i) => <ProjectCard key={`pc${i}`} preview={p} readOnly={readOnly} />)}
+      {list.length > 0 && <div className="h3" style={{ margin: 0 }}>أوامر مقترحة (لا تُنفّذ إلا بموافقتك، وتسري عند نهاية الشهر)</div>}
       {list.map((p, i) => (
         <div key={i} className="item" style={{ alignItems: 'center' }}>
           <span className={p.ok ? 'good' : 'bad'}>{p.ok ? '✦' : '✕'}</span>
@@ -73,16 +79,18 @@ export function Proposals({ list, onDone, readOnly = false }: { list: Preview[];
   );
 }
 
-function Bubble({ m, seatLabel }: { m: AiMsg; seatLabel?: string }) {
-  if (m.pending) return <div className="ai-msg ai-bot"><div className="row"><div className="spinner" /> <span className="muted">يكتب…</span></div></div>;
-  if (m.role === 'user') return <div className="ai-msg ai-me">{seatLabel && <div className="faint small">{seatLabel}</div>}{m.text}</div>;
+export interface Speaker { name: string; face?: ReactNode }
+function Bubble({ m, seatLabel, speaker }: { m: AiMsg; seatLabel?: string; speaker?: Speaker }) {
+  if (m.pending) return <div className="ai-msg ai-bot"><div className="row">{speaker?.face}<div className="spinner small" /> <span className="muted">{speaker ? `${speaker.name}: يُكتب الجواب…` : 'يُكتب الجواب…'}</span></div></div>;
+  if (m.role === 'user') return <div className="ai-msg ai-me">{seatLabel && <div className="speaker">{seatLabel}</div>}{m.text}</div>;
   return (
     <div className="ai-msg ai-bot">
+      {speaker && <div className="speaker">{speaker.face}<b>{speaker.name}</b></div>}
       {m.council && m.council.length > 0 && (
         <div className="col" style={{ gap: 6, marginBottom: 6 }}>
           {m.council.map((c, i) => (
             <div key={i} className="item" style={{ display: 'block' }}>
-              <div className="row between"><b>{c.speaker}</b><span className={`tag ${c.stance === 'urgent' || c.stance === 'oppose' ? 'bad' : c.stance === 'support' ? 'good' : 'info'}`}>{STANCE[c.stance] ?? c.stance}</span></div>
+              <div className="row between"><span className="speaker"><CouncilFace name={c.speaker} /><b>{c.speaker}</b></span><span className={`tag ${c.stance === 'urgent' || c.stance === 'oppose' ? 'bad' : c.stance === 'support' ? 'good' : 'info'}`}>{STANCE[c.stance] ?? c.stance}</span></div>
               <div className="small" style={{ marginTop: 4 }}>{c.text}</div>
             </div>
           ))}
@@ -95,10 +103,16 @@ function Bubble({ m, seatLabel }: { m: AiMsg; seatLabel?: string }) {
     </div>
   );
 }
+/** The minister's portrait, when the speaker is one of this crown's court. */
+function CouncilFace({ name }: { name: string }) {
+  const v = useView();
+  const c = v?.court.find((x) => name.includes(x.name));
+  return c ? <Portrait seed={c.portrait} gender={c.gender} role={c.role} size={30} age={c.age} /> : null;
+}
 const STANCE: Record<string, string> = { support: 'يؤيد', oppose: 'يعارض', caution: 'يحذّر', urgent: 'عاجل', neutral: 'محايد' };
 
 /** A conversation with one persona (or the shared summit). */
-export function AiChat({ persona, intro, presets = [], placeholder = 'اكتب بالعربية أو باللهجة…', summit = false, compact = false, after }: { persona: string; intro?: ReactNode; presets?: string[]; placeholder?: string; summit?: boolean; compact?: boolean; after?: number }) {
+export function AiChat({ persona, intro, presets = [], placeholder = 'اكتب بالعربية أو باللهجة…', summit = false, compact = false, after, speaker }: { persona: string; intro?: ReactNode; presets?: string[]; placeholder?: string; summit?: boolean; compact?: boolean; after?: number; speaker?: Speaker }) {
   const msgs = useApp((s) => s.aiThreads[persona]) ?? [];
   const ai = useApp((s) => s.aiAssist);
   const conn = useApp((s) => s.conn);
@@ -128,7 +142,7 @@ export function AiChat({ persona, intro, presets = [], placeholder = 'اكتب �
       {intro && <div className="faint small">{intro}</div>}
       {!ai && <div className="hint small">الذكاء الاصطناعي غير متاح الآن؛ ستأتيك الإجابات من سجلات الديوان.</div>}
       <div className="col" style={{ gap: 6 }}>
-        {shown.map((m, i) => <Bubble key={i} m={m} seatLabel={summit && m.seat ? (m.seat === 'saud' ? 'الملك سعود' : 'الملكة لينا') : undefined} />)}
+        {shown.map((m, i) => <Bubble key={i} m={m} speaker={speaker} seatLabel={summit && m.seat ? (m.seat === 'saud' ? 'الملك سعود' : 'الملكة لينا') : m.role === 'user' && speaker ? 'العرش' : undefined} />)}
         <div ref={end} />
       </div>
       {presets.length > 0 && (
