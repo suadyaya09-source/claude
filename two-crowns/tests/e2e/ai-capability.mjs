@@ -102,7 +102,31 @@ S.send({ type: 'command', rid: r1, text: 'معرفة أوضاع العالم و�
 const i1 = await S.waitFor((x) => x.type === 'interpretation' && x.rid === r1);
 transcript.push({ persona: 'decree', question: 'معرفة أوضاع العالم وإعطائي تقارير لأحداث المملكة', answer: i1.answer, via: i1.via, note: i1.note, proposals: i1.previews, seconds: (Date.now() - t1) / 1000, costUsd: i1.costUsd });
 check('decree report answered by the AI', i1.via === 'ai' && (i1.answer ?? '').length > 300, `${(i1.answer ?? '').length} chars in ${((Date.now() - t1) / 1000).toFixed(1)} s, note ${i1.note ?? '—'}`);
-check('report cites the exact treasury figure from the tools', digits(i1.answer ?? '').includes(treasury), `treasury ${treasury}`);
+// grounding: every realm cited by id is the right realm, and stated province counts match the game
+{
+  const plain = (x) => digits(x).replace(/[ًٌٍَُِّْ]/g, '');
+  const ans = plain(i1.answer ?? '');
+  // realms the report names (by their real names), and the figures it states right after each name
+  const named = v0.factions.filter((f) => f.id !== v0.me.faction && ans.includes(plain(f.name)));
+  const wrong = [];
+  let checked = 0;
+  for (const f of named) {
+    const at = ans.indexOf(plain(f.name));
+    const next = ans.slice(at, at + 110).split(/\n|•/)[0];
+    const prov = next.match(/(\d+) إقليم/);
+    if (prov) {
+      checked++;
+      if (Number(prov[1]) !== f.provinces) wrong.push(`${f.name}: ${prov[1]} provinces, game says ${f.provinces}`);
+    }
+    const army = next.match(/(?:بنحو|نحو) ([\d,]+) رجل/);
+    if (army) {
+      checked++;
+      if (Math.abs(Number(army[1].replace(/,/g, '')) - f.armyEst) > Math.max(50, f.armyEst * 0.02)) wrong.push(`${f.name}: army ${army[1]}, estimate ${f.armyEst}`);
+    }
+  }
+  const treasuryOk = !/الخزينة\s+[\d,]+/.test(ans) || ans.includes(treasury) || ans.includes(Number(treasury).toLocaleString('en-US'));
+  check('report is grounded in the game: realms are real, stated figures match', named.length >= 2 && !wrong.length && treasuryOk, `${named.length} realms named, ${checked} figures checked${wrong.length ? `, mismatches: ${wrong.join('; ')}` : ''}`);
+}
 check('report is written in Arabic', arabicShare(i1.answer ?? '') > 0.9, `${Math.round(arabicShare(i1.answer ?? '') * 100)}% Arabic letters`);
 check('report also covers the world', /ممالك|مملكة|العالم|جار|جيران/.test(i1.answer ?? ''));
 

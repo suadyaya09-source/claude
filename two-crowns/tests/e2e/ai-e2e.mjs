@@ -154,7 +154,7 @@ check('the historian writes a chapter', hist, (await S.textContent('.panel:has-t
 await more(S, 'الإعدادات');
 await S.waitForSelector('text=OpenAI — Responses API', { timeout: 20_000 });
 const panel = await S.textContent('.panel:has-text("OpenAI — Responses API")');
-check('AI settings page shows model, status, usage and limit', /gpt-5-mini|gpt-5-nano/.test(panel) && panel.includes('الحد الشهري') && panel.includes('الرموز'));
+check('AI settings page shows model, status, usage and limit', panel.includes(s0.model) && panel.includes('الحد الشهري') && panel.includes('الرموز'), `${s0.model}${panel.includes('متصل') ? ', متصل' : ''}`);
 await shot(S, 'ai-07-settings');
 
 const s1 = await status(S);

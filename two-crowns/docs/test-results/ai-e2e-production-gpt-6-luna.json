@@ -1,0 +1,82 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-01T11:42:02.969Z",
+  "aiAvailable": true,
+  "model": "gpt-6-luna",
+  "used": {
+    "requests": 13,
+    "costUsd": 0.004121,
+    "refused": 0,
+    "errors": 0
+  },
+  "monthCostUsd": 0.027698584999999984,
+  "limitUsd": 1,
+  "results": [
+    {
+      "name": "AI status endpoint answers",
+      "ok": true,
+      "detail": "model gpt-6-luna, available true, limit $1, spent $0.023577834999999988"
+    },
+    {
+      "name": "decree «معرفة أوضاع العالم…» gets a detailed answer",
+      "ok": true,
+      "detail": "1067 chars, via: الكاتب الذكي"
+    },
+    {
+      "name": "the answer cites the realm’s real figures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "follow-up question answered",
+      "ok": true,
+      "detail": "أخطر تهديد حاليًا هو العجز المالي مع الدين القائم: الخزينة ٧٬٣٣٤ دينارًا والدين ١٦٬٢٢٠، والعجز الشهري مقدّر بنحو ٦٣ دينا"
+    },
+    {
+      "name": "questions did not use the month or queue orders",
+      "ok": true,
+      "detail": "كانون الثاني ٧٤٦ · الشتاء"
+    },
+    {
+      "name": "a minister answers in character",
+      "ok": true,
+      "detail": "مولاي، المملكة مستقرة في الظاهر ولا حرب قائمة، لكن ماليتها ضيقة: في الخزينة ٧٬٣٣٤ دينارًا، وعليها ديون قدرها ١٦٬٢٢٠. دخل"
+    },
+    {
+      "name": "emergency council holds a meeting",
+      "ok": true,
+      "detail": "وزير المال — هماميحذّرالخزينة 7,334 دينار والدين 16,220، وصافي الشهر الماضي موجب بـ53 دينار. رفع الضرائب قد يزيد الإيراد، لكنه ليس علاجًا بلا كلفة، ولا تظهر الأ"
+    },
+    {
+      "name": "a foreign monarch replies through the envoy",
+      "ok": true,
+      "detail": "موقفنا لا يخلو من التحفّظ؛ فما زالت خسارة بلاد الياسمين حاضرة في ذاكرتنا، ورأينا في مملكتكم ليس حسنًا. لكنني لا أرى فائد"
+    },
+    {
+      "name": "shared meeting: Lina’s question is answered for both crowns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the historian writes a chapter",
+      "ok": true,
+      "detail": "في كانون الثاني من سنة ٧٤٦، أقبل عهدٌ جديد على مملكة السُّهى، فتولى سعود بن يزيد العامري العرش في الرابعة والعشرين، معاف"
+    },
+    {
+      "name": "AI settings page shows model, status, usage and limit",
+      "ok": true,
+      "detail": "gpt-6-luna, متصل"
+    },
+    {
+      "name": "spending stayed within the monthly limit",
+      "ok": true,
+      "detail": "this run: 13 requests, $0.004121; month: $0.027698584999999984 of $1"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

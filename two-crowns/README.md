@@ -124,11 +124,24 @@ Node 22 with `ws`. The server is the only authority on outcomes.
 ### The AI court (`src/server/ai`, OpenAI Responses API)
 
 The official `openai` SDK and the Responses API give the court a voice. The
-default model is **`gpt-5-mini`**: $0.25 per 1M input tokens, $0.025 cached,
-$2.00 output. It understands Arabic and Saudi dialect well and supports tool
-calling and structured outputs. `gpt-5-nano` is the only other allowed model,
-and it is cheaper. A model that is not on the price list is refused, and the
-model is never upgraded automatically.
+model is **`gpt-6-luna`**. Its standard-tier prices per 1M tokens are $0.10
+input, $0.01 cached input, $0.125 for prompt-cache writes ($0.25 for 12-hour
+writes, which the game doesn't request), and $0.50 output. These figures come
+from third-party price trackers, because OpenAI's own pricing page couldn't be
+reached from the build environment. Check them at
+<https://openai.com/api/pricing/> and edit `MODELS` in `src/server/ai/budget.ts`
+if they differ.
+
+The game moved off `gpt-5-mini` and `gpt-5-nano` because OpenAI retires them on
+11 December 2026; both are now refused. `gpt-6-luna` accepts the reasoning
+efforts none, low, medium, high and xhigh. The game uses `none` for
+conversations and `low` for reports, orders and the council. If a future model
+rejects an optional parameter, the engine learns that and retries; OpenAI
+refuses such a request up front and doesn't bill it. A model that isn't on the
+price list is refused, and the model is never upgraded automatically.
+
+The production checks of Arabic and Saudi-dialect comprehension, tool calling
+and structured outputs are under [Tests](#tests-and-their-actual-results).
 
 Where it appears in the game:
 
@@ -211,7 +224,7 @@ Environment variables:
 | `DATABASE_URL` | unset | use PostgreSQL instead of SQLite |
 | `STATIC_DIR` | `./dist` | built client |
 | `OPENAI_API_KEY` | unset | enables the AI court (OpenAI Responses API) |
-| `OPENAI_MODEL` | `gpt-5-mini` | `gpt-5-mini` or `gpt-5-nano` only; anything else disables the AI rather than guessing a price |
+| `OPENAI_MODEL` | `gpt-6-luna` | must be on the server's price list (`MODELS`); anything else disables the AI rather than guessing a price |
 | `AI_MONTHLY_BUDGET_USD` | `1` | hard monthly spending limit, enforced before every request |
 | `AI_ADMIN_CODE` | unset | lets the AI settings page change the limit, model or on/off switch |
 | `AI_BUDGET_CEILING_USD` | `20` | the highest limit the settings page may set |
@@ -416,7 +429,50 @@ Responses API, so no key and no cost are needed:
   (`docs/test-results/e2e-results-production-ai-build.json`).
 - A campaign created before the upgrade (code N2QC7E) resumed on both phones
   with its letter, and its next turn resolved. Migration v3 only adds tables.
-<!-- AI-REAL-MODEL -->
+
+**Real model on production** (`gpt-6-luna`, run 1 December 2026, using your
+OpenAI key and counted against the $1 limit):
+
+- `tests/e2e/ai-capability.mjs` checks the real model over the game's own
+  WebSocket and saves full transcripts. Result: **19/19**
+  (`docs/test-results/ai-capability-production-gpt-6-luna.json`). It checks:
+  - The decree «معرفة أوضاع العالم وإعطائي تقارير لأحداث المملكة» gets a
+    1,208-character Arabic report. It names 6 real realms, and every figure it
+    states next to them matches the game.
+  - Saudi dialect: «وش عندنا فلوس بالخزينة الحين؟ وكم شهر يكفينا الأكل؟» gets
+    the exact treasury and food months.
+  - Tool calling: «ابيك ترفع خراج الأرض لين ١١٪» becomes a validated setTax
+    land 0.11 proposal. «خفف الحمل على الفلاحين شوي، وزيد الصرف على التعليم
+    لأعلى مستوى» becomes land tax 9% plus education spending 2. Nothing is
+    queued without confirmation.
+  - Structured outputs: the emergency council's strict JSON schema returns 8
+    statements with differing stances.
+  - Negotiation: a foreign monarch bargains in Arabic, and can only invite
+    formal offers to his own realm.
+  - Fog of war: Lina's private 13.7% tax order never reaches Saud's answers.
+  - Memory: a minister remembers a promised 1,000-dinar reward in a later
+    conversation.
+  - The run had no API errors and no budget refusals. A full run costs about
+    **$0.004** for 17–21 API calls, and 60–67% of input tokens come from the
+    prompt cache.
+- `tests/e2e/ai-e2e.mjs`, two phones in the browser: **13/13**
+  (`docs/test-results/ai-e2e-production-gpt-6-luna.json`). It covers the decree
+  report, a follow-up, a minister, the emergency council, a foreign monarch, the
+  shared meeting, the historian and the settings page. It made 13 API calls for
+  $0.0041 and produced no page errors.
+- The original two-phone gameplay test, with a real service restart, on the
+  same build: **39/39** (`docs/test-results/e2e-results-production-gpt-6-luna.json`).
+  The campaign created before the AI upgrades (N2QC7E) resumed again on both
+  phones and played a turn.
+- Earlier real runs found three problems, and all were fixed before the final
+  runs above:
+  - Estimate margins were shown as "± 3,300%" (a unit error in the digest).
+  - A realm's treaty with a third party was reported as a treaty with us.
+  - The model spent its last round reading reports and then couldn't prepare
+    the orders. The last round now offers the order tool.
+
+All AI test runs together cost $0.028 in December, against the $1 limit.
+
 
 **Docker**: the image builds, the container starts, `/api/health` responds,
 and it serves the client and creates campaigns.

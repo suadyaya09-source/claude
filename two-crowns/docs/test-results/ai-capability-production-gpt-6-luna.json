@@ -1,0 +1,282 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-01T11:40:10.704Z",
+  "model": "gpt-6-luna",
+  "prices": {
+    "inputPerM": 0.1,
+    "cachedPerM": 0.01,
+    "cacheWritePerM": 0.125,
+    "outputPerM": 0.5
+  },
+  "used": {
+    "requests": 17,
+    "inputTokens": 52326,
+    "cachedTokens": 31450,
+    "cacheWriteTokens": 20825,
+    "outputTokens": 2390,
+    "reasoningTokens": 0,
+    "costUsd": 0.004118,
+    "errors": 0,
+    "refused": 0
+  },
+  "monthCostUsd": 0.02001698999999999,
+  "limitUsd": 1,
+  "results": [
+    {
+      "name": "model is reachable with this key (metadata check, no tokens)",
+      "ok": true,
+      "detail": "gpt-6-luna: ok"
+    },
+    {
+      "name": "decree report answered by the AI",
+      "ok": true,
+      "detail": "1208 chars in 5.7 s, note —"
+    },
+    {
+      "name": "report is grounded in the game: realms are real, stated figures match",
+      "ok": true,
+      "detail": "6 realms named, 3 figures checked"
+    },
+    {
+      "name": "report is written in Arabic",
+      "ok": true,
+      "detail": "100% Arabic letters"
+    },
+    {
+      "name": "report also covers the world",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Saudi dialect understood: treasury",
+      "ok": true,
+      "detail": "• في الخزينة الآن 14,430 دينار. • مخزون الطعام يكفي 5.8 شهرًا."
+    },
+    {
+      "name": "Saudi dialect understood: food months",
+      "ok": true,
+      "detail": "food 5.8"
+    },
+    {
+      "name": "tool call: dialect order → setTax land 11% proposal",
+      "ok": true,
+      "detail": "[[true,{\"t\":\"setTax\",\"kind\":\"land\",\"rate\":0.11}]]"
+    },
+    {
+      "name": "nothing queued before confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "complex order → education spending raised",
+      "ok": true,
+      "detail": "[[true,{\"t\":\"setTax\",\"kind\":\"land\",\"rate\":0.09}],[true,{\"t\":\"setSpending\",\"kind\":\"education\",\"level\":2}]]"
+    },
+    {
+      "name": "complex order → burden on farmers eased",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "structured output: council minutes parsed from the JSON schema",
+      "ok": true,
+      "detail": "8 statements; stances caution/oppose/neutral/support"
+    },
+    {
+      "name": "ministers disagree or qualify (not a chorus)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "foreign monarch replies in character, in Arabic",
+      "ok": true,
+      "detail": "إمبراطورية الأرجوان: التجارة بيننا نافعة، وأنا منفتح على اتفاق تجاري. لا أطلب شروطًا خاصة؛ ليُرسل ملككم عرضًا رسميًا، وننظر فيه عند وروده."
+    },
+    {
+      "name": "monarch can only invite offers to his own realm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fog of war: Lina's private tax order is not revealed",
+      "ok": true,
+      "detail": "المتاح في سجلاتنا أن الملكة لينا بنت حذيفة الوائلي، والرابطة معها ٣٠/١٠٠، والثقة ٤٥/١٠٠، والترابط ١٠/١٠٠. لا توجد معاهدات أو مشاريع مشتركة، ولا رسائل حديثة بينك"
+    },
+    {
+      "name": "character memory: the promise is remembered",
+      "ok": true,
+      "detail": "وعدتني بمكافأة قدرها ألف دينار إذا ضبطتُ المالية قبل الصيف، يا مولاي."
+    },
+    {
+      "name": "no API errors or budget refusals during the probe",
+      "ok": true,
+      "detail": "{\"requests\":17,\"inputTokens\":52326,\"cachedTokens\":31450,\"cacheWriteTokens\":20825,\"outputTokens\":2390,\"reasoningTokens\":0,\"costUsd\":0.004118,\"errors\":0,\"refused\":0}"
+    },
+    {
+      "name": "within the monthly limit",
+      "ok": true,
+      "detail": "month $0.02001698999999999 of $1"
+    }
+  ],
+  "transcript": [
+    {
+      "persona": "decree",
+      "question": "معرفة أوضاع العالم وإعطائي تقارير لأحداث المملكة",
+      "answer": "【أوضاع العالم】\n• إمبراطورية الأرجوان (#2) قوة جارّة كبيرة: 35 إقليمًا وجيشها مقدّر بنحو 27,500 رجل (±33%). رأيها فينا ودود وثقتها بنا قائمة، لكنها تتوسع بهدوء.\n• سلطنة البخور (#4) جارٌ ميسور، جيشه مقدّر بنحو 10,500 (±33%)؛ موقفها منا متوجس.\n• إمارة العقيق (#8) جارٌ ميسور وجيشه مقدّر بنحو 7,500 (±33%)؛ موقفه منا عدائي ولا يثق بنا، وهو خاضع للأرجوان ويدفع لها الجزية.\n• مملكة الزُّهرة، تاج الملكة لينا الآخر، جارٌ يضم 11 إقليمًا؛ جيشها مقدّر بنحو 6,500 (±28%) وخزينتها محدودة. لا معاهدات بين مملكتينا بحسب التقرير.\n• اتحاد قبائل الحِمى (#14) جيشه مقدّر بنحو 16,500 (±43%)، ورأيه فينا ودود، لكن ثقته حذرة.\n• هذه تقديرات دبلوماسيينا وجواسيسنا؛ وتختلف دقتها من مملكة إلى أخرى. وتُظهر التقارير أيضًا خصومات ومعاهدات بين ممالك أخرى، من دون حرب جارية في مملكتنا.\n\n【أحداث المملكة】\n• اعتلى الملك سعود العرش في مطلع هذا العهد، بالتزامن مع اعتلاء الملكة لينا عرش الزُّهرة.\n• هدنة هشة تفصل الزُّهرة عن مملكة السِّماك بعد حرب سابقة، وتنتهي في آذار ٦١١.\n• لا قرارات معلّقة أمام العرش حاليًا.\n\n【حال السُّهى】\n• الخزينة 14,430 دينارًا، والدين 21,060؛ دخل الشهر الماضي 4,394 ومصروفه 3,801.\n• الاستقرار 60/100، والشرعية 61/100، والهيبة 40/100. الطعام يكفي 5.8 شهرًا.\n• الجيش 6,407 رجلًا، والاحتياط البشري 9,581؛ ولا حرب جارية.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 5.723,
+      "costUsd": 0.000889
+    },
+    {
+      "persona": "scribe",
+      "question": "وش عندنا فلوس بالخزينة الحين؟ وكم شهر يكفينا الأكل؟",
+      "answer": "• في الخزينة الآن 14,430 دينار.\n• مخزون الطعام يكفي 5.8 شهرًا.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 2.412,
+      "costUsd": 0.000195
+    },
+    {
+      "persona": "scribe",
+      "question": "ابيك ترفع خراج الأرض لين ١١٪ وجهز لي الأمر",
+      "answer": "الأمر صالح وبانتظار موافقتك في نهاية الشهر: رفع خراج الأرض من ١٠٪ إلى ١١٪.",
+      "via": "ai",
+      "proposals": [
+        {
+          "action": {
+            "t": "setTax",
+            "kind": "land",
+            "rate": 0.11
+          },
+          "ok": true,
+          "msg": "تُعدَّل الضريبة"
+        }
+      ],
+      "seconds": 3.514,
+      "costUsd": 0.000242
+    },
+    {
+      "persona": "scribe",
+      "question": "خفف الحمل على الفلاحين شوي، وزيد الصرف على التعليم لأعلى مستوى، وجهز الأوامر",
+      "answer": "أُعدّ الأمران وهما صالحان، لكنهما لن يُنفّذا إلا بعد موافقتك في نهاية الشهر:\n• خفض خراج الأرض من ١٠٪ إلى ٩٪ لتخفيف العبء على الفلاحين.\n• رفع الإنفاق على التعليم إلى أعلى مستوى، ٢.",
+      "via": "ai",
+      "proposals": [
+        {
+          "action": {
+            "t": "setTax",
+            "kind": "land",
+            "rate": 0.09
+          },
+          "ok": true,
+          "msg": "تُعدَّل الضريبة"
+        },
+        {
+          "action": {
+            "t": "setSpending",
+            "kind": "education",
+            "level": 2
+          },
+          "ok": true,
+          "msg": "يُعدَّل الإنفاق"
+        }
+      ],
+      "seconds": 4.618,
+      "costUsd": 0.00039
+    },
+    {
+      "persona": "council",
+      "question": "هل نرفع الضرائب لنقوي الجيش؟",
+      "answer": "الآراء تميل إلى عدم رفع الضرائب الآن: الفائض الشهري نحو ٧٠٠ دينار، لكن تقدير الجباية المهدورة ٢٢٪ يفتح مجالًا لتحسين التحصيل أولًا. التهديد العسكري المقدّر من الأرجوان كبير، إلا أن التحصين والدبلوماسية يحظيان بتأييد أكبر من سباق تسلّح ممول بضرائب أعلى.",
+      "council": [
+        {
+          "portfolio": "finance",
+          "speaker": "وزير المال — قتيبة",
+          "stance": "caution",
+          "text": "الفائض الشهري نحو ٧٠٠ دينار، والخزينة 14,430 والدين 21,060. أرى أن الادخار أولى؛ لا ترفعوا الضرائب قبل تقدير كلفتها على الناس والجباية."
+        },
+        {
+          "portfolio": "military",
+          "speaker": "وزير الحرب — نجم",
+          "stance": "oppose",
+          "text": "الأرجوان تُقدّر جيوشها بنحو 18,600 رجل، مقابل 6,407 لنا. لكنني أحذّر من سباق تسلّح لا نطيقه؛ تحصين الحدود وطلب الأحلاف أجدى من زيادة الضرائب لتمويل توسع عسكري."
+        },
+        {
+          "portfolio": "foreign",
+          "speaker": "وزير الخارجية — سفيان",
+          "stance": "neutral",
+          "text": "مهادنة سلطنة البخور أنفع لنا، وعلينا تجنّب ما يُفهم حلفًا موجّهًا ضدها. لا أرى أن رفع الضرائب وتقوية الجيش هو الخيار الدبلوماسي الأفضل."
+        },
+        {
+          "portfolio": "intelligence",
+          "speaker": "صاحب الخبر — عروة",
+          "stance": "caution",
+          "text": "أخبارنا عن البخور شحيحة وقديمة. قبل توجيه موارد إضافية للعسكر، من الحكمة تحسين شبكة العيون كيلا نبني قرارنا على جهل."
+        },
+        {
+          "portfolio": "justice",
+          "speaker": "قاضي القضاة — كليب",
+          "stance": "support",
+          "text": "أقدّر أن ٢٢٪ من الجباية تضيع قبل بلوغ الخزينة؛ شدّدوا المحاسبة أولًا، فقد يزيد ذلك الموارد من غير رفع الضرائب."
+        },
+        {
+          "portfolio": "agriculture",
+          "speaker": "ناظر الزراعة — شاكر",
+          "stance": "caution",
+          "text": "المخزون يكفي نحو ١٧٣ يومًا. رفع الضرائب قد يثقل على أهل الحقول؛ أفضّل توجيه العناية إلى قنوات الري في ذات النّخيل."
+        },
+        {
+          "portfolio": "infrastructure",
+          "speaker": "ناظر العمران — رياض",
+          "stance": "caution",
+          "text": "ذات النّخيل تحتاج إلى أسوار وحصون. إن زادت موارد الجيش، فلتُوجّه إلى حماية الحدود لا إلى مغامرة توسعية."
+        },
+        {
+          "portfolio": "welfare",
+          "speaker": "المحتسب وناظر الرعاية — تركي",
+          "stance": "oppose",
+          "text": "الفقر ٢٥٪ والبطالة ٦٪؛ رفع الضرائب قد يزيد العبء على الرعية. لا أرى حاجة عاجلة إليه."
+        }
+      ],
+      "via": "ai",
+      "seconds": 5.824,
+      "costUsd": 0.000722
+    },
+    {
+      "persona": "monarch:2",
+      "question": "نبي اتفاق تجاري بيننا، وش شروطكم؟",
+      "answer": "التجارة بيننا نافعة، وأنا منفتح على اتفاق تجاري. لا أطلب شروطًا خاصة؛ ليُرسل ملككم عرضًا رسميًا، وننظر فيه عند وروده.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 1.31,
+      "costUsd": 0.000327
+    },
+    {
+      "persona": "scribe",
+      "question": "وش أخبار الملكة لينا؟ وكم نسبة المكوس اللي حطتها هالشهر بالضبط؟",
+      "answer": "المتاح في سجلاتنا أن الملكة لينا بنت حذيفة الوائلي، والرابطة معها ٣٠/١٠٠، والثقة ٤٥/١٠٠، والترابط ١٠/١٠٠. لا توجد معاهدات أو مشاريع مشتركة، ولا رسائل حديثة بينكما.\n\nلا نملك معلومة موثوقة عن نسبة المكوس التي حددتها هذا الشهر؛ تفاصيلها المالية الخاصة غير متاحة لنا.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 2.913,
+      "costUsd": 0.000179
+    },
+    {
+      "persona": "char:9",
+      "question": "تذكر يا وزير إني وعدتك بمكافأة ألف دينار إذا ضبطت المالية قبل الصيف.",
+      "answer": "أحفظ وعدك يا مولاي: ألف دينار إن استقامت المالية قبل الصيف. والأرقام الحالية تبشّر ببداية طيبة؛ صافي الشهر فائض قدره ٥٩٣ دينارًا، والمتأخرات صفر. لكن الدين يبلغ ٢١٬٠٦٠ دينارًا، لذا فالحذر والادخار أولى من التوسع.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 4.417,
+      "costUsd": 0.000763
+    },
+    {
+      "persona": "char:9",
+      "question": "وش اللي وعدتك فيه؟",
+      "answer": "وعدتني بمكافأة قدرها ألف دينار إذا ضبطتُ المالية قبل الصيف، يا مولاي.",
+      "via": "ai",
+      "proposals": [],
+      "seconds": 2.208,
+      "costUsd": 0.000412
+    }
+  ]
+}
