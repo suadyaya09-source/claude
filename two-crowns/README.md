@@ -14,8 +14,10 @@ fall for good. Both can fall in the same campaign.
 
 | | | | |
 |---|---|---|---|
-| ![menu](docs/screens/menu.jpg) | ![throne](docs/screens/throne.jpg) | ![map](docs/screens/map.jpg) | ![council](docs/screens/council.jpg) |
-| ![decree](docs/screens/decree.jpg) | ![letters](docs/screens/letters.jpg) | ![crises](docs/screens/crises.jpg) | ![treasury](docs/screens/treasury.jpg) |
+| ![throne](docs/screens/v2/throne.jpg) | ![proposal card](docs/screens/v2/decree-card.jpg) | ![projects](docs/screens/v2/projects.jpg) | ![story](docs/screens/v2/story.jpg) |
+| ![chapter](docs/screens/v2/fresh-chapter.jpg) | ![archive](docs/screens/v2/archive.jpg) | ![audience](docs/screens/v2/audience.jpg) | ![map](docs/screens/v2/map-375.jpg) |
+
+2.0 screenshots, taken in Chromium at 390×844 (emulated phone); more are in `docs/screens/v2`, and the 1.x interface is kept in `docs/screens` for comparison.
 
 ---
 
@@ -364,6 +366,22 @@ database for now.
 
 Every number below was measured in this repository; nothing is estimated.
 
+### 2.0 results (1 December 2026)
+
+| Check | Result |
+|---|---|
+| Unit and integration tests (`npm test`) | 82 passed in 10 files. The 3 PostgreSQL tests in an 11th file pass with `npm run test:pg` |
+| 2.0 security tests (`tests/unit/security2.test.ts`) | 7/7: approval only by the invited crown and only once; no managing another crown's creation; client prices ignored; malformed designs rejected; markup stripped; a duplicate founding paid once |
+| 1,026-instruction corpus, rule reader without AI (`tests/unit/corpus.test.ts`) | 0 generic rejections; 780/780 creations valid; 690 with the expected field |
+| Visual review (`tests/e2e/screens.mjs`), 5 widths (375, 390, 430, 768, 1440 px) | 0 horizontal overflows, 0 page errors |
+| Two-phone E2E, local | 49/50. The failure was a bug in the test (it compared against a stale date), fixed and then confirmed by the production runs below |
+| Two-phone E2E, production, with a real server restart | 58/59 on the first run: the failure was a timing bug in the test (it read Lina's bar before the update arrived); 50/50 on the second run after the fix, without the restart step |
+| Real model on production (`tests/e2e/ai-2-0.mjs`, gpt-6-luna) | 18/18: the brief's six instructions, an unfamiliar idea, an impossible wish, free variants, chapter prose, cached re-read. 20 requests, $0.0067 |
+| Stored campaigns after the upgrade (start-up self-check) | 16/16 existing campaigns (all save v3, including N2QC7E) upgraded in memory and their story rebuilt, with 0 failures |
+
+The two-phone tests use Chromium with iPhone 13 and Pixel 7 profiles. They are
+emulated phones, not physical iPhones, and Safari/WebKit was not available here.
+
 ```bash
 npm run typecheck      # TypeScript, strict
 npm test               # unit + integration (vitest)
@@ -372,7 +390,7 @@ npm run e2e -- http://127.0.0.1:8787   # two-phone browser test (Playwright/Chro
 npm run sim:batch -- --n 10000 --out tests/out/batch-10000
 ```
 
-**Unit and integration tests**: 54 tests in 7 files, all passing (the 3
+**1.x unit and integration tests** (still part of the 82 above): 54 tests in 7 files, all passing (the 3
 PostgreSQL tests run when `TEST_DATABASE_URL` is set). They cover:
 
 - Deterministic replay from the same seed.
