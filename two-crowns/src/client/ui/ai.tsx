@@ -178,11 +178,11 @@ export function HistorianPanel() {
 
 interface AiStatus {
   configured: boolean; enabled: boolean; available: boolean; model: string; modelLabel: string; envModelRejected?: string;
-  prices: { inputPerM: number; cachedPerM: number; outputPerM: number };
+  prices: { inputPerM: number; cachedPerM: number; cacheWritePerM?: number; outputPerM: number };
   allowedModels: { id: string; label: string; inputPerM: number; outputPerM: number }[];
   connection: { state: string; at: number; error?: string; lastOkAt?: number };
   month: string;
-  usage: { requests: number; inputTokens: number; cachedTokens: number; outputTokens: number; reasoningTokens: number; costUsd: number; reservedEstimateUsd: number; refused: number; errors: number };
+  usage: { requests: number; inputTokens: number; cachedTokens: number; cacheWriteTokens?: number; outputTokens: number; reasoningTokens: number; costUsd: number; reservedEstimateUsd: number; refused: number; errors: number };
   limitUsd: number; remainingUsd: number; ceilingUsd: number; adminConfigurable: boolean;
 }
 const usd = (v: number) => `$${v.toFixed(v < 0.1 ? 4 : 2)}`;
@@ -225,10 +225,10 @@ export function AiSettingsPanel() {
         <span>المزوّد</span><span>OpenAI — Responses API</span>
         <span>النموذج</span><span dir="ltr">{s.model} ({s.modelLabel})</span>
         <span>الحالة</span><span className={s.available && s.connection.state !== 'error' ? 'good' : 'bad'}>{s.enabled ? connAr : 'معطّل من الإعدادات'}</span>
-        <span>الأسعار لكل مليون رمز</span><span dir="ltr">in ${s.prices.inputPerM} · cached ${s.prices.cachedPerM} · out ${s.prices.outputPerM}</span>
+        <span>الأسعار لكل مليون رمز</span><span dir="ltr">in ${s.prices.inputPerM} · cached ${s.prices.cachedPerM}{s.prices.cacheWritePerM !== undefined ? ` · cache write $${s.prices.cacheWritePerM}` : ''} · out ${s.prices.outputPerM}</span>
         <span>الشهر</span><span dir="ltr">{s.month}</span>
         <span>الطلبات</span><span>{num(s.usage.requests)} (رُفض بسبب الميزانية {num(s.usage.refused)}، أخطاء {num(s.usage.errors)})</span>
-        <span>الرموز</span><span>مدخلة {num(s.usage.inputTokens)} (منها مخزّنة مؤقتًا {num(s.usage.cachedTokens)})، مخرجة {num(s.usage.outputTokens)} (تفكير {num(s.usage.reasoningTokens)})</span>
+        <span>الرموز</span><span>مدخلة {num(s.usage.inputTokens)} (من الذاكرة المؤقتة {num(s.usage.cachedTokens)}، كُتب إليها {num(s.usage.cacheWriteTokens ?? 0)})، مخرجة {num(s.usage.outputTokens)} (تفكير {num(s.usage.reasoningTokens)})</span>
         <span>الكلفة الفعلية (من الاستهلاك المُبلّغ)</span><span dir="ltr">{usd(s.usage.costUsd)}</span>
         <span>أقصى تقدير محجوز مسبقًا</span><span dir="ltr">{usd(s.usage.reservedEstimateUsd)}</span>
         <span>الحد الشهري</span><span dir="ltr">{usd(s.limitUsd)} — remaining {usd(s.remainingUsd)}</span>

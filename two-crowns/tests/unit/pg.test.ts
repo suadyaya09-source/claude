@@ -57,11 +57,11 @@ describe.skipIf(!url)('PostgreSQL store', () => {
     const s = new PgStore(url!);
     await s.init();
     const month = 'T' + Math.random().toString(36).slice(2, 8);
-    await Promise.all([s.aiAddUsage(month, { requests: 1, input_tokens: 100, cost_micro: 50 }), s.aiAddUsage(month, { requests: 1, input_tokens: 200, cost_micro: 70, refused: 1 })]);
+    await Promise.all([s.aiAddUsage(month, { requests: 1, input_tokens: 100, cache_write_tokens: 40, cost_micro: 50 }), s.aiAddUsage(month, { requests: 1, input_tokens: 200, cache_write_tokens: 2, cost_micro: 70, refused: 1 })]);
     const u = await s.aiGetUsage(month);
-    expect(u).toMatchObject({ requests: 2, input_tokens: 300, cost_micro: 120, refused: 1, output_tokens: 0 });
-    await s.aiSetSettings({ limitUsd: 1, model: 'gpt-5-mini', enabled: true });
-    expect(await s.aiGetSettings()).toMatchObject({ limitUsd: 1, model: 'gpt-5-mini' });
+    expect(u).toMatchObject({ requests: 2, input_tokens: 300, cache_write_tokens: 42, cost_micro: 120, refused: 1, output_tokens: 0 });
+    await s.aiSetSettings({ limitUsd: 1, model: 'gpt-6-luna', enabled: true });
+    expect(await s.aiGetSettings()).toMatchObject({ limitUsd: 1, model: 'gpt-6-luna' });
     await s.aiSaveThread('ROOMAI', 'saud', 'char:5', { messages: [{ role: 'user', text: 'سلام', at: 1 }], memory: ['وعد'] });
     expect((await s.aiGetThread('ROOMAI', 'saud', 'char:5'))?.memory).toEqual(['وعد']);
     expect(await s.aiGetThread('ROOMAI', 'lina', 'char:5')).toBeNull();

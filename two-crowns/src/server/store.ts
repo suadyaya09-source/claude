@@ -55,6 +55,7 @@ export interface AiUsage {
   requests: number;
   input_tokens: number;
   cached_tokens: number;
+  cache_write_tokens: number;
   output_tokens: number;
   reasoning_tokens: number;
   cost_micro: number; // computed from the price table, in millionths of a dollar
@@ -62,8 +63,8 @@ export interface AiUsage {
   refused: number; // requests stopped by the budget
   errors: number;
 }
-export const AI_USAGE_KEYS = ['requests', 'input_tokens', 'cached_tokens', 'output_tokens', 'reasoning_tokens', 'cost_micro', 'est_micro', 'refused', 'errors'] as const;
-export const emptyUsage = (): AiUsage => ({ requests: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, reasoning_tokens: 0, cost_micro: 0, est_micro: 0, refused: 0, errors: 0 });
+export const AI_USAGE_KEYS = ['requests', 'input_tokens', 'cached_tokens', 'cache_write_tokens', 'output_tokens', 'reasoning_tokens', 'cost_micro', 'est_micro', 'refused', 'errors'] as const;
+export const emptyUsage = (): AiUsage => ({ requests: 0, input_tokens: 0, cached_tokens: 0, cache_write_tokens: 0, output_tokens: 0, reasoning_tokens: 0, cost_micro: 0, est_micro: 0, refused: 0, errors: 0 });
 
 export interface AiThread {
   messages: { role: 'user' | 'assistant'; text: string; at: number; seat?: string; day?: number; proposals?: unknown[] }[];
@@ -94,6 +95,11 @@ const MIGRATIONS: { version: number; sql: string[] }[] = [
       `CREATE TABLE IF NOT EXISTS ai_settings (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at BIGINT NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS ai_threads (room_code TEXT NOT NULL, seat TEXT NOT NULL, persona TEXT NOT NULL, data TEXT NOT NULL, updated_at BIGINT NOT NULL, PRIMARY KEY (room_code, seat, persona))`,
     ],
+  },
+  {
+    // newer models bill prompt-cache writes separately
+    version: 4,
+    sql: [`ALTER TABLE ai_usage ADD COLUMN cache_write_tokens BIGINT NOT NULL DEFAULT 0`],
   },
 ];
 

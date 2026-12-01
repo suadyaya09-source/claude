@@ -11,12 +11,22 @@ import OpenAI from 'openai';
 import type { Store, AiUsage } from '../store';
 import { emptyUsage } from '../store';
 
-/** USD per 1M tokens (OpenAI standard tier). Only these models may be used. */
-export const MODELS: Record<string, { label: string; in: number; cached: number; out: number }> = {
-  'gpt-5-mini': { label: 'GPT-5 mini', in: 0.25, cached: 0.025, out: 2.0 },
-  'gpt-5-nano': { label: 'GPT-5 nano', in: 0.05, cached: 0.005, out: 0.4 },
+/**
+ * USD per 1M tokens, OpenAI standard tier, prompts under 272K tokens (ours are
+ * a few thousand). Only models listed here may be used; anything else disables
+ * the AI instead of guessing a price, and the model is never switched
+ * automatically. gpt-5-mini / gpt-5-nano were removed: OpenAI retires them on
+ * 11 Dec 2026.
+ *   in        fresh input tokens
+ *   cached    input tokens read from the prompt cache
+ *   write     input tokens written to the prompt cache (30-minute retention)
+ *   write12h  cache writes with 12-hour retention (not requested by this game)
+ *   out       output tokens, reasoning tokens included
+ */
+export const MODELS: Record<string, { label: string; in: number; cached: number; write: number; write12h: number; out: number }> = {
+  'gpt-6-luna': { label: 'GPT-6 Luna', in: 0.1, cached: 0.01, write: 0.125, write12h: 0.25, out: 0.5 },
 };
-export const DEFAULT_MODEL = 'gpt-5-mini';
+export const DEFAULT_MODEL = 'gpt-6-luna';
 
 export interface AiSettings {
   limitUsd: number;
@@ -27,6 +37,8 @@ export interface AiSettings {
 export interface TokenUsage {
   input_tokens: number;
   cached_tokens: number;
+  cache_write_tokens?: number;
+  cache_write_12h_tokens?: number;
   output_tokens: number;
   reasoning_tokens: number;
 }
@@ -35,8 +47,15 @@ export interface TokenUsage {
 export function costMicro(model: string, u: TokenUsage): number {
   const p = MODELS[model];
   if (!p) return Infinity;
-  const fresh = Math.max(0, u.input_tokens - u.cached_tokens);
-  return fresh * p.in + u.cached_tokens * p.cached + u.output_tokens * p.out;
+  const writes = Math.max(0, u.cache_write_tokens ?? 0);
+  const writes12h = Math.min(writes, Math.max(0, u.cache_write_12h_tokens ?? 0));
+  const fresh = Math.max(0, u.input_tokens - u.cached_tokens - writes);
+  return fresh * p.in + u.cached_tokens * p.cached + (writes - writes12h) * p.write + writes12h * p.write12h + u.output_tokens * p.out;
+}
+/** The dearest way an input token can be billed: used when reserving budget. */
+export function worstInputPrice(model: string): number {
+  const p = MODELS[model];
+  return Math.max(p.in, p.write, p.write12h);
 }
 
 /** Conservative token estimate for text sent to the model (Arabic-heavy JSON). */
@@ -99,7 +118,8 @@ export class AiBudget {
   /** Reserve the worst case of one call. Returns null when the budget would be exceeded. */
   async reserve(inputChars: number, maxOutputTokens: number): Promise<{ micro: number } | null> {
     const p = MODELS[this.settings.model];
-    const micro = Math.ceil(estimateTokens(inputChars) * p.in + maxOutputTokens * p.out);
+    // worst case: every input token billed at the dearest input rate, the whole output allowance used
+    const micro = Math.ceil(estimateTokens(inputChars) * worstInputPrice(this.settings.model) + maxOutputTokens * p.out);
     const u = await this.usage();
     if (u.cost_micro + this.reserved + micro > this.limitMicro()) {
       await this.add({ refused: 1 });
@@ -107,6 +127,9 @@ export class AiBudget {
     }
     this.reserved += micro;
     return { micro };
+  }
+  release(res: { micro: number }) {
+    this.reserved = Math.max(0, this.reserved - res.micro);
   }
   async settle(res: { micro: number }, model: string, t: TokenUsage | null) {
     this.reserved = Math.max(0, this.reserved - res.micro);
@@ -116,7 +139,7 @@ export class AiBudget {
       return;
     }
     const cost = costMicro(model, t);
-    await this.add({ requests: 1, input_tokens: t.input_tokens, cached_tokens: t.cached_tokens, output_tokens: t.output_tokens, reasoning_tokens: t.reasoning_tokens, cost_micro: cost, est_micro: res.micro });
+    await this.add({ requests: 1, input_tokens: t.input_tokens, cached_tokens: t.cached_tokens, cache_write_tokens: t.cache_write_tokens ?? 0, output_tokens: t.output_tokens, reasoning_tokens: t.reasoning_tokens, cost_micro: cost, est_micro: res.micro });
   }
   private async add(d: Partial<AiUsage>) {
     const u = await this.usage();
@@ -162,7 +185,7 @@ export class AiBudget {
       envModelRejected: this.envModelRejected ? process.env.OPENAI_MODEL : undefined,
       model: this.settings.model,
       modelLabel: p.label,
-      prices: { inputPerM: p.in, cachedPerM: p.cached, outputPerM: p.out },
+      prices: { inputPerM: p.in, cachedPerM: p.cached, cacheWritePerM: p.write, outputPerM: p.out },
       allowedModels: Object.entries(MODELS).map(([id, m]) => ({ id, label: m.label, inputPerM: m.in, outputPerM: m.out })),
       connection: this.conn,
       month: monthKey(),
@@ -170,6 +193,7 @@ export class AiBudget {
         requests: u.requests,
         inputTokens: u.input_tokens,
         cachedTokens: u.cached_tokens,
+        cacheWriteTokens: u.cache_write_tokens,
         outputTokens: u.output_tokens,
         reasoningTokens: u.reasoning_tokens,
         costUsd: u.cost_micro / 1e6,

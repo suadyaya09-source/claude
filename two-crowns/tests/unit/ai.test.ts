@@ -85,21 +85,25 @@ describe('AI status and budget', () => {
     const r = await fetch(`${base}/api/ai/status?check=1`);
     const s = await r.json();
     expect(s.configured).toBe(true);
-    expect(s.model).toBe('gpt-5-mini');
+    expect(s.model).toBe('gpt-6-luna');
     expect(s.limitUsd).toBe(1);
     expect(s.connection.state).toBe('ok');
     expect(s.usage.requests).toBe(0);
     expect(JSON.stringify(s)).not.toContain('sk-test-not-real');
   });
-  it('prices usage from the table (cached tokens at the cached rate)', () => {
-    expect(costMicro('gpt-5-mini', { input_tokens: 2000, cached_tokens: 1000, output_tokens: 300, reasoning_tokens: 50 })).toBeCloseTo(1000 * 0.25 + 1000 * 0.025 + 300 * 2, 6);
-    expect(costMicro('gpt-5', { input_tokens: 1, cached_tokens: 0, output_tokens: 1, reasoning_tokens: 0 })).toBe(Infinity);
+  it('prices usage from the table: fresh, cached, cache-write and output tokens', () => {
+    // gpt-6-luna: $0.10 in, $0.01 cached, $0.125 cache write, $0.50 out (per 1M)
+    expect(costMicro('gpt-6-luna', { input_tokens: 2000, cached_tokens: 1000, cache_write_tokens: 500, output_tokens: 300, reasoning_tokens: 50 })).toBeCloseTo(500 * 0.1 + 1000 * 0.01 + 500 * 0.125 + 300 * 0.5, 6);
+    expect(costMicro('gpt-6-luna', { input_tokens: 1000, cached_tokens: 0, cache_write_tokens: 1000, cache_write_12h_tokens: 1000, output_tokens: 0, reasoning_tokens: 0 })).toBeCloseTo(1000 * 0.25, 6);
+    expect(costMicro('gpt-6.1-sol', { input_tokens: 1, cached_tokens: 0, output_tokens: 1, reasoning_tokens: 0 })).toBe(Infinity);
   });
-  it('refuses a model that is not on the price list instead of guessing (never upgrades)', () => {
-    process.env.OPENAI_MODEL = 'gpt-5';
-    const b = new AiBudget(srv.store as any);
-    expect(b.configured()).toBe(false);
-    expect(b.settings.model).toBe('gpt-5-mini');
+  it('refuses retired or unpriced models instead of guessing (never upgrades)', () => {
+    for (const m of ['gpt-5-mini', 'gpt-5-nano', 'gpt-6.1-sol']) {
+      process.env.OPENAI_MODEL = m;
+      const b = new AiBudget(srv.store as any);
+      expect(b.configured()).toBe(false);
+      expect(b.settings.model).toBe('gpt-6-luna');
+    }
     delete process.env.OPENAI_MODEL;
   });
   it('settings need the admin code', async () => {
@@ -141,7 +145,7 @@ describe('royal decree', () => {
     expect(b.store).toBe(false);
     expect(b.max_output_tokens).toBeLessThanOrEqual(2200);
     expect(b.prompt_cache_key).toBe('two-crowns-scribe');
-    expect(b.model).toBe('gpt-5-mini');
+    expect(b.model).toBe('gpt-6-luna');
   });
 
   it('turns an order into proposals that still need the ruler to confirm', async () => {
@@ -209,7 +213,7 @@ describe('budget enforcement', () => {
     expect(s.usage.requests).toBeGreaterThanOrEqual(4);
     expect(s.usage.inputTokens).toBe(s.usage.requests * 2000);
     expect(s.usage.cachedTokens).toBe(s.usage.requests * 1000);
-    expect(s.usage.costUsd).toBeCloseTo((s.usage.requests * (1000 * 0.25 + 1000 * 0.025 + 300 * 2)) / 1e6, 9);
+    expect(s.usage.costUsd).toBeCloseTo((s.usage.requests * (1000 * 0.1 + 1000 * 0.01 + 300 * 0.5)) / 1e6, 9);
     expect(s.usage.reservedEstimateUsd).toBeGreaterThan(s.usage.costUsd);
   });
 });
@@ -338,6 +342,28 @@ describe('council, historian, summit, dedupe, errors', () => {
     expect(da.reply.text).toBe(db.reply.text);
     expect(mock.calls.length - n0).toBe(1);
   });
+  it('adapts when the model rejects a reasoning effort, without billing or counting errors', async () => {
+    mock.setRejectEfforts(['minimal', 'none']);
+    mock.setScript(() => ({ output: [msg('جواب بعد التكيّف.')] }));
+    const before = (await (await fetch(`${base}/api/ai/status`)).json()).usage;
+    const n0 = mock.calls.length;
+    const r = nextRid();
+    S.send({ type: 'ai', rid: r, persona: `monarch:${S.lastView().factions.find((f: any) => f.alive && !f.seat && f.id !== S.lastView().me.faction).id}`, text: 'سلام عليكم' });
+    const m = await S.waitFor((x) => x.type === 'aiReply' && x.rid === r);
+    expect(m.reply.via).toBe('ai');
+    expect(mock.rejectedCount()).toBe(2);
+    expect(mock.calls[mock.calls.length - 1].body.reasoning.effort).toBe('low');
+    const after = (await (await fetch(`${base}/api/ai/status`)).json()).usage;
+    expect(after.errors).toBe(before.errors);
+    expect(after.requests - before.requests).toBe(mock.calls.length - n0);
+    // learned: the next request goes straight to an accepted effort
+    const r2 = nextRid();
+    S.send({ type: 'ai', rid: r2, persona: 'scribe', text: 'سؤال جديد بعد التكيّف' });
+    await S.waitFor((x) => x.type === 'aiReply' && x.rid === r2);
+    expect(mock.rejectedCount()).toBe(2);
+    mock.setRejectEfforts([]);
+  });
+
   it('keeps the game playable when the API fails', async () => {
     mock.setFail(500);
     const r = nextRid();

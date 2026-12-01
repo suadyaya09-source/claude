@@ -11,13 +11,14 @@ import { openStore } from './store';
 import { RoomManager } from './rooms';
 import { settingsSchema } from './protocol';
 import { AiService } from './ai/engine';
+import { MODELS } from './ai/budget';
 import { timingSafeEqual, createHash } from 'node:crypto';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const aiSettingsSchema = z.object({
   code: z.string().min(1).max(200),
   limitUsd: z.number().finite().min(0).max(1000).optional(),
-  model: z.enum(['gpt-5-mini', 'gpt-5-nano']).optional(),
+  model: z.string().refine((m) => m in MODELS, 'model not on the price list').optional(),
   enabled: z.boolean().optional(),
 });
 // Changes every time the process starts; lets monitoring tell a restart happened.

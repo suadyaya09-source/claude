@@ -28,7 +28,7 @@ services:
       - key: OPENAI_API_KEY
         sync: false # secret: paste it in the Render dashboard only
       - key: OPENAI_MODEL
-        value: gpt-5-mini # only gpt-5-mini or gpt-5-nano (priced); never upgraded automatically
+        value: gpt-6-luna # only models on the server's price list; never upgraded automatically
       - key: AI_MONTHLY_BUDGET_USD
         value: "1" # hard monthly spending limit enforced by the server
       - key: AI_ADMIN_CODE

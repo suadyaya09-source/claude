@@ -5,7 +5,7 @@ import { createServer, type Server } from 'node:http';
 export interface MockCall {
   body: any;
 }
-export type Script = (body: any, n: number) => { output: any[]; usage?: Partial<{ input_tokens: number; cached_tokens: number; output_tokens: number; reasoning_tokens: number }> };
+export type Script = (body: any, n: number) => { output: any[]; usage?: Partial<{ input_tokens: number; cached_tokens: number; cache_write_tokens: number; output_tokens: number; reasoning_tokens: number }> };
 
 let seq = 0;
 export const msg = (text: string) => ({ type: 'message', id: `msg_${++seq}`, role: 'assistant', status: 'completed', content: [{ type: 'output_text', text, annotations: [] }] });
@@ -17,6 +17,8 @@ export async function startMockOpenAI() {
   const calls: MockCall[] = [];
   let script: Script = () => ({ output: [msg('جواب تجريبي')] });
   let fail: number | null = null;
+  let rejectEfforts: string[] = [];
+  let rejected = 0;
   const server: Server = createServer((req, res) => {
     let raw = '';
     req.on('data', (c) => (raw += c));
@@ -31,13 +33,19 @@ export async function startMockOpenAI() {
           return;
         }
         const body = JSON.parse(raw);
+        // like a model that does not offer some reasoning efforts: refused up front, nothing billed
+        if (body.reasoning?.effort && rejectEfforts.includes(body.reasoning.effort)) {
+          rejected++;
+          res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: `Unsupported value: '${body.reasoning.effort}' is not supported with the '${body.model}' model.`, type: 'invalid_request_error', param: 'reasoning.effort', code: 'unsupported_value' } }));
+          return;
+        }
         calls.push({ body });
         const r = script(body, calls.length);
-        const u = { input_tokens: 2000, cached_tokens: 1000, output_tokens: 300, reasoning_tokens: 50, ...r.usage };
+        const u = { input_tokens: 2000, cached_tokens: 1000, cache_write_tokens: 0, output_tokens: 300, reasoning_tokens: 50, ...r.usage };
         res.writeHead(200, { 'content-type': 'application/json' }).end(
           JSON.stringify({
             id: `resp_${calls.length}`, object: 'response', created_at: 0, status: 'completed', model: body.model, output: r.output,
-            usage: { input_tokens: u.input_tokens, input_tokens_details: { cached_tokens: u.cached_tokens, cache_write_tokens: 0 }, output_tokens: u.output_tokens, output_tokens_details: { reasoning_tokens: u.reasoning_tokens }, total_tokens: u.input_tokens + u.output_tokens },
+            usage: { input_tokens: u.input_tokens, input_tokens_details: { cached_tokens: u.cached_tokens, cache_write_tokens: u.cache_write_tokens }, output_tokens: u.output_tokens, output_tokens_details: { reasoning_tokens: u.reasoning_tokens }, total_tokens: u.input_tokens + u.output_tokens },
           }),
         );
         return;
@@ -56,6 +64,10 @@ export async function startMockOpenAI() {
     setFail(code: number | null) {
       fail = code;
     },
+    setRejectEfforts(e: string[]) {
+      rejectEfforts = e;
+    },
+    rejectedCount: () => rejected,
     close: () => new Promise<void>((r) => server.close(() => r())),
   };
 }

@@ -31,6 +31,29 @@ export interface RoomHandle {
   state: () => GameState;
 }
 
+interface Compat {
+  rejectedEfforts: string[];
+  noVerbosity: boolean;
+  noInclude: boolean;
+  noParallel: boolean;
+}
+/** The cheapest reasoning effort the model accepts; undefined = send none (model default). */
+export function pickEffort(wanted: 'minimal' | 'low', c: Compat): string | undefined {
+  const order = wanted === 'minimal' ? ['minimal', 'none', 'low'] : ['low', 'minimal', 'none'];
+  return order.find((e) => !c.rejectedEfforts.includes(e));
+}
+export function parseUsage(u: any): TokenUsage {
+  if (!u) return { input_tokens: 0, cached_tokens: 0, cache_write_tokens: 0, cache_write_12h_tokens: 0, output_tokens: 0, reasoning_tokens: 0 };
+  return {
+    input_tokens: u.input_tokens ?? 0,
+    cached_tokens: u.input_tokens_details?.cached_tokens ?? 0,
+    cache_write_tokens: u.input_tokens_details?.cache_write_tokens ?? 0,
+    cache_write_12h_tokens: u.input_tokens_details?.cache_write_tokens_details?.ttl_12h_tokens ?? 0,
+    output_tokens: u.output_tokens ?? 0,
+    reasoning_tokens: u.output_tokens_details?.reasoning_tokens ?? 0,
+  };
+}
+
 const HISTORY = 6; // previous messages sent to the model (older ones live in memory notes)
 const MSG_CHARS = 700; // each previous message is trimmed to this many characters
 const THREAD_KEEP = 30; // messages kept in the database per thread
@@ -49,6 +72,27 @@ export class AiService {
   }
   available() {
     return this.budget.available();
+  }
+
+  /** Optional request parameters this model turned out not to accept (learned per process). */
+  private compat = new Map<string, Compat>();
+  compatOf(model: string): Compat {
+    let c = this.compat.get(model);
+    if (!c) this.compat.set(model, (c = { rejectedEfforts: [], noVerbosity: false, noInclude: false, noParallel: false }));
+    return c;
+  }
+  private adapt(model: string, e: unknown, effort: string | undefined): boolean {
+    const err = e as { status?: number; message?: string; param?: string; error?: { param?: string } };
+    if (err.status !== 400) return false;
+    const what = `${err.param ?? err.error?.param ?? ''} ${err.message ?? ''}`;
+    const c = this.compatOf(model);
+    if (/reasoning|effort/i.test(what) && effort && !c.rejectedEfforts.includes(effort)) c.rejectedEfforts.push(effort);
+    else if (/verbosity/i.test(what) && !c.noVerbosity) c.noVerbosity = true;
+    else if (/include|encrypted_content/i.test(what) && !c.noInclude) c.noInclude = true;
+    else if (/parallel_tool_calls/i.test(what) && !c.noParallel) c.noParallel = true;
+    else return false;
+    console.warn(`[ai] ${model} rejected a parameter; adapting: ${what.slice(0, 160)}`);
+    return true;
   }
 
   /** Per-seat limits so that one player (or a stranger with a room) cannot drain the budget in a burst. */
@@ -184,30 +228,30 @@ export class AiService {
     const model = this.budget.settings.model;
     let cost = 0;
     let finalText = '';
+    let adaptations = 0;
     for (let round = 0; round < Math.max(1, spec.rounds); round++) {
       const last = round === spec.rounds - 1;
       const payloadChars = CORE.length + JSON.stringify(input).length + JSON.stringify(tools).length;
       const hold = await this.budget.reserve(payloadChars, spec.maxOut);
       if (!hold) return { ...this.fallback(spec, view, text, base, 'budget'), proposals: ctx.proposals.filter((p) => p.ok).length ? ctx.proposals : [] };
       let usage: TokenUsage | null = null;
+      const compat = this.compatOf(model);
+      const effort = pickEffort(spec.effort, compat);
       try {
         const resp: any = await this.budget.api().responses.create({
           model,
           instructions: CORE,
           input,
-          ...(tools.length ? { tools: tools as any, tool_choice: last ? 'none' : 'auto', parallel_tool_calls: true } : {}),
+          ...(tools.length ? { tools: tools as any, tool_choice: last ? 'none' : 'auto', ...(compat.noParallel ? {} : { parallel_tool_calls: true }) } : {}),
           max_output_tokens: spec.maxOut,
-          reasoning: { effort: spec.effort },
-          text: { verbosity: 'low', ...(spec.format ? { format: spec.format as any } : {}) },
+          ...(effort ? { reasoning: { effort } } : {}),
+          text: { ...(compat.noVerbosity ? {} : { verbosity: 'low' }), ...(spec.format ? { format: spec.format as any } : {}) },
           store: false,
-          include: ['reasoning.encrypted_content'],
+          ...(compat.noInclude ? {} : { include: ['reasoning.encrypted_content'] }),
           prompt_cache_key: `two-crowns-${spec.kind}`,
           safety_identifier: sha(`${room.code}:${seat}`).slice(0, 32),
-        });
-        const u = resp.usage;
-        usage = u
-          ? { input_tokens: u.input_tokens ?? 0, cached_tokens: u.input_tokens_details?.cached_tokens ?? 0, output_tokens: u.output_tokens ?? 0, reasoning_tokens: u.output_tokens_details?.reasoning_tokens ?? 0 }
-          : { input_tokens: 0, cached_tokens: 0, output_tokens: 0, reasoning_tokens: 0 };
+        } as any);
+        usage = parseUsage(resp.usage);
         await this.budget.settle(hold, model, usage);
         cost += costMicro(model, usage) / 1e6;
         this.budget.noteOk();
@@ -217,6 +261,14 @@ export class AiService {
         input.push(...resp.output);
         for (const c of calls) input.push({ type: 'function_call_output', call_id: c.call_id, output: runTool(ctx, c.name, c.arguments) });
       } catch (e) {
+        // A model may reject an optional parameter (e.g. a reasoning effort it does not offer).
+        // Such a request is refused before any work and is not billed: learn, then retry the same round.
+        if (!usage && adaptations < 4 && this.adapt(model, e, effort)) {
+          adaptations++;
+          this.budget.release(hold);
+          round--;
+          continue;
+        }
         if (!usage) await this.budget.settle(hold, model, null);
         this.budget.noteError(e);
         console.warn('[ai] request failed:', (e as any)?.status ?? '', (e as Error).message);
