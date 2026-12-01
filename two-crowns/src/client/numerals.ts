@@ -6,6 +6,10 @@
 // exactly as they are, and so is whatever the player is typing.
 
 import { onPrefs } from './store';
+import { setNumberSystem } from './format';
+
+// numbers formatted by the client follow the setting from the start
+onPrefs((p) => setNumberSystem(p.numerals));
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 let mode: 'arab' | 'latn' = 'arab';

@@ -1,15 +1,15 @@
-import { onPrefs } from './store';
-
-// Numbers follow the numeral setting (Arabic-Indic by default, Western as an option).
+// Pure formatting and labels (also used by the server: no browser or React imports here).
+// Numbers follow the numeral setting (Arabic-Indic by default, Western as an option);
+// the client switches it through setNumberSystem (see numerals.ts).
 let nf = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 0 });
 let nf1 = new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 1 });
 let pctSign = '٪';
-onPrefs((p) => {
-  const loc = p.numerals === 'latn' ? 'ar-SA-u-nu-latn' : 'ar-SA';
+export function setNumberSystem(system: 'arab' | 'latn') {
+  const loc = system === 'latn' ? 'ar-SA-u-nu-latn' : 'ar-SA';
   nf = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
   nf1 = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
-  pctSign = p.numerals === 'latn' ? '%' : '٪';
-});
+  pctSign = system === 'latn' ? '%' : '٪';
+}
 export const num = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : nf.format(Math.round(v)));
 export const num1 = (v: number) => nf1.format(v);
 export const pct = (v: number) => `${nf.format(Math.round(v * 100))}${pctSign}`;
