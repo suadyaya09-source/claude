@@ -1,0 +1,258 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-01T21:22:42.724Z",
+  "results": [
+    {
+      "name": "menu renders Arabic title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "document is RTL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: menu",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "invite link produced",
+      "ok": true,
+      "detail": "https://two-crowns.onrender.com/join/BCSMTE/C95SQ2Y3S7"
+    },
+    {
+      "name": "no horizontal scroll: lobby",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "Lina reached the lobby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "campaign started for both",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "coronation cinematic shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kingdom name applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: dashboard",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: dashboard",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: map",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: diplomacy",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: letters",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: council",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: crises",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: audience",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: intel",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: treasury",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: projects",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: military",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: society",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: cities",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: story",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: archive",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: chronicle",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: notifications",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: settings",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "tapping the map opens a province",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "letter delivered to Lina in real time",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "decree became queued orders",
+      "ok": true,
+      "detail": "٢"
+    },
+    {
+      "name": "Saud waits for Lina",
+      "ok": true,
+      "detail": "إلغاء · بانتظار لينا"
+    },
+    {
+      "name": "Lina's status bar shows Saud ready",
+      "ok": true,
+      "detail": "✓سعودجاهز"
+    },
+    {
+      "name": "turn resolved for both players",
+      "ok": true,
+      "detail": "كانون الثاني ٦٠٨ · الشتاء → شباط ٦٠٨ · الشتاء"
+    },
+    {
+      "name": "a new chapter of the story is offered after the month",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Saud's trade proposal reached Lina",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "joint creation is offered as a costed proposal card",
+      "ok": true,
+      "detail": "⛵المؤسسة التجارية المشتركة بين التاجينمؤسسةتجاريحجم متوسطعلى مراحلمشترك مع التاج الآخرالمو"
+    },
+    {
+      "name": "the decree is sealed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves with the joint creation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the other crown receives the joint invitation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves after the approval",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "joint project under construction for Saud",
+      "ok": true,
+      "detail": "⛵المؤسسة التجارية المشتركة بين التاجينقيد الإنشاءمؤسسة تجاري · متوسط · قصر الرّي"
+    },
+    {
+      "name": "joint project under construction for Lina",
+      "ok": true,
+      "detail": "⛵المؤسسة التجارية المشتركة بين التاجينقيد الإنشاءمؤسسة تجاري · متوسط · قصر الرّي"
+    },
+    {
+      "name": "Saud has chapters of the story",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lina has chapters of the story",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: story",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "Lina reconnects after the network drops and returns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "messages flow again after the network returns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume after reload",
+      "ok": true,
+      "detail": "نيسان ٦٠٨ · الربيع"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "expectedNoiseDuringRestart": 0
+}

@@ -1,7 +1,7 @@
 {
  "total": 1026,
  "created": 780,
- "createdOk": 777,
+ "createdOk": 780,
  "fieldOk": 690,
  "failures": [],
  "wrong": [],
@@ -8746,12 +8746,10 @@
      "kind": "city",
      "category": "infrastructure",
      "scale": "large",
-     "ok": false,
+     "ok": true,
      "cost": 15619,
      "months": 31,
-     "problems": [
-      "الموقع ليس العاصمة الحالية"
-     ]
+     "problems": []
     }
    ],
    "orders": [],
@@ -12596,12 +12594,10 @@
      "kind": "building",
      "category": "infrastructure",
      "scale": "medium",
-     "ok": false,
+     "ok": true,
      "cost": 2840,
      "months": 8,
-     "problems": [
-      "الميناء تحتاج موقعًا مناسبًا"
-     ]
+     "problems": []
     }
    ],
    "orders": [],
@@ -14012,12 +14008,10 @@
      "kind": "institution",
      "category": "infrastructure",
      "scale": "medium",
-     "ok": false,
+     "ok": true,
      "cost": 3124,
      "months": 8,
-     "problems": [
-      "الميناء تحتاج موقعًا مناسبًا"
-     ]
+     "problems": []
     }
    ],
    "orders": [],

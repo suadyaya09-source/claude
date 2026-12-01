@@ -113,6 +113,15 @@ const LIMITS = { perFaction: 40, perProvince: 6 };
 // ------------------------------------------------------------------ design
 
 /** Bring any design into the allowed space (unknown values are replaced, never trusted). */
+/** The best site we hold for a new city or capital: not the current capital, livable, on a river or the coast if possible. */
+export function newCitySite(state: GameState, fid: number): number | undefined {
+  const f = state.factions[fid];
+  const options = state.provinces
+    .filter((p) => p.owner === fid && p.controller === fid && p.id !== f.capital && !p.siege)
+    .sort((a, b) => Number(b.terrain !== 'desert' && b.terrain !== 'mountains') - Number(a.terrain !== 'desert' && a.terrain !== 'mountains') || Number(b.river) + Number(b.coastal) - (Number(a.river) + Number(a.coastal)) || popTotal(b) - popTotal(a));
+  return options[0]?.id;
+}
+
 export function sanitizeSpec(state: GameState, fid: number, raw: Partial<CustomSpec>): CustomSpec {
   const f = state.factions[fid];
   const kind = (CUSTOM_KINDS as readonly string[]).includes(raw.kind as string) ? (raw.kind as CustomKind) : 'institution';
@@ -140,6 +149,20 @@ export function sanitizeSpec(state: GameState, fid: number, raw: Partial<CustomS
     effects.push(x);
   }
   if (kind === 'city' && !effects.some((e) => e.target === 'capital') && /عاصم/.test(raw.name ?? '')) effects.unshift({ target: 'capital' });
+  // a new capital (or a new city) is never "built" inside the existing capital: pick the best other site we hold
+  let location = loc;
+  if (loc === f.capital && (kind === 'city' || effects.some((e) => e.target === 'capital'))) location = newCitySite(state, fid) ?? loc;
+  // works that need a particular place (a port needs a coast…) go to the nearest suitable province we hold
+  for (const e of effects) {
+    const need = e.target === 'grantBuilding' && e.building ? BUILDING_INFO[e.building].needs : undefined;
+    if (!need || need(state.provinces[location])) continue;
+    const here = state.provinces[location];
+    const fit = state.provinces
+      .filter((p) => p.owner === fid && p.controller === fid && !p.siege && need(p))
+      .sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y))[0];
+    if (fit) location = fit.id;
+    break;
+  }
   if (!effects.length) effects = DEFAULT_EFFECTS[category].filter((e) => allowed.includes(e.target)).map((e) => ({ ...e }));
   effects = effects.slice(0, 3);
   const reactions = (raw.reactions ?? [])
@@ -151,7 +174,7 @@ export function sanitizeSpec(state: GameState, fid: number, raw: Partial<CustomS
   const partner = raw.partner === 'saud' || raw.partner === 'lina' ? raw.partner : null;
   return {
     name: cleanText(raw.name, 60) || `${KIND_AR[kind]} ${CATEGORY_AR[category]}`,
-    kind, category, scale, location: loc,
+    kind, category, scale, location,
     purpose: cleanText(raw.purpose, 300),
     effects, reactions,
     phased: !!raw.phased,
@@ -218,10 +241,10 @@ export function planFor(state: GameState, fid: number, specIn: Partial<CustomSpe
   const problems: string[] = [];
   const warnings: string[] = [];
   const prerequisites: { ok: boolean; text: string }[] = [];
-  const req = (ok: boolean, text: string, blocking = true) => {
+  const req = (ok: boolean, text: string, blocking = true, failText?: string) => {
     prerequisites.push({ ok, text });
-    if (!ok && blocking) problems.push(text);
-    if (!ok && !blocking) warnings.push(text);
+    if (!ok && blocking) problems.push(failText ?? text);
+    if (!ok && !blocking) warnings.push(failText ?? text);
   };
   req(!!p && p.owner === fid, 'الموقع إقليم من أرض المملكة');
   req(!!p && p.controller === fid && !p.siege, 'الموقع غير محتل ولا محاصر');
@@ -236,7 +259,7 @@ export function planFor(state: GameState, fid: number, specIn: Partial<CustomSpe
       req(p.buildings[e.building] < info.max, `${info.ar} في أعلى مستوياتها بهذا الإقليم`, false);
     }
     if (e.target === 'capital' && p) {
-      req(p.id !== f.capital, 'الموقع ليس العاصمة الحالية');
+      req(p.id !== f.capital, 'موقع جديد غير العاصمة القائمة', true, 'لا تُبنى عاصمة جديدة في العاصمة القائمة نفسها؛ يلزم إقليم آخر من أرض المملكة');
       req(popTotal(p) > 2500, 'في الموقع عمران يكفي لنواة عاصمة', false);
     }
     if (e.target === 'research' && p) req(p.literacy > 0.12, 'تعليم كافٍ في الإقليم للبحث (يُنصح بالبدء بمدرسة أو جامعة)', false);

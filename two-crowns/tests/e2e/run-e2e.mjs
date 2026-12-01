@@ -178,6 +178,8 @@ await S.click('.end-btn');
 await S.waitForFunction(() => document.querySelector('.end-btn')?.textContent?.includes('بانتظار'), null, { timeout: 5000 * SLOW }).catch(() => undefined);
 const waiting = await S.textContent('.end-btn');
 check('Saud waits for Lina', waiting.includes('بانتظار'), waiting);
+// the other phone hears about it over the network a moment later
+await L.waitForFunction(() => document.querySelector('.turnbar .crown-pill.saud')?.textContent?.includes('✓'), null, { timeout: 8000 * SLOW }).catch(() => undefined);
 const pill = await L.textContent('.turnbar .crown-pill.saud').catch(() => '');
 check("Lina's status bar shows Saud ready", (pill ?? '').includes('✓'), pill ?? '');
 await L.click('.end-btn');

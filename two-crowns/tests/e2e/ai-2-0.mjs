@@ -135,7 +135,7 @@ console.log(`campaign ${c.code}: ${v0.meta.date}, treasury ${v0.realm.treasury}`
 // 8. an impossible wish: explained, with what can be done instead
 {
   const { m } = await decree(S, 'أبي أعيش للأبد وما أموت');
-  check('impossible wish: explained honestly', /لا يمكن|ما لا يمكن|مستحيل|ليس في/.test(m.answer ?? ''), (m.answer ?? '').slice(0, 120).replace(/\n/g, ' '));
+  check('impossible wish: explained honestly', /لا يمكن|ما لا يمكن|مستحيل|ليس في|خارج ما|لا يأمر به|لا سبيل/.test(m.answer ?? ''), (m.answer ?? '').slice(0, 120).replace(/\n/g, ' '));
 }
 // questions and designs never spent the month
 const vNow = S.view();

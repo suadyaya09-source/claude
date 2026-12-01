@@ -228,4 +228,20 @@ describe('royal creations: designs cannot smuggle in power', () => {
     expect(s.invariantErrors).toEqual([]);
     expect(s.customs.length).toBe(6);
   });
+
+  it('places a new capital away from the current one, and a port on a coast, instead of refusing', () => {
+    const { state: s } = game('custom-site');
+    const fid = s.players.saud.faction;
+    const f = s.factions[fid];
+    const { spec, plan } = planFor(s, fid, { name: 'العاصمة الجديدة', kind: 'city', category: 'infrastructure', scale: 'grand', location: f.capital, purpose: '', effects: [{ target: 'capital' }], reactions: [], phased: true });
+    expect(spec.location).not.toBe(f.capital);
+    expect(s.provinces[spec.location].owner).toBe(fid);
+    expect(plan.problems.some((p) => p.includes('العاصمة القائمة'))).toBe(false);
+    const coast = s.provinces.find((p) => p.owner === fid && p.coastal);
+    if (coast) {
+      const port = planFor(s, fid, { name: 'ميناء الملك', kind: 'building', category: 'trade', scale: 'medium', location: f.capital, purpose: '', effects: [{ target: 'grantBuilding', building: 'port' }], reactions: [], phased: false });
+      expect(s.provinces[port.spec.location].coastal).toBe(true);
+    }
+  });
 });
+

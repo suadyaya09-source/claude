@@ -59,6 +59,66 @@ take over that crown.
 
 ---
 
+## 2.0 — The Living World
+
+**Royal freedom.** The decree box accepts any plausible instruction in Modern
+Standard Arabic or Saudi dialect, including misspellings, and turns a creation
+into a real simulated entity. That covers institutions, buildings, laws,
+reforms, programmes, research, initiatives, new cities and joint projects with
+the other crown. The design (what kind, what field, what it should affect) comes
+from the rule reader or the AI. Every number comes from the server:
+
+- cost, duration, monthly running cost, staff and capacity;
+- effects, built from 27 bounded effect primitives with diminishing returns;
+- political reactions, prerequisites and an affordability verdict;
+- smaller, phased or relocated alternatives.
+
+Nothing happens until the ruler confirms the proposal card. Once founded, an
+entity is built month by month, with delays, overruns and corruption, and can
+stall and be abandoned. It then runs with an efficiency that matters. It can
+produce graduates who join the court as real characters, and it can decline,
+collapse, be damaged in war, be sold or be closed. Unfamiliar ideas are never
+rejected; impossible wishes are explained, with what can be done instead.
+Questions never use up the month. Code: `src/sim/custom.ts`, `src/sim/intent.ts`
+and `src/server/decree.ts`.
+
+**A living, causal story** (`src/sim/story.ts`):
+
+- Events carry their causes, so later consequences point back to the decision that started them.
+- Story arcs follow institutions, wars, plots, promises and people, and characters keep biographies of what really happened to them.
+- At the end of every month each crown receives its own chapter, built only from simulated events it is allowed to know. The AI historian can optionally retell a chapter as prose, from those facts only.
+- Pending decisions are played as scenes, with «اتخاذ قرار آخر» for any free answer.
+- The archive «سجل التاريخ» has search, a timeline, chapters, decisions, characters, institutions, wars and treaties, and shared moments.
+- Older campaigns get chapters rebuilt from their real event log, and nothing is invented.
+
+**The interface** has a new design system:
+
+- colours: obsidian, gold, parchment, bronze, burgundy and emerald;
+- type: IBM Plex Sans Arabic for the interface, Amiri for prose, Aref Ruqaa for display;
+- numbers: tabular figures with ▲▼ changes, Arabic-Indic by default, with a Western option;
+- controls: 44 px targets with pressed, focus, busy and disabled states.
+
+It also has five sections (العرش، العالم، الديوان، المملكة، المزيد). A turn
+status bar shows both crowns' readiness, the connection and month resolution,
+and sits in its own space so it never covers content. The throne is now a
+command centre with urgent, important, routine and opportunities lists. New
+screens:
+
+- the projects screen «المشاريع والمؤسسات الملكية»;
+- story mode «حكاية العرش»;
+- the archive;
+- a notifications centre with unread markers;
+- a court audience with portraits and speaker labels.
+
+Settings now include text size and separate music and effects volumes.
+
+**Safe upgrade.** Before deploying 2.0, a Neon branch was taken as a
+point-in-time copy of the database (`backup-before-2-0-2026-12-01`). Save files
+are upgraded in place (v3 → v4), and new tables are added without changing old
+ones. On start-up, the server reads every recent campaign, upgrades it in memory
+and rebuilds its story as a dry run. This writes nothing; `/api/health` reports
+the counts.
+
 ## What is in the game
 
 ### The simulation (`src/sim`, about 9,000 lines of TypeScript)
@@ -591,6 +651,10 @@ Run on commit `fecc7b4`. Since then the simulation rules (`src/sim`) are unchang
 - **AI answers depend on the model.** They are grounded in tool data and cannot change the game, but wording, judgement and the occasional misreading of a question are the model's. The court's rules forbid inventing figures; the simulation still validates every order.
 - **NPC AI** reasons with the same information limits and the same constraints as the players. It is competent but not deep: it does not plan long multi-front campaigns or complex diplomatic intrigue.
 - **Naval warfare is abstract**: fleets blockade and fight, and armies can cross water by sea, but there are no individually moved fleets.
+- **2.0 creations**: the AI rulers of the other realms do not found institutions of their own; merging two institutions into one is not implemented (close one and expand the other); effects are drawn from 27 bounded primitives, so a creation's character comes from its kind, field, scale, place and people rather than from free-form rules.
+- **Numerals in AI and server text** are converted for display when the Western option is chosen; text the player is typing is left as typed.
+- **2.0 creations**: the AI rulers of the other realms do not found institutions of their own; merging two institutions into one is not implemented (close one and expand the other); effects are drawn from 27 bounded primitives, so a creation's character comes from its kind, field, scale, place and people rather than from free-form rules.
+- **Numerals in AI and server text** are converted for display when the Western option is chosen; text the player is typing is left as typed.
 - **Players are authenticated by seat tokens** stored on the device that joined. There are no accounts. Losing the browser storage means losing access to that seat (the creator's device also keeps the invitation key).
 - **The server is single-process.** Rooms live in memory while active and are reloaded from storage on demand.
 - **Balance** was tuned using the batch results. Every check in the 10,000-campaign batch passed, but human players behave differently from bots, and more tuning will follow real play.
