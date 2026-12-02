@@ -99,11 +99,21 @@ export function CityScreen() {
   );
 }
 export function MysteriesScreen() {
+  const cases = useView().mysteries ?? [];
   return (
     <div>
       <div className="screen-title"><h1 className="h1">القضايا</h1></div>
       <p className="faint" style={{ marginTop: 0 }}>لكل قضية حقيقة ثابتة لا تتغير. الأدلة تُجمع بالتحقيق، والاتهام الخاطئ ممكن — وعواقبه حقيقية.</p>
-      <MysteriesPanel />
+      {cases.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-mark" aria-hidden>⚖</div>
+          <div className="title" style={{ fontSize: '1.25rem' }}>لا قضايا مفتوحة الآن</div>
+          <p className="muted">لا تُختلق القضايا: تنشأ من وقائع حقيقية في البلاط — أموال تختفي من الخزينة، أو همسات مؤامرة لم تُكشف، أو أسرار تتسرب إلى الجيران. حين تنشأ قضية تظهر هنا وفي موجز اليوم.</p>
+          <button className="btn small" onClick={() => go('audience')}>إلى مجلس المقابلات</button>
+        </div>
+      ) : (
+        <MysteriesPanel />
+      )}
     </div>
   );
 }

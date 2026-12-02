@@ -14,10 +14,10 @@ fall for good. Both can fall in the same campaign.
 
 | | | | |
 |---|---|---|---|
-| ![throne](docs/screens/v2/throne.jpg) | ![proposal card](docs/screens/v2/decree-card.jpg) | ![projects](docs/screens/v2/projects.jpg) | ![story](docs/screens/v2/story.jpg) |
-| ![chapter](docs/screens/v2/fresh-chapter.jpg) | ![archive](docs/screens/v2/archive.jpg) | ![audience](docs/screens/v2/audience.jpg) | ![map](docs/screens/v2/map-375.jpg) |
+| ![briefing](docs/screens/v3/home-briefing.jpg) | ![palace](docs/screens/v3/palace.jpg) | ![city](docs/screens/v3/city.jpg) | ![shared scene](docs/screens/v3/shared-scene.jpg) |
+| ![lina's briefing](docs/screens/v3/lina-briefing.jpg) | ![invitation](docs/screens/v3/lina-invitation.jpg) | ![kingdom style](docs/screens/v3/kingdom-style.jpg) | ![map](docs/screens/v3/map-375.jpg) |
 
-2.0 screenshots, taken in Chromium at 390×844 (emulated phone); more are in `docs/screens/v2`, and the 1.x interface is kept in `docs/screens` for comparison.
+3.0 screenshots, taken in Chromium at 390×844 (emulated phone); more are in `docs/screens/v3`. Earlier interfaces are kept in `docs/screens/v2` and `docs/screens` for comparison.
 
 ---
 
@@ -425,6 +425,25 @@ database for now.
 ## Tests and their actual results
 
 Every number below was measured in this repository; nothing is estimated.
+
+### 3.0 results (2 December 2026)
+
+| Check | Result |
+|---|---|
+| Unit and integration tests (`npm test`) | 154 passed in 18 files (3 PostgreSQL tests in a 19th file pass with `npm run test:pg`) |
+| New 3.0 suites | shared adventures 15, mysteries 12, generals 10, ambitions 5, legacy 6, director 5, city model 6, core loop 12, fast-forward consent (server) 1 |
+| Two-phone E2E, production, with a real server restart | 70/70: both briefings, a shared adventure from a plain-words invitation to its outcome in the album, joint creation, story, network loss and return, restart and recovery |
+| The brief's plain-Arabic requests, production (real model) | 12/12 meaningful answers, no month spent; 10 AI requests, $0.0027 |
+| Same requests with the AI switched off (rules only) | 12/12 meaningful answers (before a fix found by this test: 8/12) |
+| Visual review, 18 screens + 3 playing styles, 5 widths | 0 horizontal overflows, 0 page errors |
+| Stored campaigns after the upgrade (start-up self-check) | 21/21 upgraded to save v5 in memory, including N2QC7E (turn 6), 0 failed |
+| Adventure director, 6 seeds × 120 months, director off → on | new crises per crown-month 39.2% → 28.1%; opportunity or personal moments 8.5% → 14.4%; same matter again within a year 119 → 33 |
+| Automated browser playtest (emulated iPhone, scripted agent — not a person) | first meaningful decision in about 2 s after the 4-card introduction (8 taps including the intro); end month 1 tap; summon a minister 5; design and seal a creation 5; city 2; palace 2; standing policy 3 |
+| Simulated playthroughs (scripted bots, 10 scenarios) | 0 invariant errors; every decision within a session distinct; briefing averages 40–65 words |
+
+These are measurements by automated agents and scripted players. They say
+nothing about how enjoyable the game feels to a person; no human playtest has
+been run. Phones were emulated in Chromium, not physical iPhones.
 
 ### 2.0 results (1 December 2026)
 

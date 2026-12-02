@@ -1,0 +1,358 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-02T17:07:58.660Z",
+  "results": [
+    {
+      "name": "menu renders Arabic title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "document is RTL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: menu",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "invite link produced",
+      "ok": true,
+      "detail": "https://two-crowns.onrender.com/join/RKHAPX/H8YDN36KSX"
+    },
+    {
+      "name": "no horizontal scroll: lobby",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "Lina reached the lobby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "campaign started for both",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "coronation cinematic shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kingdom name applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: dashboard",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: dashboard",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: story",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: archive",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: chronicle",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: map",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: diplomacy",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: intel",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: audience",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: crises",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: council",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: mysteries",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: city",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: projects",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: military",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: treasury",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: society",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: cities",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: palace",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: letters",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "no horizontal scroll: legacy",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "tapping the map opens a province",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "letter delivered to Lina in real time",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "decree became queued orders",
+      "ok": true,
+      "detail": "٢"
+    },
+    {
+      "name": "Saud waits for Lina",
+      "ok": true,
+      "detail": "إلغاء · بانتظار لينا"
+    },
+    {
+      "name": "Lina's status bar shows Saud ready",
+      "ok": true,
+      "detail": "✓سعودجاهز"
+    },
+    {
+      "name": "turn resolved for both players",
+      "ok": true,
+      "detail": "كانون الثاني ٦٣٣ · الشتاء → شباط ٦٣٣ · الشتاء"
+    },
+    {
+      "name": "a new chapter of the story is offered after the month",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Saud's trade proposal reached Lina",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "joint creation is offered as a costed proposal card",
+      "ok": true,
+      "detail": "⛵مؤسسة التجارة المشتركة بين التاجينمؤسسةتجاريحجم متوسطعلى مراحلمشترك مع التاج الآخرالموقع:"
+    },
+    {
+      "name": "the decree is sealed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves with the joint creation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the other crown receives the joint invitation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves after the approval",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "joint project under construction for Saud",
+      "ok": true,
+      "detail": "⛵مؤسسة التجارة المشتركة بين التاجينقيد الإنشاءمؤسسة تجاري · متوسط · طيبة الوادي "
+    },
+    {
+      "name": "joint project under construction for Lina",
+      "ok": true,
+      "detail": "⛵مؤسسة التجارة المشتركة بين التاجينقيد الإنشاءمؤسسة تجاري · متوسط · طيبة الوادي "
+    },
+    {
+      "name": "Saud has chapters of the story",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lina has chapters of the story",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll: story",
+      "ok": true,
+      "detail": "390 vs 390"
+    },
+    {
+      "name": "Saud's day opens with his briefing",
+      "ok": true,
+      "detail": "مولاي، المملكة مستقرة هذا الشهر، لكن وزير الحرب زهير يحذّر: الأرجوان ت"
+    },
+    {
+      "name": "Lina's day opens with her briefing",
+      "ok": true,
+      "detail": "مولاتي، المملكة مستقرة هذا الشهر، كما تنتظركم مسألة: قافلة إلى بلاد بع"
+    },
+    {
+      "name": "the decree reads a shared adventure in plain words",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves with the invitation sent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lina receives the invitation in the shared palace",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves after Lina accepts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "both crowns get their own part in the scene",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "month resolves with both parts chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the adventure ends with a real outcome in the album",
+      "ok": true,
+      "detail": "استقبل الملك سعود الملكة لينا في طيبة الوادي: مأدبة فاخرة، وكان من الضيفة هدية ثمينة"
+    },
+    {
+      "name": "Lina reconnects after the network drops and returns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "messages flow again after the network returns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume after reload",
+      "ok": true,
+      "detail": "تموز ٦٣٣ · الصيف"
+    },
+    {
+      "name": "server restarted (new process)",
+      "ok": true,
+      "detail": "9z46hq9r → 5cqqyecd, store postgres"
+    },
+    {
+      "name": "Saud reconnected automatically after restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lina reconnected automatically after restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "campaign date survived the restart (Saud)",
+      "ok": true,
+      "detail": "تموز ٦٣٣ · الصيف"
+    },
+    {
+      "name": "campaign date survived the restart (Lina)",
+      "ok": true,
+      "detail": "تموز ٦٣٣ · الصيف"
+    },
+    {
+      "name": "letter from before the restart is still stored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "letter after restart delivered in real time",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn resolves after restart",
+      "ok": true,
+      "detail": "تموز ٦٣٣ · الصيف → آب ٦٣٣ · الصيف"
+    },
+    {
+      "name": "both phones agree on the new date",
+      "ok": true,
+      "detail": "آب ٦٣٣ · الصيف"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "expectedNoiseDuringRestart": 0
+}
