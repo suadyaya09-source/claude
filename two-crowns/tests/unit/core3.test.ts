@@ -185,3 +185,43 @@ describe('mentoring and the 3.0 upgrade', () => {
     expect(buildView(s, 'saud').briefing.summary.length).toBeGreaterThan(10);
   });
 });
+
+
+describe('freedom of broad written diplomatic orders', () => {
+  it('translates the exact reported phrase into feasible steps without AI or mutation', () => {
+    const {state:s}=game('relationship-freedom');
+    for(const seat of ['saud','lina'] as const){
+      const other=seat==='saud'?'lina':'saud';
+      const before=JSON.stringify(s);
+      const r=decreeRules(s,seat,seat==='saud'?'زيادة العلاقات مع الملكة لينا':'أبي أقوي علاقتي مع الملك سعود');
+      expect(r.previews.some(p=>p.ok&&p.action.t==='envoy'&&p.action.target===s.players[other].faction)).toBe(true);
+      expect(r.previews.some(p=>p.ok&&p.action.t==='activityPropose'&&p.action.kind==='visit')).toBe(true);
+      expect(r.answer).toContain('لا أستطيع ضمان');
+      expect(JSON.stringify(s)).toBe(before);
+    }
+  });
+  it('does not mistake questions or negation for permission to improve relations', async()=>{
+    const {relationshipGoal}=await import('../../src/server/royal-intent');
+    const {state:s}=game('relationship-question');
+    for(const text of ['كيف أحسن العلاقات مع الملكة لينا؟','لا أريد تحسين العلاقات مع الملكة لينا','تحسين العلاقات مع الملكة لينا بدون سفارة','تحسين العلاقات مع مملكة مجهولة']){
+      expect(relationshipGoal(s,'saud',text)).toBeNull();
+    }
+  });
+  it('repairs model field aliases without guessing unknown realms and recovers valid proposals',async()=>{
+    const {toAction,validateOrders}=await import('../../src/server/ai/tools');
+    const {reconcilePreviews}=await import('../../src/server/royal-intent');
+    const {buildView}=await import('../../src/sim/view');
+    const {state:s}=game('repair-royal');
+    const v=buildView(s,'saud');
+    const target=s.players.lina.faction;
+    expect(toAction({t:'envoy',to:'الملكة لينا'},v)).toMatchObject({t:'envoy',target});
+    expect(toAction({t:'activityPropose',ptype:'visit'},v)).toMatchObject({t:'activityPropose',kind:'visit',scale:'modest'});
+    const ctx={state:()=>s,seat:'saud' as const,view:()=>v,allow:null,proposals:[],memory:[]};
+    const p=validateOrders(ctx,[{t:'envoy',to:'لينا'},{t:'activityPropose',ptype:'visit'},{t:'envoy',to:'مجهول'}]);
+    expect(p.map(x=>x.ok)).toEqual([true,true,false]);
+    const fallback=decreeRules(s,'saud','زيادة العلاقات مع الملكة لينا').previews;
+    const recovered=reconcilePreviews([p[2]],fallback);
+    expect(recovered.recovered).toBe(true);
+    expect(recovered.previews.every(x=>x.ok)).toBe(true);
+  });
+});

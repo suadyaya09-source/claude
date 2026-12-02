@@ -307,7 +307,7 @@ export class AiService {
       }
     }
     if (spec.kind !== 'summit' && spec.kind !== 'historian' && spec.kind !== 'council') thread.memory = ctx.memory;
-    if (!finalText) finalText = ctx.proposals.length ? 'أعددتُ الأوامر أدناه للعرض على مولاي.' : 'لم يكتمل الجواب؛ أعد صياغة السؤال باختصار.';
+    if (!finalText) finalText = ctx.proposals.some(p=>p.ok) ? 'أعددتُ الأوامر القابلة للاعتماد أدناه.' : ctx.proposals.length ? 'فهمت مقصدك، لكن لم يكتمل إعداد أمر صالح بعد. نستطيع تعديل الخطة.' : 'لم يكتمل الجواب؛ أستطيع المحاولة مجددًا بتفصيل مختلف.';
     return { ...base, text: finalText.slice(0, 6000), proposals: ctx.proposals, via: 'ai', costUsd: Math.round(cost * 1e6) / 1e6 };
   }
 

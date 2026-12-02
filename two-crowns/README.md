@@ -766,3 +766,7 @@ Written crisis responses also use the same composer: exact labels are handled lo
 ## Royal heraldry
 
 The new heraldry editor is available in the campaign lobby and in Settings for existing campaigns. It offers 18 symbols, 9 patterns, six presets, curated palettes and arbitrary validated hex colours. The same emblem is rendered as a unique SVG shield or woven standard; the shared palace shows both standards and diplomacy displays other realms' flags. Each authenticated crown may change only its own emblem. The update is persisted before broadcasting and does not advance time, change resources, or alter map ownership. Existing emblem values remain valid, with no database migration required.
+
+### Broad royal goals and malformed model output
+
+The decree composer recognizes broad diplomatic goals in Arabic, including «زيادة العلاقات مع الملكة لينا», and presents real, independently selectable actions. Safe field aliases and known realm names are normalized; schema errors identify missing fields for repair, and valid local proposals survive invalid model output. No outcome is guaranteed and no order executes without confirmation.
