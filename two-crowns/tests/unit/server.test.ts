@@ -105,6 +105,31 @@ describe('multiplayer server', () => {
     L.ws.close();
   });
 
+  it('saves a custom royal flag for one crown and synchronizes the other without advancing time', async () => {
+    const S = client(code, saudToken);
+    const L = client(code, linaToken);
+    try {
+      await S.opened; await L.opened;
+      await S.waitFor(m=>m.type==='view'); await L.waitFor(m=>m.type==='view');
+      const before = S.lastView();
+      const otherBefore = L.lastView().realm.emblem;
+      const emblem = {shape:'crown',field:'#123b32',accent:'#e6c475',division:'quartered'};
+      S.send({type:'setEmblem',emblem:{...emblem,field:'url(https://invalid.example)'}});
+      await S.waitFor(m=>m.type==='error');
+      expect(S.lastView().realm.emblem).toEqual(before.realm.emblem);
+      S.send({type:'setEmblem',emblem,faction:L.lastView().me.faction});
+      await S.waitFor(m=>m.type==='error');
+      S.send({type:'setEmblem',emblem});
+      const own=await S.waitFor(m=>m.type==='view'&&m.reason==='emblem');
+      const other=await L.waitFor(m=>m.type==='view'&&m.reason==='emblem');
+      expect(own.view.realm.emblem).toEqual(emblem);
+      expect(other.view.factions[before.me.faction].emblem).toEqual(emblem);
+      expect(other.view.realm.emblem).toEqual(otherBefore);
+      expect(own.view.meta.turn).toBe(before.meta.turn);
+      expect(own.view.realm.treasury).toBe(before.realm.treasury);
+    } finally { S.ws.close(); L.ws.close(); }
+  });
+
   it('fast-forwards only with both crowns\' consent, and never past what needs them', async () => {
     const r = await post('/api/rooms', { seat: 'saud', settings: { difficulty: 'sovereign' } });
     const j = await post(`/api/rooms/${r.body.code}/join`, { invite: r.body.invite });
@@ -161,6 +186,7 @@ describe('multiplayer server', () => {
     const m = await S.waitFor((x) => x.type === 'view');
     expect(m.view.meta.turn).toBe(2);
     expect(m.view.realm.taxes.land).toBe(0.13);
+    expect(m.view.realm.emblem).toEqual({shape:'crown',field:'#123b32',accent:'#e6c475',division:'quartered'});
     S.ws.close();
   });
 });

@@ -438,6 +438,22 @@ export class RoomManager {
         room.send(conn, { type: 'interpretation', rid, persona: 'scribe', via: 'rules', understood: rd.interp.understood, rejected: rd.info || rd.designs.length ? [] : rd.interp.rejected, previews: rd.previews, answer: rd.answer, note: rd.answer && !this.ai.available() ? 'not_configured' : undefined, at: Date.now(), summon: rd.summon ?? null });
         return;
       }
+      case 'setEmblem': {
+        // Purely cosmetic and scoped to the authenticated seat. Map ownership,
+        // faction colours, resources, diplomacy and the clock never change.
+        const realm = st.factions[slot.faction];
+        if (st.over || slot.defeated || !realm?.alive) return room.send(conn, { type: 'error', msg: 'لا يمكن تغيير راية عرش ساقط أو حملة منتهية' });
+        const previous = realm.emblem;
+        realm.emblem = { ...m.emblem };
+        try {
+          await room.saveNow();
+        } catch {
+          realm.emblem = previous;
+          return room.send(conn, { type: 'error', msg: 'تعذّر حفظ الراية؛ حاول مجددًا' });
+        }
+        room.pushViews('emblem');
+        return;
+      }
       case 'customPlan': {
         // dry run: the server's numbers for a variant of a design (smaller, phased, elsewhere…)
         const pv = projectPreview(st, slot.faction, m.spec as CustomSpec, '');

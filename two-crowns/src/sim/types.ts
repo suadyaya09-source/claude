@@ -69,10 +69,10 @@ export type Government = 'central' | 'shura' | 'mercantile' | 'tribal' | 'justic
 export type SuccessionLaw = 'primogeniture' | 'seniority' | 'elective' | 'designation';
 
 export interface Emblem {
-  shape: 'crescent' | 'star' | 'falcon' | 'palm' | 'sword' | 'lion' | 'tower' | 'rose' | 'sun' | 'horse' | 'ship' | 'key';
+  shape: 'crescent' | 'star' | 'falcon' | 'palm' | 'sword' | 'lion' | 'tower' | 'rose' | 'sun' | 'horse' | 'ship' | 'key' | 'crown' | 'scales' | 'book' | 'mountain' | 'wheat' | 'crossedSwords';
   field: string;
   accent: string;
-  division: 'plain' | 'bend' | 'chief' | 'pale' | 'border' | 'chevron';
+  division: 'plain' | 'bend' | 'chief' | 'pale' | 'border' | 'chevron' | 'quartered' | 'saltire' | 'fess';
 }
 
 export interface Settlement {

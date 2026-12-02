@@ -10,7 +10,7 @@ import { KingdomCity } from '../ui/CityView';
 import { ProjectSheet } from './projects';
 import { MysteriesPanel } from '../ui/mysteries';
 import { Meter, Section, useView } from '../ui/common';
-import { Portrait } from '../ui/art';
+import { Portrait, RoyalFlag } from '../ui/art';
 import { num, TREATY_AR } from '../format';
 import { FastForwardCard } from './home';
 import { Legacy } from './legacy';
@@ -41,6 +41,10 @@ export function Palace() {
           <span className="pal-name">{v.partner.title}</span>
         </div>
       </section>
+      <div className="palace-standards" aria-label="رايتا المملكتين">
+        <div><RoyalFlag emblem={v.realm.emblem} size={135}/><span>{v.realm.name}</span></div>
+        {v.factions[v.partner.faction] && <div><RoyalFlag emblem={v.factions[v.partner.faction].emblem} size={135}/><span>{v.factions[v.partner.faction].name}</span></div>}
+      </div>
       {B.treaties.length > 0 && (
         <div className="row wrap" style={{ gap: 6, margin: '0 0 12px' }}>
           {B.treaties.map((t: string) => <span key={t} className="tag gold">{TREATY_AR[t] ?? t}</span>)}

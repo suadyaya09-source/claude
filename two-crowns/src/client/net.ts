@@ -3,7 +3,7 @@
 // applied twice (the server de-duplicates).
 
 import { getState, setState, toast, type Interp, type AiMsg, type AiReply, type Chapter } from './store';
-import type { Action, Seat, Settings } from '../sim/types';
+import type { Action, Emblem, Seat, Settings } from '../sim/types';
 import { cinematicsFrom } from './cinematics';
 import { sfx } from './audio';
 
@@ -331,6 +331,9 @@ export function order(action: Action) {
   const oid = newId('o');
   send({ type: 'order', oid, action }, oid);
   return oid;
+}
+export function setEmblem(emblem: Emblem) {
+  send({ type: 'setEmblem', emblem });
 }
 export function cancelOrder(oid: string) {
   send({ type: 'cancel', oid });

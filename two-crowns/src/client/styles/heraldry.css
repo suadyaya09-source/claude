@@ -1,0 +1,21 @@
+
+.heraldry-editor{display:flex;flex-direction:column;gap:10px;min-width:0}
+.heraldry-preview{display:flex;align-items:center;justify-content:center;gap:16px;padding:16px 8px;background:radial-gradient(ellipse at 50% 25%,rgba(194,155,86,.13),rgba(0,0,0,.3));border:1px solid var(--gold-lo);border-radius:12px}
+.heraldry-preview>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}
+.heraldry-preview>div:first-child{flex:1}
+.heraldry-preview span{font-size:.8rem;color:var(--text-2)}
+.royal-flag{max-width:100%;height:auto;flex-shrink:0;filter:drop-shadow(0 4px 5px #0005)}
+.heraldry-presets,.heraldry-symbols,.heraldry-patterns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.heraldry-preset,.heraldry-symbol{display:flex!important;flex-direction:column;justify-content:center;gap:4px!important;min-width:0;white-space:normal;padding:8px 3px!important;text-align:center;font-size:.82rem;min-height:64px}
+.heraldry-symbol svg{width:32px;height:32px;filter:drop-shadow(0 1px 1px #000)}
+.heraldry-editor button[aria-pressed=true]{outline:1px solid var(--gold-hi);outline-offset:-2px;background:var(--gold-faint)}
+.heraldry-palettes{display:flex;flex-wrap:wrap;gap:7px}
+.heraldry-swatch{min-width:44px;min-height:44px;display:flex;gap:0!important;padding:5px!important}
+.heraldry-swatch span{display:block;width:15px;height:26px}
+.heraldry-colors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.heraldry-colors label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.85rem}
+.heraldry-colors input{width:48px;min-height:44px;padding:2px;cursor:pointer;background:transparent;border:1px solid var(--line-2);border-radius:6px}
+.palace-standards{display:flex;justify-content:space-evenly;align-items:center;gap:8px;padding:9px;margin-bottom:10px;border-bottom:1px solid var(--line-2)}
+.palace-standards>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.palace-standards span{font-size:.8rem;color:var(--text-2)}
+@media(min-width:640px){.heraldry-symbols{grid-template-columns:repeat(6,minmax(0,1fr))}}

@@ -1,5 +1,5 @@
 // Original heraldry and portrait medallions, drawn procedurally in SVG.
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import type { Emblem as EmblemT } from '../../sim/types';
 
 function rand(seed: number) {
@@ -104,6 +104,18 @@ export function Symbol({ shape, color }: { shape: EmblemT['shape']; color: strin
           <path d="M49 38 L34 62 L49 62 Z" opacity=".8" />
         </g>
       );
+    case 'crown':
+      return <g fill={c}><path d="M22 42 L36 57 L50 33 L64 57 L78 42 L70 76 H30 Z"/><rect x="30" y="80" width="40" height="5" rx="1"/>{[22,50,78].map((x,i)=><circle key={x} cx={x} cy={i===1?30:39} r="4"/>)}</g>;
+    case 'scales':
+      return <g stroke={c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M50 33 V82 M37 83 H63 M28 45 H72 M29 45 L19 67 H39 Z M71 45 L61 67 H81 Z"/><path d="M19 68 Q29 83 39 68 M61 68 Q71 83 81 68" fill={c}/><circle cx="50" cy="32" r="4" fill={c}/></g>;
+    case 'book':
+      return <g fill={c}><path d="M22 39 Q36 35 48 43 V82 Q35 74 22 77 Z M78 39 Q64 35 52 43 V82 Q65 74 78 77 Z"/><path d="M30 50 L41 53 M30 58 L41 61 M30 66 L41 69 M70 50 L59 53 M70 58 L59 61 M70 66 L59 69" stroke="rgba(0,0,0,.45)" strokeWidth="2" strokeLinecap="round"/></g>;
+    case 'mountain':
+      return <g fill={c}><path d="M17 80 L42 37 L57 61 L67 46 L84 80 Z"/><path d="M42 37 L33 53 L42 50 L48 55 Z M67 46 L60 58 L68 55 L73 60 Z" fill="rgba(255,255,255,.48)"/><circle cx="67" cy="34" r="6"/></g>;
+    case 'wheat':
+      return <g stroke={c} strokeWidth="3" fill={c} strokeLinecap="round"><path d="M50 84 V33" fill="none"/>{[44,54,64,74].map(y=><g key={y}><path d={`M50 ${y} Q36 ${y-1} 35 ${y-12} Q48 ${y-11} 50 ${y}Z`}/><path d={`M50 ${y} Q64 ${y-1} 65 ${y-12} Q52 ${y-11} 50 ${y}Z`}/></g>)}<path d="M50 42 Q42 32 50 25 Q58 32 50 42Z"/></g>;
+    case 'crossedSwords':
+      return <g fill={c}>{[-42,42].map(a=><g key={a} transform={`rotate(${a} 50 60)`}><path d="M47 71 V37 L50 29 L53 37 V71 Z"/><rect x="39" y="69" width="22" height="4" rx="1"/><rect x="48" y="73" width="4" height="11"/><circle cx="50" cy="85" r="3"/></g>)}</g>;
     case 'key':
     default:
       return (
@@ -117,35 +129,75 @@ export function Symbol({ shape, color }: { shape: EmblemT['shape']; color: strin
   }
 }
 
+/** Shared heraldry language: the same colours and charge on shields and cloth. */
+function FieldPattern({ emblem }: { emblem: EmblemT }) {
+  const dark = 'rgba(0,0,0,.26)';
+  const accent = emblem.accent;
+  return <>
+    <rect width="100" height="120" fill={emblem.field}/>
+    {emblem.division === 'bend' && <path d="M-5 12 L7 -3 L105 91 L105 112 Z" fill={dark} stroke={accent} strokeWidth="1.4"/>}
+    {emblem.division === 'chief' && <><rect width="100" height="30" fill={dark}/><path d="M0 30 H100" stroke={accent} strokeWidth="2"/></>}
+    {emblem.division === 'pale' && <rect x="35" width="30" height="120" fill={dark} stroke={accent} strokeWidth="1.3"/>}
+    {emblem.division === 'border' && <rect x="7" y="8" width="86" height="104" fill="none" stroke={accent} strokeOpacity=".65" strokeWidth="12"/>}
+    {emblem.division === 'chevron' && <path d="M-5 115 L50 77 L105 115 V125 H-5 Z" fill={dark} stroke={accent} strokeWidth="1.6"/>}
+    {emblem.division === 'quartered' && <path d="M0 0 H50 V60 H100 V120 H50 V60 H0 Z" fill={dark}/>}
+    {emblem.division === 'saltire' && <path d="M-10 0 L110 120 M110 0 L-10 120" stroke={dark} strokeWidth="22"/>}
+    {emblem.division === 'fess' && <rect y="37" width="100" height="46" fill={dark} stroke={accent} strokeWidth="1.4"/>}
+  </>;
+}
+
+function Charge({ emblem }: { emblem: EmblemT }) {
+  return <g strokeLinejoin="round" paintOrder="stroke fill">
+    <g transform="translate(50 59) scale(1.1) translate(-50 -59)">
+      <Symbol shape={emblem.shape} color={emblem.accent}/>
+    </g>
+  </g>;
+}
+
 export const Emblem = memo(function Emblem({ emblem, size = 44, title }: { emblem: EmblemT; size?: number; title?: string }) {
-  const id = `e${emblem.shape}${emblem.field.slice(1)}${emblem.accent.slice(1)}${emblem.division}`;
-  const shield = 'M10 8 L90 8 L90 62 C90 88 70 104 50 114 C30 104 10 88 10 62 Z';
-  const dark = 'rgba(0,0,0,0.28)';
+  // useId makes every clip/gradient unique even when the same kingdom is
+  // shown several times on one page (or while editing a preview).
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const shield = 'M10 9 Q50 17 90 9 L90 59 C90 84 75 102 50 114 C25 102 10 84 10 59 Z';
   return (
-    <svg className="emblem" width={size} height={size * 1.2} viewBox="0 0 100 120" role="img" aria-label={title ?? 'شعار'}>
+    <svg className="emblem" width={size} height={size * 1.2} viewBox="0 0 100 120" role="img" aria-label={title ?? 'شعار المملكة'}>
       <defs>
-        <clipPath id={`c${id}`}>
-          <path d={shield} />
-        </clipPath>
-        <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".18" />
-          <stop offset="1" stopColor="#000" stopOpacity=".25" />
-        </linearGradient>
+        <clipPath id={`shield-${id}`}><path d={shield}/></clipPath>
+        <linearGradient id={`metal-${id}`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff2c7"/><stop offset=".35" stopColor="#bf9444"/><stop offset=".66" stopColor="#745022"/><stop offset="1" stopColor="#e8ca83"/></linearGradient>
+        <linearGradient id={`light-${id}`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" stopOpacity=".20"/><stop offset=".45" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#000" stopOpacity=".36"/></linearGradient>
       </defs>
-      <g clipPath={`url(#c${id})`}>
-        <rect width="100" height="120" fill={emblem.field} />
-        {emblem.division === 'bend' && <path d="M0 20 L20 0 L100 80 L100 100 Z" fill={dark} />}
-        {emblem.division === 'chief' && <rect width="100" height="30" fill={dark} />}
-        {emblem.division === 'pale' && <rect x="36" width="28" height="120" fill={dark} />}
-        {emblem.division === 'border' && <path d={shield} fill="none" stroke={emblem.accent} strokeOpacity=".55" strokeWidth="14" />}
-        {emblem.division === 'chevron' && <path d="M0 110 L50 70 L100 110 L100 120 L0 120 Z" fill={dark} />}
-        <Symbol shape={emblem.shape} color={emblem.accent} />
-        <rect width="100" height="120" fill={`url(#g${id})`} />
+      <path d={shield} fill="#090807" stroke="#090807" strokeWidth="7"/>
+      <g clipPath={`url(#shield-${id})`}>
+        <FieldPattern emblem={emblem}/>
+        <path d={shield} transform="translate(50 61) scale(.87) translate(-50 -61)" stroke={emblem.accent} strokeOpacity=".55" strokeWidth="1.2" fill="none"/>
+        <g fill={emblem.accent} opacity=".75"><path d="M50 20 l3 4 -3 4 -3 -4Z M50 94 l3 4 -3 4 -3 -4Z"/><circle cx="21" cy="62" r="2"/><circle cx="79" cy="62" r="2"/></g>
+        <Charge emblem={emblem}/>
+        <rect width="100" height="120" fill={`url(#light-${id})`}/>
       </g>
-      <path d={shield} fill="none" stroke="#e8c97a" strokeWidth="3" />
-      <path d={shield} fill="none" stroke="#3a2a12" strokeWidth="1" transform="translate(50 61) scale(.93) translate(-50 -61)" />
+      <path d={shield} fill="none" stroke={`url(#metal-${id})`} strokeWidth="3.5"/>
     </svg>
   );
+});
+
+/** Woven royal standard, using the same canonical emblem as the shield. */
+export const RoyalFlag = memo(function RoyalFlag({ emblem, size = 140, title }: { emblem: EmblemT; size?: number; title?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const cloth = 'M7 11 Q45 2 83 11 T155 11 L155 84 Q119 94 83 84 T7 84 Z';
+  return <svg className="royal-flag" width={size} height={size * .64} viewBox="0 0 164 105" role="img" aria-label={title ?? 'راية المملكة'}>
+    <defs>
+      <clipPath id={`flag-${id}`}><path d={cloth}/></clipPath>
+      <linearGradient id={`silk-${id}`}><stop stopColor="#000" stopOpacity=".25"/><stop offset=".19" stopColor="#fff" stopOpacity=".2"/><stop offset=".36" stopColor="#000" stopOpacity=".25"/><stop offset=".57" stopColor="#fff" stopOpacity=".12"/><stop offset=".78" stopColor="#000" stopOpacity=".23"/><stop offset="1" stopColor="#fff" stopOpacity=".12"/></linearGradient>
+    </defs>
+    <path d={cloth} fill="#080706" stroke="#080706" strokeWidth="3"/>
+    <g clipPath={`url(#flag-${id})`}>
+      <g transform="translate(7 8) scale(1.48 .68)"><FieldPattern emblem={emblem}/></g>
+      <path d="M10 17 Q45 9 83 17 T151 17 M10 78 Q45 70 83 78 T151 78" fill="none" stroke={emblem.accent} strokeOpacity=".8" strokeWidth="1.4"/>
+      <g transform="translate(81 47) scale(.82) translate(-50 -59)"><Charge emblem={emblem}/></g>
+      <rect x="6" y="2" width="150" height="95" fill={`url(#silk-${id})`}/>
+    </g>
+    <path d={cloth} stroke={emblem.accent} strokeWidth="1.5" fill="none"/>
+    <path d="M5 6 V98" stroke="#a27d41" strokeWidth="3" strokeLinecap="round"/><circle cx="5" cy="5" r="3" fill="#e3c783"/>
+  </svg>;
 });
 
 export const Portrait = memo(function Portrait({ seed, gender, role, size = 52, age = 35, dead = false }: { seed: number; gender: 'm' | 'f'; role?: string; size?: number; age?: number; dead?: boolean }) {

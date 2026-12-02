@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { setState, useApp, toast } from './store';
 import { createCampaign, joinCampaign, savedCampaigns, resume, forgetCampaign, lobbySetup, lobbySettings, lobbyReady, disconnect, warmUp, type Saved } from './net';
 import { Crowns, Emblem } from './ui/art';
+import { HeraldryEditor } from './ui/heraldry';
 import { Toasts, Switch, Seg } from './ui/common';
 import { GameShell } from './screens/GameShell';
 import { DIFF_AR, GOV_AR, seatTitle } from './format';
@@ -214,13 +215,6 @@ function About() {
   );
 }
 
-const SHAPES = ['crescent', 'star', 'falcon', 'palm', 'sword', 'lion', 'tower', 'rose', 'sun', 'horse', 'ship', 'key'] as const;
-const SHAPE_AR: Record<string, string> = { crescent: 'هلال', star: 'نجمة', falcon: 'صقر', palm: 'نخلة', sword: 'سيف', lion: 'أسد', tower: 'برج', rose: 'وردة', sun: 'شمس', horse: 'جواد', ship: 'سفينة', key: 'مفتاح' };
-const FIELDS = ['#1f4e5f', '#7b2d43', '#2e5a3a', '#5c3a6e', '#7a2e2e', '#2f4f7a', '#8a6a1f', '#2c6d6a', '#3d4f5e', '#1b1b1b'];
-const ACCENTS = ['#d8b45a', '#e8dcc0', '#c9a24a', '#f0e6cf', '#b8c4cc'];
-const DIVS = ['plain', 'bend', 'chief', 'pale', 'border', 'chevron'] as const;
-const DIV_AR: Record<string, string> = { plain: 'سادة', bend: 'شريط مائل', chief: 'رأس', pale: 'عمود', border: 'إطار', chevron: 'جناحان' };
-
 function Lobby() {
   const lobby = useApp((s) => s.lobby);
   const seat = useApp((s) => s.seat)!;
@@ -292,17 +286,8 @@ function Lobby() {
               </div>
             ))}
           </div>
-          <div className="h3">الراية</div>
-          <div className="row wrap" style={{ gap: 6 }}>
-            {SHAPES.map((s) => <button key={s} className={`btn small ${setup.emblem.shape === s ? 'primary' : ''}`} onClick={() => save({ ...setup, emblem: { ...setup.emblem, shape: s } })}>{SHAPE_AR[s]}</button>)}
-          </div>
-          <div className="row wrap" style={{ gap: 6 }}>
-            {FIELDS.map((c) => <button key={c} aria-label="لون الراية" onClick={() => save({ ...setup, emblem: { ...setup.emblem, field: c } })} style={{ width: 34, height: 34, borderRadius: 8, background: c, border: setup.emblem.field === c ? '2px solid #f6e2a0' : '1px solid #4e3d29', cursor: 'pointer' }} />)}
-          </div>
-          <div className="row wrap" style={{ gap: 6 }}>
-            {ACCENTS.map((c) => <button key={c} aria-label="لون الرمز" onClick={() => save({ ...setup, emblem: { ...setup.emblem, accent: c } })} style={{ width: 34, height: 34, borderRadius: '50%', background: c, border: setup.emblem.accent === c ? '2px solid #fff' : '1px solid #4e3d29', cursor: 'pointer' }} />)}
-            {DIVS.map((d) => <button key={d} className={`btn small ${setup.emblem.division === d ? 'primary' : ''}`} onClick={() => save({ ...setup, emblem: { ...setup.emblem, division: d } })}>{DIV_AR[d]}</button>)}
-          </div>
+          <div className="h3">رايتك وشعارك</div>
+          <HeraldryEditor value={setup.emblem} disabled={lobby.ready[seat]} onChange={emblem=>save({...setup,emblem})}/>
           <button
             className={`btn block ${lobby.ready[seat] ? '' : 'primary'}`}
             onClick={() => {

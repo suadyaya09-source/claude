@@ -129,10 +129,10 @@ export const actionSchema = z.discriminatedUnion('t', [
 
 const emblem = z
   .object({
-    shape: z.enum(['crescent', 'star', 'falcon', 'palm', 'sword', 'lion', 'tower', 'rose', 'sun', 'horse', 'ship', 'key']).optional(),
+    shape: z.enum(['crescent', 'star', 'falcon', 'palm', 'sword', 'lion', 'tower', 'rose', 'sun', 'horse', 'ship', 'key', 'crown', 'scales', 'book', 'mountain', 'wheat', 'crossedSwords']).optional(),
     field: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-    division: z.enum(['plain', 'bend', 'chief', 'pale', 'border', 'chevron']).optional(),
+    division: z.enum(['plain', 'bend', 'chief', 'pale', 'border', 'chevron', 'quartered', 'saltire', 'fess']).optional(),
   })
   .strict();
 
@@ -160,6 +160,7 @@ const oid = z.string().regex(/^[A-Za-z0-9_-]{6,64}$/);
 
 export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setup'), setup: setupSchema }),
+  z.object({ type: z.literal('setEmblem'), emblem: emblem.required() }).strict(),
   z.object({ type: z.literal('settings'), settings: settingsSchema }),
   z.object({ type: z.literal('lobbyReady'), ready: z.boolean() }),
   z.object({ type: z.literal('order'), oid, action: actionSchema }),
