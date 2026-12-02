@@ -1,0 +1,30 @@
+/* القصر المشترك — shared adventures (3.0). Uses the game's tokens from styles.css. */
+.activities { display: flex; flex-direction: column; gap: 4px; }
+.act-glyph { width: 40px; height: 40px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; background: radial-gradient(circle at 40% 30%, rgba(201, 162, 74, 0.28), rgba(31, 107, 82, 0.22)); border: 1px solid var(--gold-lo); }
+.act-invite { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--obsidian-3); border: 1px solid var(--gold-lo); min-width: 0; }
+.act-note { font-family: var(--f-prose); color: var(--text-2); margin: 2px 0 8px; overflow-wrap: anywhere; }
+.act-status { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; }
+.act-scene .choice.on { border-color: var(--gold); background: var(--gold-faint); }
+.act-scene .choice.on .choice-letter { background: var(--gold); color: var(--obsidian); }
+.act-art { display: flex; align-items: center; justify-content: center; }
+.act-art span { font-size: 2rem; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
+.act-art.act-hunt, .act-art.act-expedition, .act-art.act-ruins { background: radial-gradient(60% 140% at 50% 120%, rgba(217, 164, 65, 0.4), transparent 70%), linear-gradient(180deg, #3a2a17, #17110b); }
+.act-art.act-humanitarian { background: radial-gradient(60% 140% at 50% 120%, rgba(79, 176, 138, 0.35), transparent 70%), linear-gradient(180deg, #1c2a22, #0f1410); }
+.act-art.act-summit, .act-art.act-trade { background: radial-gradient(60% 140% at 50% 120%, rgba(134, 170, 203, 0.3), transparent 70%), linear-gradient(180deg, #1b2129, #0f1216); }
+.act-art.act-festival, .act-art.act-inauguration, .act-art.act-visit { background: radial-gradient(60% 140% at 50% 120%, rgba(201, 162, 74, 0.45), transparent 70%), repeating-linear-gradient(60deg, rgba(201, 162, 74, 0.07) 0 2px, transparent 2px 14px), linear-gradient(180deg, #2b2016, #15100c); }
+.act-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 760px) { .act-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.act-kind { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.22); color: var(--text); cursor: pointer; text-align: start; min-width: 0; transition: border-color 0.15s, background 0.15s, transform 0.08s; }
+.act-kind:hover:not(:disabled) { border-color: var(--gold-lo); }
+.act-kind:active:not(:disabled) { transform: translateY(1px); }
+.act-kind:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.act-kind:disabled { opacity: 0.45; cursor: not-allowed; }
+.act-kind.on { border-color: var(--gold); background: var(--gold-faint); }
+.act-kind .act-glyph { width: 34px; height: 34px; font-size: 1.1rem; }
+.act-kind .small { line-height: 1.45; }
+.act-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--gold-lo); background: var(--obsidian-3); }
+.act-album { display: flex; flex-direction: column; gap: 10px; }
+.act-memory { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(38, 33, 27, 0.6), rgba(19, 17, 14, 0.6)); display: flex; flex-direction: column; gap: 6px; border-inline-start: 3px solid var(--gold-lo); min-width: 0; }
+.act-memory.bad { border-inline-start-color: var(--bad); }
+.act-memory.neutral { border-inline-start-color: var(--line-2); }
+.act-story { margin: 0; font-size: 1.02rem; line-height: 1.85; }

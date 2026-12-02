@@ -1,0 +1,40 @@
+/* Ambitions and the legacy page (3.0) — built on the existing tokens. */
+.amb-panel { display: flex; flex-direction: column; gap: 10px; }
+.amb-empty .prose { margin: 0; color: var(--text-2); }
+.amb-list { display: flex; flex-direction: column; gap: 10px; }
+.amb-card { padding: 12px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(180deg, rgba(38, 33, 27, 0.9), rgba(19, 17, 14, 0.92)); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.amb-card.shared { border-color: rgba(79, 176, 138, 0.5); box-shadow: inset 0 3px 0 var(--emerald-hi); }
+.amb-head { display: flex; align-items: flex-start; gap: 10px; }
+.amb-title { font-family: var(--f-prose); font-size: 1.1rem; color: var(--gold-hi); line-height: 1.5; overflow-wrap: anywhere; }
+.amb-pct { font-family: var(--f-display); font-size: 1.3rem; color: var(--gold-hi); flex: none; }
+.amb-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: step; }
+.amb-steps li { display: flex; flex-direction: column; gap: 4px; padding-inline-start: 26px; position: relative; }
+.amb-steps li::before { counter-increment: step; content: counter(step, arabic-indic); position: absolute; inset-inline-start: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-2); font-size: 0.72rem; display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+.amb-steps li.done::before { content: '✓'; border-color: var(--emerald-hi); color: var(--emerald-hi); background: rgba(31, 107, 82, 0.2); }
+.amb-steps li.done { color: var(--text-2); }
+.amb-form { padding: 12px; border-radius: var(--radius); border: 1px dashed var(--gold-lo); }
+.amb-won { border-color: rgba(201, 162, 74, 0.45); }
+
+.legacy-hero { margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+.lg-kicker { font-size: 0.8rem; color: var(--parch-mute); }
+.lg-titles { display: flex; flex-direction: column; gap: 10px; }
+.lg-title { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(150, 110, 60, 0.45); background: rgba(255, 250, 235, 0.45); display: flex; flex-direction: column; gap: 2px; }
+.lg-title.glory.mine { border-color: #a0783a; box-shadow: inset 0 0 0 1px rgba(160, 120, 58, 0.35); }
+.lg-title .lg-name { font-family: var(--f-display); font-size: 1.35rem; color: #6d4614; line-height: 1.35; }
+.lg-title.shame { background: rgba(122, 31, 43, 0.08); border-color: rgba(122, 31, 43, 0.45); }
+.lg-title.shame .lg-name { color: #7a1f2b; }
+.lg-reason { font-family: var(--f-prose); font-size: 1rem; color: var(--parch-ink); }
+.lg-meta { font-size: 0.78rem; color: var(--parch-mute); }
+.lg-people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 760px) { .lg-people { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lg-person { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--obsidian-3); border: 1px solid var(--line); min-width: 0; }
+.lg-person .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-book { background: radial-gradient(120% 90% at 50% 0%, #f3e8cf 0%, var(--parch) 55%, var(--parch-2) 100%); color: var(--parch-ink); border-radius: var(--radius); padding: 20px 18px; box-shadow: inset 0 0 40px rgba(110, 80, 40, 0.25); display: flex; flex-direction: column; gap: 14px; }
+.lg-book .faint, .lg-book .muted { color: var(--parch-mute); }
+.lg-book-head { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.lg-book-title { font-family: var(--f-display); font-size: clamp(1.5rem, 6vw, 2rem); color: #6d4614; margin: 0; line-height: 1.3; }
+.lg-book .ch-h { color: #7a4d16; }
+.lg-preface p, .lg-epilogue p, .lg-para { font-family: var(--f-prose); font-size: 1.05rem; line-height: 1.9; margin: 0 0 6px; }
+.lg-chapter { border-top: 1px solid rgba(120, 80, 30, 0.25); padding-top: 10px; }
+.lg-ch-title { font-family: var(--f-display); font-size: 1.2rem; color: #6d4614; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lg-book .ch-num { color: #6d4614; border-color: #a0783a; }

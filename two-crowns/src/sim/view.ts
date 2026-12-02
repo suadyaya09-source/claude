@@ -8,6 +8,7 @@ import { mysteriesView } from './mystery';
 import { ambitionsView } from './ambitions';
 import { legacyView } from './legacy';
 import { standingOf } from './standing';
+import { warReports } from './delegation';
 import { BUILDING_INFO, DAYS_PER_YEAR, DIFFICULTY, GOVERNMENTS, KIND_AR, KIND_TITLE, MONTH_NAMES, TERRAIN } from './constants';
 import { hashNormal } from './rng';
 import type { StandingPolicies, Action, Building, Character, Decision, Faction, GameState, Group, Klass, Letter, Seat, Units } from './types';
@@ -104,6 +105,7 @@ export interface ProvView {
 }
 
 export interface ArmyView {
+  delegated?: boolean;
   id: number;
   faction: number;
   name: string;
@@ -221,6 +223,7 @@ export interface PlayerView {
   ambitions: ReturnType<typeof ambitionsView>;
   legacy: ReturnType<typeof legacyView>;
   standing: StandingPolicies;
+  warReports: ReturnType<typeof warReports>;
   tradeRoutes: { id: number; name: string; path: number[]; disrupted: boolean }[];
   climate: { zone: number; rain: number; drought: number }[];
   end?: any;
@@ -382,7 +385,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
       armies.push({
         id: a.id, faction: a.faction, name: a.name, location: a.location, mine, controllable: true, size: n, sizeEst: false, reliability: 1,
         units: { ...a.units }, wounded: a.wounded, training: r2(a.training), experience: r2(a.experience), morale: r2(a.morale), equipment: r2(a.equipment), supply: r2(a.supply),
-        fatigue: r2(a.fatigue), loyalty: r2(a.loyalty), readiness: r2(a.readiness), mobilized: a.mobilized, commander: a.commander, commanderName: cmd?.name, path: a.path, stance: a.stance, joint: a.joint, arrears: r2(a.arrears),
+        fatigue: r2(a.fatigue), loyalty: r2(a.loyalty), readiness: r2(a.readiness), mobilized: a.mobilized, commander: a.commander, commanderName: cmd?.name, path: a.path, stance: a.stance, joint: a.joint, delegated: !!a.delegated, arrears: r2(a.arrears),
         wage: Math.round(wage * me.priceLevel * (a.mobilized ? 1 : 0.7)),
       });
       continue;
@@ -575,6 +578,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     myRuler: ruler ? { id: ruler.id, spouse: ruler.spouse } : null,
   };
 
+  const advice = me.alive && me.status !== 'exile' ? councilAdvice(state, me) : [];
   const view: PlayerView = {
     meta: {
       id: state.id,
@@ -609,7 +613,7 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     court,
     foreignRulers,
     council,
-    advice: me.alive && me.status !== 'exile' ? councilAdvice(state, me) : [],
+    advice,
     decisions,
     decisionsDone,
     inbox,
@@ -621,13 +625,14 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     chronicle,
     news,
     customs: customsView(state, fid),
-    briefing: briefing(state, seat),
+    briefing: briefing(state, seat, advice),
     decisionBriefs: Object.fromEntries(decisions.map((d) => [d.id, decisionBrief(state, d, fid)])),
     activities: activitiesView(state, seat),
     mysteries: mysteriesView(state, fid),
     ambitions: ambitionsView(state, seat),
     legacy: legacyView(state),
     standing: standingOf(state, seat),
+    warReports: me.alive ? warReports(state, fid) : [],
     tradeRoutes: state.tradeRoutes.map((r) => ({ id: r.id, name: r.name, path: r.path, disrupted: r.disrupted })),
     climate: state.climate.map((c, i) => ({ zone: i, rain: r2(c.rain), drought: c.droughtYears })),
   };

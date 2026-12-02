@@ -8,11 +8,12 @@ export type Route = 'menu' | 'create' | 'join' | 'lobby' | 'game' | 'about';
 export type ScreenId =
   | 'dashboard' | 'map' | 'council' | 'treasury' | 'military' | 'diplomacy' | 'intel' | 'society' | 'cities'
   | 'letters' | 'chronicle' | 'crises' | 'settings' | 'end'
-  | 'projects' | 'story' | 'archive' | 'notifications' | 'audience';
+  | 'projects' | 'story' | 'archive' | 'notifications' | 'audience'
+  | 'palace' | 'legacy' | 'city' | 'mysteries';
 
 export interface Toast { id: number; text: string; tone?: 'good' | 'bad' | 'info' }
 export interface Preview { action: Action; ok: boolean; msg: string; plan?: any; note?: string }
-export interface Interp { rid: string; via: string; understood: string[]; rejected: string[]; previews: Preview[]; answer?: string; note?: string; costUsd?: number; at?: number }
+export interface Interp { rid: string; via: string; understood: string[]; rejected: string[]; previews: Preview[]; answer?: string; note?: string; costUsd?: number; at?: number; summon?: { char: number; name: string } | null }
 export interface AiReply { persona: string; title: string; text: string; proposals: Preview[]; via: 'ai' | 'rules'; note?: string; council?: { portfolio: string; speaker: string; stance: string; text: string }[]; costUsd?: number }
 export interface AiMsg { role: 'user' | 'assistant'; text: string; at: number; seat?: Seat; proposals?: Preview[]; note?: string; council?: AiReply['council']; pending?: boolean; rid?: string }
 export interface Cine { id: number; kind: string; headline: string; text: string; tone: string }
@@ -57,6 +58,12 @@ export interface AppState {
   prose: Record<number, Prose>;
   /** the server's plans for design variants, by request id */
   plans: Record<string, Preview>;
+  /** peaceful fast-forward: a pending request, why it cannot run now, and the last result */
+  ff: { by: Seat; months: number } | null;
+  ffBlockers: string[];
+  ffResult: { months: number; reason: string | null; asked?: number; at: number } | null;
+  /** a person summoned from the decree, waiting in the audience hall */
+  audienceWith: number | null;
   focusProvince: number | null;
   pendingMove: number | null; // army id waiting for a destination on the map
   lastTurnSeen: number;
@@ -94,6 +101,10 @@ let state: AppState = {
   freshChapter: null,
   prose: {},
   plans: {},
+  ff: null,
+  ffBlockers: [],
+  ffResult: null,
+  audienceWith: null,
   focusProvince: null,
   pendingMove: null,
   lastTurnSeen: 0,

@@ -1,0 +1,42 @@
+/* The stage for historical moments (3.0) */
+.cin { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 84px); text-align: center; cursor: pointer; overflow: hidden; background: #050302; animation: cinIn 0.7s ease both; }
+.cin.out { animation: cinOut 0.42s ease both; }
+.cin-back { position: absolute; inset: -4%; width: 108%; height: 108%; }
+.cin-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(10, 6, 3, 0.35), rgba(5, 3, 2, 0.82) 70%); }
+.cin-content { position: relative; max-width: 620px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.cin-kicker { font-family: var(--f-ui, sans-serif); font-size: 0.95rem; color: #d8c7a3; letter-spacing: 0; animation: cinRise 0.9s 0.25s ease both; }
+.cin-headline { margin: 0; font-family: var(--f-display, 'Aref Ruqaa', serif); font-weight: 700; font-size: clamp(1.9rem, 8vw, 3.4rem); line-height: 1.25; color: #f3dfa6; text-shadow: 0 0 40px rgba(232, 201, 122, 0.4), 0 2px 0 #3d2a10; text-wrap: balance; animation: cinReveal 1.2s 0.35s cubic-bezier(.2, .8, .2, 1) both; }
+.cin.grave .cin-headline { color: #f2c7b6; text-shadow: 0 0 40px rgba(200, 60, 40, 0.45), 0 2px 0 #2a0c08; }
+.cin-text { margin: 0; font-family: var(--f-prose, 'Amiri', serif); font-size: clamp(1.05rem, 4.2vw, 1.25rem); line-height: 1.9; color: #efe3ca; animation: cinRise 1s 0.8s ease both; text-wrap: pretty; }
+.cin-lines { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 560px; }
+.cin-lines li { font-family: var(--f-prose, 'Amiri', serif); font-size: 1.02rem; line-height: 1.7; color: #e6d6b4; padding: 6px 12px; border-inline-start: 2px solid rgba(232, 201, 122, 0.5); background: rgba(0, 0, 0, 0.25); border-radius: 6px; text-align: start; animation: cinRise 0.9s ease both; }
+.cin.grave .cin-lines li { border-inline-start-color: rgba(201, 100, 79, 0.6); }
+.cin-tap { font-size: 0.8rem; color: #9c8c70; animation: cinFade 1s 2.2s both; }
+.cin-seal { animation: cinSeal 1.1s 0.05s cubic-bezier(.2, .9, .3, 1.2) both; }
+.cin-portrait { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: cinSeal 1s 0.1s cubic-bezier(.2, .9, .3, 1.15) both; }
+.cin-portrait .portrait { box-shadow: 0 0 0 3px #e8c97a, 0 0 40px rgba(232, 201, 122, 0.35); }
+.cin.grave .cin-portrait .portrait { box-shadow: 0 0 0 3px #c9644f, 0 0 40px rgba(201, 100, 79, 0.35); }
+.cin-who { font-size: 0.85rem; color: #d8c7a3; }
+.cin-skip { position: absolute; z-index: 2; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); inset-inline-end: 16px; display: flex; gap: 8px; }
+.cin-btn { min-height: 44px; min-width: 44px; padding: 8px 16px; border-radius: 99px; border: 1px solid rgba(232, 201, 122, 0.45); background: rgba(10, 7, 4, 0.7); color: #efe3ca; font: inherit; font-size: 0.92rem; cursor: pointer; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.cin-btn:hover { border-color: #e8c97a; }
+.cin-btn:focus-visible { outline: 2px solid #e9cd82; outline-offset: 2px; }
+.cin-btn:active { transform: translateY(1px); }
+/* gentle parallax: layers drift at different speeds */
+.cin.moving .cin-layer.far { animation: cinDrift 22s ease-in-out infinite alternate; }
+.cin.moving .cin-layer.mid { animation: cinDrift 14s ease-in-out infinite alternate; }
+.cin.moving .cin-layer.near { animation: cinDriftNear 10s ease-in-out infinite alternate; }
+.cin.moving .cin-flicker { animation: cinFlicker 3s ease-in-out infinite; }
+@keyframes cinIn { from { opacity: 0; } }
+@keyframes cinOut { to { opacity: 0; } }
+@keyframes cinFade { from { opacity: 0; } }
+@keyframes cinRise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes cinReveal { from { opacity: 0; filter: blur(8px); transform: scale(1.04); } }
+@keyframes cinSeal { from { opacity: 0; transform: scale(0.5) rotate(-14deg); } }
+@keyframes cinDrift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes cinDriftNear { from { transform: translateX(-28px); } to { transform: translateX(28px); } }
+@keyframes cinFlicker { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .cin, .cin *, .cin.out { animation: none !important; }
+}
+.reduce-motion .cin, .reduce-motion .cin * { animation: none !important; }

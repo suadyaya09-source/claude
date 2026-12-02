@@ -220,6 +220,11 @@ export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: s
           {interp.rejected.length > 0 && (
             <div className="bad small">{interp.rejected.map((r, i) => <div key={i}>• {r}</div>)}</div>
           )}
+          {interp.summon && (
+            <button className="btn primary block" onClick={() => { setState({ audienceWith: interp.summon!.char, screen: 'audience' }); onDone?.(); }}>
+              ادخل إلى مجلس {interp.summon.name}
+            </button>
+          )}
           {interp.previews.filter((p) => p.plan).map((p, i) => <ProjectCard key={`pc${i}`} preview={p} />)}
           {interp.previews.filter((p) => !p.plan).map((p, i) => (
             <div key={i} className="item" style={{ alignItems: 'center' }}>

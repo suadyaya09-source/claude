@@ -243,60 +243,10 @@ function warAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfile, s
     }
     return;
   }
-  const enemies = enemiesOf(state, f.id);
-  const enemySet = new Set(enemies);
+  const ctx = warContext(state, f);
   const armies = armiesOf(state, f.id).filter((a) => armySize(a) > 200 && a.stance !== 'hold');
-  // access mask computed once
-  const access = accessMask(state, f.id);
-  const allowed = (id: number) => access[id];
-  // enemy strength near each province, computed once
-  const enemyAt = new Float64Array(state.provinces.length);
-  for (const x of state.armies) if (enemySet.has(x.faction)) enemyAt[x.location] += armySize(x);
-  const near = (pid: number) => {
-    let s = enemyAt[pid];
-    for (const n of state.provinces[pid].neighbors) s += enemyAt[n];
-    return s;
-  };
-  const besieged = state.provinces.filter((p) => p.owner === f.id && (p.siege || (p.controller !== f.id && enemySet.has(p.controller))));
-  const goals = new Set(wars.flatMap((w) => (w.attackers.includes(f.id) ? w.goal.provinces : [])));
-  const enemyProvs = state.provinces.filter((p) => p.terrain !== 'sea' && p.controller >= 0 && enemySet.has(p.controller));
-  for (const a of armies) {
-    if (a.path.length && rng.chance(0.7)) continue;
-    const here = state.provinces[a.location];
-    const myStr = armySize(a) * (0.6 + a.morale * 0.6);
-    // retreat if badly outmatched (skilled rulers retreat sooner)
-    if (near(a.location) > myStr * (1.6 - skill * 0.3) && here.id !== f.capital) {
-      act({ t: 'move', armyId: a.id, target: f.capital });
-      continue;
-    }
-    // sieging: keep at it, assault if much stronger
-    if (here.siege && here.siege.by === f.id) {
-      const garrison = here.buildings.walls * 350 + popTotal(here) * 0.003;
-      if (armySize(a) > garrison * 4 && here.siege.progress < 50 && rng.chance(0.25 * skill)) act({ t: 'stance', armyId: a.id, stance: 'assault' });
-      continue;
-    }
-    const dist = bfsDistances(state, a.location, allowed, 8);
-    // relieve own besieged provinces
-    const relief = besieged.filter((p) => dist[p.id] > 0 && dist[p.id] <= 6).sort((x, y) => dist[x.id] - dist[y.id])[0];
-    if (relief && near(relief.id) < myStr * 1.2) {
-      act({ t: 'move', armyId: a.id, target: relief.id });
-      continue;
-    }
-    // attack: nearest enemy province (goal provinces preferred)
-    let best: { id: number; score: number } | null = null;
-    for (const p of enemyProvs) {
-      const d = dist[p.id];
-      if (d < 0) continue;
-      if (enemyAt[p.id] > myStr * 1.3) continue;
-      const cap = state.factions[p.owner]?.capital === p.id;
-      const score = (goals.has(p.id) ? 30 : 0) + (cap ? 15 : 0) - d * 4 - p.buildings.walls * 3 + popTotal(p) / 40000 + rng.float() * 3;
-      if (!best || score > best.score) best = { id: p.id, score };
-    }
-    if (best && best.id !== a.location) {
-      act({ t: 'move', armyId: a.id, target: best.id });
-      act({ t: 'stance', armyId: a.id, stance: 'siege' });
-    }
-  }
+  const temper = defaultTemper(skill);
+  for (const a of armies) commandArmy(state, rng, f, a, act, ctx, temper);
   // seeking peace
   for (const w of wars) {
     const leaderSide = w.attackers.includes(f.id) ? 'attackers' : 'defenders';
@@ -315,6 +265,104 @@ function warAI(state: GameState, rng: Rng, f: Faction, act: Act, P: AIProfile, s
     const concedes = winner === f.id ? 'to' : 'from';
     proposeOrResolve(state, rng, { id: nextId(state), type: 'peace', from: f.id, to: enemy, warId: w.id, terms, concedes, day: state.day, expires: state.day + 45, status: 'pending' });
   }
+}
+
+/** What a realm at war knows when its commanders choose their moves (computed once per realm per month). */
+export interface WarContext {
+  enemySet: Set<number>;
+  enemyAt: Float64Array;
+  near: (pid: number) => number;
+  besieged: GameState['provinces'];
+  goals: Set<number>;
+  enemyProvs: GameState['provinces'];
+  allowed: (id: number) => boolean;
+}
+
+export function warContext(state: GameState, f: Faction): WarContext {
+  const wars = warsOf(state, f.id);
+  const enemies = enemiesOf(state, f.id);
+  const enemySet = new Set(enemies);
+  // access mask computed once
+  const access = accessMask(state, f.id);
+  const allowed = (id: number) => access[id];
+  // enemy strength near each province, computed once
+  const enemyAt = new Float64Array(state.provinces.length);
+  for (const x of state.armies) if (enemySet.has(x.faction)) enemyAt[x.location] += armySize(x);
+  const near = (pid: number) => {
+    let s = enemyAt[pid];
+    for (const n of state.provinces[pid].neighbors) s += enemyAt[n];
+    return s;
+  };
+  const besieged = state.provinces.filter((p) => p.owner === f.id && (p.siege || (p.controller !== f.id && enemySet.has(p.controller))));
+  const goals = new Set(wars.flatMap((w) => (w.attackers.includes(f.id) ? w.goal.provinces : [])));
+  const enemyProvs = state.provinces.filter((p) => p.terrain !== 'sea' && p.controller >= 0 && enemySet.has(p.controller));
+  return { enemySet, enemyAt, near, besieged, goals, enemyProvs, allowed };
+}
+
+/** A commander's temperament in numbers. The defaults are the NPC rulers' own. */
+export interface CommandTemper {
+  retreatAt: number; // retreat when nearby enemies exceed our strength × this
+  attackRatio: number; // will attack a province held by up to our strength × this
+  reliefRatio: number; // will march to relieve a siege against up to our strength × this
+  assaultChance: number; // monthly chance to storm walls when much stronger
+  noise?: number; // poor judgement: random weight added to target choice
+  keepPath?: number; // chance to keep marching on an existing path
+}
+export function defaultTemper(skill: number): CommandTemper {
+  return { retreatAt: 1.6 - skill * 0.3, attackRatio: 1.3, reliefRatio: 1.2, assaultChance: 0.25 * skill };
+}
+
+export interface CommandDecision {
+  kind: 'keep' | 'retreat' | 'besieging' | 'assault' | 'relieve' | 'attack' | 'none';
+  target?: number;
+  enemy?: number; // enemy strength near the target (or near the army when retreating)
+  strength?: number; // our effective strength
+}
+
+/** One army's move for the month, through real orders (the same rules as any order). */
+export function commandArmy(state: GameState, rng: Rng, f: Faction, a: Army, act: Act, ctx: WarContext, t: CommandTemper): CommandDecision {
+  const { enemyAt, near, besieged, goals, enemyProvs, allowed } = ctx;
+  if (a.path.length && rng.chance(t.keepPath ?? 0.7)) return { kind: 'keep', target: a.path[a.path.length - 1] };
+  const here = state.provinces[a.location];
+  const myStr = armySize(a) * (0.6 + a.morale * 0.6);
+  // retreat if badly outmatched (skilled rulers retreat sooner)
+  if (near(a.location) > myStr * t.retreatAt && here.id !== f.capital) {
+    act({ t: 'move', armyId: a.id, target: f.capital });
+    return { kind: 'retreat', target: f.capital, enemy: near(a.location), strength: myStr };
+  }
+  // sieging: keep at it, assault if much stronger
+  if (here.siege && here.siege.by === f.id) {
+    const garrison = here.buildings.walls * 350 + popTotal(here) * 0.003;
+    if (armySize(a) > garrison * 4 && here.siege.progress < 50 && rng.chance(t.assaultChance)) {
+      act({ t: 'stance', armyId: a.id, stance: 'assault' });
+      return { kind: 'assault', target: here.id, strength: myStr };
+    }
+    return { kind: 'besieging', target: here.id };
+  }
+  const dist = bfsDistances(state, a.location, allowed, 8);
+  // relieve own besieged provinces
+  const relief = besieged.filter((p) => dist[p.id] > 0 && dist[p.id] <= 6).sort((x, y) => dist[x.id] - dist[y.id])[0];
+  if (relief && near(relief.id) < myStr * t.reliefRatio) {
+    act({ t: 'move', armyId: a.id, target: relief.id });
+    return { kind: 'relieve', target: relief.id, enemy: near(relief.id), strength: myStr };
+  }
+  // attack: nearest enemy province (goal provinces preferred)
+  let best: { id: number; score: number } | null = null;
+  for (const p of enemyProvs) {
+    const d = dist[p.id];
+    if (d < 0) continue;
+    if (enemyAt[p.id] > myStr * t.attackRatio) continue;
+    const cap = state.factions[p.owner]?.capital === p.id;
+    let score = (goals.has(p.id) ? 30 : 0) + (cap ? 15 : 0) - d * 4 - p.buildings.walls * 3 + popTotal(p) / 40000 + rng.float() * 3;
+    if (t.noise) score += rng.float() * t.noise;
+    if (!best || score > best.score) best = { id: p.id, score };
+  }
+  if (best && best.id !== a.location) {
+    act({ t: 'move', armyId: a.id, target: best.id });
+    act({ t: 'stance', armyId: a.id, stance: 'siege' });
+    return { kind: 'attack', target: best.id, enemy: enemyAt[best.id], strength: myStr };
+  }
+  return { kind: 'none' };
 }
 
 /** NPC→NPC proposals resolve at once; proposals to human players go to their inbox. */

@@ -3,9 +3,9 @@
 // empire...). Each offers options with real trade-offs, uncertain outcomes and
 // delayed consequences. NPC realms face the very same templates.
 
-import { DAYS_PER_YEAR, DIFFICULTY, GROUP_AR } from './constants';
+import { BUILDING_INFO, DAYS_PER_YEAR, DIFFICULTY, GROUP_AR } from './constants';
 import { credit, pay } from './ledger';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import type { Character, Decision, DecisionOption, Faction, GameState, Group, Province } from './types';
 import { GROUPS } from './types';
 import {
@@ -43,6 +43,10 @@ export interface Template {
   options: (c: Ctx, d: any) => Opt[];
   urgent?: boolean;
   days?: number; // how long the player has to decide
+  /** 3.0 adventure director: what kind of moment this is (default: crisis) */
+  tone?: 'crisis' | 'opportunity' | 'personal' | 'mystery';
+  /** a short, real "why it matters", built from the current state */
+  why?: (c: Ctx, d: any) => string;
 }
 
 // ------------------------------------------------------------ effect helpers
@@ -131,9 +135,88 @@ function provName(p: Province | undefined) {
 function sev(c: Ctx) {
   return DIFFICULTY[c.state.settings.difficulty].eventSeverity;
 }
+function foodMonthsOf(c: Ctx): number {
+  let pop = 0;
+  let food = c.f.granary;
+  for (const p of own(c)) {
+    food += p.food;
+    pop += popTotal(p);
+  }
+  return Math.round((food / Math.max(1, pop)) * 10) / 10;
+}
 function zoneDry(c: Ctx): Province | undefined {
   const dry = own(c).filter((p) => c.state.climate[p.climate].rain < -0.85);
   return dry.sort((a, b) => popTotal(b) - popTotal(a))[0];
+}
+
+
+// ------------------------------------------------------------ helpers for the peaceful-times templates (3.0)
+
+function courtiers(c: Ctx, pred: (x: Character) => boolean = () => true): Character[] {
+  return c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.imprisonedBy < 0 && !x.exiled && x.id !== c.f.ruler && pred(x));
+}
+/** How another realm feels about us, nudged by what we did (with a memory of why). */
+function opinionShift(c: Ctx, other: number, v: number, kind: string) {
+  const o = c.state.factions[other];
+  if (!o?.alive || !o.relations[c.f.id]) return;
+  const r = o.relations[c.f.id];
+  r.opinion = clamp(r.opinion + v, -100, 100);
+  addMemory(r, c.state.day, kind, v, 0.25);
+}
+/** A distant realm at peace with us: not a neighbour, not one of the two crowns. */
+function farRealm(c: Ctx): number | undefined {
+  const nb = new Set(nbOf(c));
+  const far = c.state.factions.filter((o) => o.alive && o.id !== c.f.id && !nb.has(o.id) && !o.seat && !isAtWar(c.state, o.id, c.f.id) && o.relations[c.f.id] && o.relations[c.f.id].opinion > -20);
+  return far.sort((a, b) => b.prestige - a.prestige || a.id - b.id)[0]?.id;
+}
+function friendlyNeighbor(c: Ctx): number | undefined {
+  const cands = nbOf(c).map((id) => c.state.factions[id]).filter((o) => o?.alive && !o.seat && !isAtWar(c.state, o.id, c.f.id) && o.relations[c.f.id] && o.relations[c.f.id].opinion > -10);
+  return cands.sort((a, b) => b.relations[c.f.id].opinion - a.relations[c.f.id].opinion || a.id - b.id)[0]?.id;
+}
+function riverFarm(c: Ctx): Province | undefined {
+  return own(c).filter((p) => p.river && p.controller === c.f.id && p.buildings.irrigation < BUILDING_INFO.irrigation.max && p.terrain !== 'mountains').sort((a, b) => a.buildings.irrigation - b.buildings.irrigation || popTotal(b) - popTotal(a))[0];
+}
+function youngOfficer(c: Ctx): Character | undefined {
+  return courtiers(c, (x) => x.stats.mar >= 12 && ageOf(x, c.state.day) >= 18 && ageOf(x, c.state.day) < 35 && !x.office).sort((a, b) => b.stats.mar - a.stats.mar || a.id - b.id)[0];
+}
+/** The heir if still a child, otherwise the eldest child of the ruling house between 7 and 16, not yet schooled. */
+function youngRoyal(c: Ctx): Character | undefined {
+  const fresh = (x: Character) => c.state.day - (c.f.lastAction['heirEdu_' + x.id] ?? -1e9) > 4 * DAYS_PER_YEAR;
+  const inAge = (x: Character) => ageOf(x, c.state.day) >= 7 && ageOf(x, c.state.day) <= 16;
+  const h = charById(c.state, c.f.heir);
+  if (h && h.alive && inAge(h) && fresh(h)) return h;
+  return c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.family === c.f.dynasty && x.id !== c.f.ruler && inAge(x) && fresh(x)).sort((a, b) => a.born - b.born || a.id - b.id)[0];
+}
+function avgTraining(c: Ctx): number {
+  const a = armiesOf(c.state, c.f.id);
+  return a.length ? a.reduce((s, x) => s + x.training, 0) / a.length : 0;
+}
+function famName(c: Ctx, id: number): string {
+  return c.state.families.find((x) => x.id === id)?.name ?? 'بيت من الأعيان';
+}
+function merchantHouses(c: Ctx): [number, number] | null {
+  const fams = c.state.families.filter((x) => x.faction === c.f.id && x.id !== c.f.dynasty).map((x) => x.id);
+  return fams.length >= 2 ? [fams[0], fams[1]] : null;
+}
+function couple(c: Ctx): [number, number] | null {
+  const single = courtiers(c, (x) => x.spouse < 0 && ageOf(x, c.state.day) >= 18 && ageOf(x, c.state.day) <= 40 && x.role !== 'heir');
+  for (const a of single) {
+    const b = single.find((y) => y.gender !== a.gender && y.family !== a.family);
+    if (b) return [a.id, b.id];
+  }
+  return null;
+}
+function marry(c: Ctx, aId: number, bId: number, loyalty: number, memory: number): boolean {
+  const a = charById(c.state, aId);
+  const b = charById(c.state, bId);
+  if (!a || !b || !a.alive || !b.alive || a.spouse >= 0 || b.spouse >= 0) return false;
+  a.spouse = b.id;
+  b.spouse = a.id;
+  for (const x of [a, b]) {
+    x.loyalty = clamp(x.loyalty + loyalty, 0, 100);
+    addMemory(x, c.state.day, 'wedding', memory, 0.15);
+  }
+  return true;
 }
 
 // ------------------------------------------------------------ templates
@@ -144,6 +227,7 @@ export const TEMPLATES: Template[] = [
     id: 'drought',
     cat: 'nature',
     cooldown: months(10),
+    why: (c, d) => `المطر في ${provName(c.state.provinces[d.prov])} شحيح، والغذاء المخزون يكفي ${num(foodMonthsOf(c))} أشهر؛ ما يُعدّ الآن يفرق بين ضيق ومجاعة.`,
     chance: (c) => (zoneDry(c) ? 0.35 : 0),
     setup: (c) => {
       const p = zoneDry(c);
@@ -186,6 +270,7 @@ export const TEMPLATES: Template[] = [
     id: 'famine',
     cat: 'nature',
     cooldown: months(4),
+    why: (c, d) => `${pct(d.share)} من الناس في أسوأ الأقاليم بلا قوت؛ كل شهر بلا إغاثة يعني موتى وغضبًا يهدد الاستقرار (${num(c.f.stability)}).`,
     urgent: true,
     chance: (c) => (own(c).some((p) => p.famine >= 1.5) ? 0.8 : 0),
     setup: (c) => {
@@ -237,6 +322,7 @@ export const TEMPLATES: Template[] = [
     id: 'epidemic',
     cat: 'nature',
     cooldown: months(8),
+    why: (c) => `الوباء يقتل ويُغلق الأسواق؛ الصحة العامة وثقة الناس على المحك، والخزينة ${gold(c.f.treasury)}.`,
     urgent: true,
     chance: (c) => (own(c).some((p) => p.disease > 0.04) ? 0.7 : 0),
     setup: (c) => {
@@ -373,6 +459,7 @@ export const TEMPLATES: Template[] = [
     id: 'goodHarvest',
     cat: 'nature',
     cooldown: months(12),
+    tone: 'opportunity',
     chance: (c) => {
       const m = Math.floor(c.state.day / 30) % 12;
       const wet = own(c).filter((p) => c.state.climate[p.climate].rain > 0.7).length;
@@ -449,6 +536,7 @@ export const TEMPLATES: Template[] = [
     id: 'creditors',
     cat: 'economy',
     cooldown: months(8),
+    why: (c) => `الدين ${gold(debtOf(c.f))} والخزينة ${gold(c.f.treasury)}؛ سمعة المملكة عند الدائنين تحدد ثمن كل قرض قادم.`,
     urgent: true,
     chance: (c) => (c.f.loans.some((l) => l.missed >= 1.5) ? 0.6 : 0),
     setup: (c) => {
@@ -532,6 +620,7 @@ export const TEMPLATES: Template[] = [
     id: 'bandits',
     cat: 'economy',
     cooldown: months(14),
+    why: (c) => `ثقة التجار ${num(c.f.merchantConfidence)} من مئة؛ الطرق غير الآمنة تخنق التجارة وتغضب الأقاليم.`,
     chance: (c) => (c.state.tradeRoutes.some((r) => r.path.some((p) => c.state.provinces[p].owner === c.f.id && c.state.provinces[p].unrest > 35)) ? 0.06 : 0),
     setup: (c) => {
       const r = c.state.tradeRoutes.find((x) => x.path.some((p) => c.state.provinces[p].owner === c.f.id && c.state.provinces[p].unrest > 35));
@@ -567,6 +656,7 @@ export const TEMPLATES: Template[] = [
     id: 'mine',
     cat: 'economy',
     cooldown: months(120),
+    tone: 'opportunity',
     chance: (c) => (own(c).some((p) => p.terrain === 'mountains' || p.terrain === 'hills') ? 0.003 : 0),
     setup: (c) => {
       const p = c.rng.pick(own(c).filter((x) => x.terrain === 'mountains' || x.terrain === 'hills'));
@@ -648,6 +738,7 @@ export const TEMPLATES: Template[] = [
     id: 'nobleDemands',
     cat: 'politics',
     cooldown: months(14),
+    why: (c) => `ولاء الأعيان ${num(c.f.groups.nobles.loyalty)} من مئة؛ إن غضبوا ثقلت الجباية وكثرت المؤامرات.`,
     chance: (c) => (c.f.groups.nobles.loyalty < 40 ? 0.12 * sev(c) : 0),
     setup: (c) => {
       const n = c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.role === 'noble' && x.imprisonedBy < 0);
@@ -696,7 +787,8 @@ export const TEMPLATES: Template[] = [
   {
     id: 'pretenderAsks',
     cat: 'court',
-    cooldown: months(18),
+    cooldown: months(24),
+    why: () => 'مدّعٍ للعرش يعرف نسبه كثيرون؛ إرضاؤه قد يشتري الهدوء أو يغذي طموحه، وإقصاؤه قد يصنع منه شهيدًا.',
     chance: (c) => (c.state.characters.some((x) => x.alive && x.faction === c.f.id && x.secret === 'pretender' && x.imprisonedBy < 0 && x.role !== 'ruler') ? 0.07 : 0),
     setup: (c) => {
       const ch = c.state.characters.find((x) => x.alive && x.faction === c.f.id && x.secret === 'pretender' && x.imprisonedBy < 0 && x.role !== 'ruler');
@@ -738,6 +830,8 @@ export const TEMPLATES: Template[] = [
     id: 'accusation',
     cat: 'court',
     cooldown: months(14),
+    why: () => 'تهمة بين وزيرين: إن صدقت فالفساد في المجلس، وإن كذبت فالظلم يفرّق البلاط. والحقيقة غير معلومة بعد.',
+    tone: 'mystery',
     chance: () => 0.025,
     setup: (c) => {
       const mins = c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.office);
@@ -865,6 +959,7 @@ export const TEMPLATES: Template[] = [
     id: 'assassinRumor',
     cat: 'court',
     cooldown: months(16),
+    tone: 'mystery',
     chance: (c) => (c.state.plots.some((p) => p.faction === c.f.id && p.kind === 'assassination') ? 0.12 : 0.008),
     title: () => 'خنجر في الظل',
     body: () => 'وُجد سكين مسموم في ممر قريب من مخدع العرش. لا أحد يعرف من وضعه، ولا إن كان تحذيرًا أم محاولة فاشلة.',
@@ -948,6 +1043,7 @@ export const TEMPLATES: Template[] = [
     id: 'heroCommander',
     cat: 'military',
     cooldown: months(24),
+    tone: 'personal',
     chance: (c) => (c.f.modifiers.some((m) => m.id === 'victories' && m.until > c.state.day && (m.data?.n ?? 0) >= 2) ? 0.12 : 0),
     setup: (c) => {
       const cmd = c.state.characters.filter((x) => x.alive && x.faction === c.f.id && x.role === 'commander' && x.armyId !== undefined).sort((a, b) => b.stats.mar - a.stats.mar)[0];
@@ -985,6 +1081,7 @@ export const TEMPLATES: Template[] = [
     id: 'arrearsProtest',
     cat: 'military',
     cooldown: months(5),
+    why: (c) => `متأخرات الجند ${gold(c.f.arrears.army)}؛ جيش بلا رواتب قد يتمرد أو يتفرق في لحظة الحاجة.`,
     urgent: true,
     chance: (c) => (armiesOf(c.state, c.f.id).some((a) => a.arrears >= 1) ? 0.5 : 0),
     title: () => 'الجند بلا رواتب',
@@ -1016,6 +1113,7 @@ export const TEMPLATES: Template[] = [
     id: 'refugees',
     cat: 'society',
     cooldown: months(10),
+    why: (c) => `الغذاء يكفي ${num(foodMonthsOf(c))} أشهر؛ اللاجئون أيدٍ عاملة وأفواه جائعة في آن.`,
     chance: (c) => (own(c).some((p) => p.refugees > 6000) ? 0.35 : 0),
     setup: (c) => {
       const p = own(c).sort((a, b) => b.refugees - a.refugees)[0];
@@ -1052,6 +1150,7 @@ export const TEMPLATES: Template[] = [
     id: 'religiousTension',
     cat: 'society',
     cooldown: months(24),
+    why: (c, d) => `الاضطراب في ${provName(c.state.provinces[d.prov])} ${num(c.state.provinces[d.prov].unrest)} من مئة؛ الفتنة المذهبية تنتشر أسرع من الجيوش.`,
     chance: (c) => (own(c).some((p) => p.faith !== c.f.faith && p.unrest > 30) ? 0.05 : 0),
     setup: (c) => {
       const p = own(c).find((x) => x.faith !== c.f.faith && x.unrest > 30);
@@ -1185,6 +1284,7 @@ export const TEMPLATES: Template[] = [
     id: 'borderIncident',
     cat: 'diplomacy',
     cooldown: months(18),
+    why: () => 'حادث حدودي صغير قد يكبر: الرد القوي يحفظ الهيبة ويخاطر بالحرب، واللين يحفظ السلام ويغري الطامعين.',
     chance: (c) => (nbOf(c).some((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id)) ? 0.03 : 0),
     setup: (c) => {
       const ns = nbOf(c).filter((n) => c.f.relations[n].opinion < -20 && !isAtWar(c.state, n, c.f.id));
@@ -1224,6 +1324,8 @@ export const TEMPLATES: Template[] = [
     id: 'spyCaught',
     cat: 'diplomacy',
     cooldown: months(16),
+    why: () => 'جاسوس مقبوض عليه ورقة في يد العرش: يمكن أن تُستعمل للضغط أو للتفاوض، أو تُشعل خلافًا.',
+    tone: 'mystery',
     chance: (c) => (c.state.factions.some((o) => o.alive && o.spyMissions.some((m) => m.target === c.f.id)) ? 0.08 : 0.005),
     setup: (c) => {
       const o = c.state.factions.find((x) => x.alive && x.spyMissions.some((m) => m.target === c.f.id));
@@ -1282,6 +1384,8 @@ export const TEMPLATES: Template[] = [
     id: 'festival',
     cat: 'society',
     cooldown: months(12),
+    why: (c) => `الاحتفالات ترفع رضا الناس والشرعية (${num(c.f.legitimacy)})، والخزينة ${gold(c.f.treasury)}.`,
+    tone: 'opportunity',
     chance: (c) => (Math.floor(c.state.day / 30) % 12 === 8 && c.f.treasury > cost(c, 800) ? 0.25 : 0),
     title: () => 'موسم الأعياد',
     body: () => 'اقترب موسم الأعياد. الناس ينتظرون كرم العرش كما اعتادوا، ووزير المال ينتظر عكس ذلك.',
@@ -1308,8 +1412,9 @@ export const TEMPLATES: Template[] = [
   {
     id: 'unemployment',
     cat: 'society',
-    cooldown: months(12),
-    chance: (c) => (c.f.unemployment > 0.18 ? 0.15 : 0),
+    cooldown: months(18),
+    why: (c) => `${pct(c.f.unemployment)} من حرفيي المدن بلا عمل؛ البطالة تجرّ السرقات والاضطراب، وتحرم الخزينة من رسوم الحِرف.`,
+    chance: (c) => (c.f.unemployment > 0.18 ? (c.f.unemployment > 0.28 ? 0.15 : 0.09) : 0),
     title: () => 'بطالة في المدن',
     body: (c) => `ورش مغلقة وعمّال في الطرقات. نحو ${pct(c.f.unemployment)} من حرفيي المدن بلا عمل، والسرقات تتزايد.`,
     options: (c) => [
@@ -1426,6 +1531,7 @@ export const TEMPLATES: Template[] = [
     id: 'caravanVenture',
     cat: 'economy',
     cooldown: months(30),
+    tone: 'opportunity',
     chance: (c) => (c.f.treasury > cost(c, 1500) ? 0.02 : 0),
     title: () => 'قافلة إلى بلاد بعيدة',
     body: () => 'تاجر جوّال يعرض على الديوان شراكة في قافلة كبرى إلى ممالك ما وراء البحر والرمال. يعد بأرباح مضاعفة، ولا يضمن عودة الجمال.',
@@ -1504,6 +1610,7 @@ export const TEMPLATES: Template[] = [
     id: 'tradeFair',
     cat: 'economy',
     cooldown: months(24),
+    tone: 'opportunity',
     chance: (c) => (c.f.merchantConfidence > 55 && c.f.treasury > cost(c, 900) ? 0.03 : 0),
     title: () => 'موسم السوق الكبرى',
     body: (c) => `يقترح التجار إقامة سوق كبرى في ${c.state.provinces[c.f.capital].settlement.name} يُدعى إليها تجار الممالك جميعًا.`,
@@ -1598,6 +1705,8 @@ export const TEMPLATES: Template[] = [
     id: 'heirQuestion',
     cat: 'court',
     cooldown: months(36),
+    why: () => 'إن رحل العاهل وولي العهد صغير جاءت الوصاية؛ والخلافة المضطربة أخطر لحظات أي عرش.',
+    tone: 'personal',
     chance: (c) => {
       const h = charById(c.state, c.f.heir);
       return h && ageOf(h, c.state.day) < 12 && c.state.characters.some((x) => x.alive && x.faction === c.f.id && x.family === c.f.dynasty && ageOf(x, c.state.day) >= 20 && x.id !== c.f.ruler) ? 0.03 : 0;
@@ -1969,6 +2078,516 @@ export const TEMPLATES: Template[] = [
     ],
   },
 
+  // ======================= 3.0: PEACEFUL TIMES — opportunities, people, culture =======================
+  // The director favours these after calm months; each still needs real conditions.
+  {
+    id: 'poetPatronage',
+    cat: 'society',
+    tone: 'opportunity',
+    cooldown: months(30),
+    chance: (c) => (!warsOf(c.state, c.f.id).length && c.f.treasury > cost(c, 300) ? 0.02 + (c.f.legitimacy < 55 ? 0.01 : 0) : 0),
+    setup: (c) => {
+      const poet = courtiers(c, (x) => x.role === 'scholar' || x.stats.int >= 14).sort((a, b) => b.stats.int - a.stats.int)[0];
+      return { char: poet?.id ?? -1 };
+    },
+    why: (c) => `رضا العلماء ${num(c.f.groups.scholars.loyalty)} من مئة، والشرعية ${num(c.f.legitimacy)}؛ الشعر يحفظ أسماء الملوك وزلّاتهم معًا.`,
+    title: () => 'شاعر يطلب رعاية العرش',
+    body: (c, d) => {
+      const ch = charById(c.state, d.char);
+      const who = ch ? `${charName(ch)}، المعروف في البلاط بحسن البيان،` : 'شاعر من أهل البادية ذاع اسمه في الأسواق';
+      return `${who} يقف بباب الديوان بقصيدة في ${c.state.provinces[c.f.capital].settlement.name} وأهلها، ويسأل أن يكون شاعر البلاط. القصيدة جميلة، والشاعر يعرف قيمتها.`;
+    },
+    options: (c) => [
+      { id: 'patron', label: 'تعيينه شاعرًا للبلاط', desc: `نحو ${gold(cost(c, 240))}؛ مديح يسافر إلى الممالك`, cost: cost(c, 240), ai: 0.8, run: (cx, d) => {
+        spendGold(cx, cost(cx, 240));
+        legit(cx, 2);
+        prestige(cx, 1);
+        groupShock(cx, 'scholars', 5);
+        const ch = charById(cx.state, d.char);
+        if (ch) addMemory(ch, cx.state.day, 'patronage', 15, 0.2);
+        if (cx.rng.chance(0.3)) {
+          for (const n of nbOf(cx)) opinionShift(cx, n, 2, 'ode');
+          return 'صارت القصيدة تُنشد في أسواق الجيران، وذُكر العرش فيها بالكرم والحكمة.';
+        }
+        return 'أخذ الشاعر مكانه في مجالس البلاط، وصار يُنشد في كل مناسبة.';
+      } },
+      { id: 'gift', label: 'صرّة دنانير لقصيدة واحدة', desc: `نحو ${gold(cost(c, 60))}`, cost: cost(c, 60), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 60));
+        legit(cx, 1);
+        groupShock(cx, 'scholars', 2);
+        return 'خرج الشاعر راضيًا بصرّته، ووعد بقصيدة أخرى في العيد.';
+      } },
+      { id: 'decline', label: 'الاعتذار بلطف', desc: 'لا كلفة، وقد يحمل قصيدته إلى بلاط آخر', ai: 0.6, run: (cx) => {
+        groupShock(cx, 'scholars', -2);
+        if (cx.rng.chance(0.3)) {
+          legit(cx, -1);
+          return 'حمل الشاعر قصيدته إلى بلاط آخر، وقيل إنه غيّر اسم الممدوح فيها.';
+        }
+        return 'انصرف الشاعر بأدب، ولم يُسمع عنه بعدها.';
+      } },
+    ],
+  },
+  {
+    id: 'foreignScholar',
+    cat: 'society',
+    tone: 'opportunity',
+    cooldown: months(36),
+    chance: (c) => (!warsOf(c.state, c.f.id).length && farRealm(c) !== undefined && c.state.provinces[c.f.capital].literacy < 0.7 ? 0.018 : 0),
+    setup: (c) => {
+      const o = farRealm(c);
+      return o === undefined ? null : { from: o };
+    },
+    why: (c) => `القراءة في العاصمة ${pct(c.state.provinces[c.f.capital].literacy)}؛ العلماء يرفعون التعليم ويخرّجون الكتّاب والأطباء.`,
+    title: () => 'عالِم من بلاد بعيدة',
+    body: (c, d) => `وصل إلى ${c.state.provinces[c.f.capital].settlement.name} عالم من ${c.state.factions[d.from].name}، يحمل كتبًا في الفلك والطب والحساب لم يرَ أهل البلاد مثلها، ويسأل إن كان في المملكة من يرعى العلم. بعض الفقهاء يتوجّسون من كتبه.`,
+    options: (c) => [
+      { id: 'host', label: 'استضافته في العاصمة وفتح مجلس له', desc: `نحو ${gold(cost(c, 400))}`, cost: cost(c, 400), ai: 0.8, run: (cx, d) => {
+        spendGold(cx, cost(cx, 400));
+        const cap = cx.state.provinces[cx.f.capital];
+        cap.literacy = clamp(cap.literacy + 0.02, 0, 1);
+        groupShock(cx, 'scholars', 6);
+        groupShock(cx, 'clergy', -2);
+        opinionShift(cx, d.from, 5, 'scholar');
+        return 'اجتمع طلاب العلم حول الضيف، ونُسخت كتبه في خزانة العاصمة.';
+      } },
+      { id: 'madrasa', label: 'إلحاقه بمدرسة في الأقاليم', desc: `نحو ${gold(cost(c, 150))}`, cost: cost(c, 150), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 150));
+        const p = own(cx).filter((x) => x.buildings.madrasa > 0).sort((a, b) => a.literacy - b.literacy)[0] ?? cx.state.provinces[cx.f.capital];
+        p.literacy = clamp(p.literacy + 0.015, 0, 1);
+        groupShock(cx, 'scholars', 3);
+        return `استقر العالم في ${provName(p)}، يعلّم في المدرسة ويطبّب الفقراء.`;
+      } },
+      { id: 'decline', label: 'شكره وتوديعه', desc: 'لا كلفة', ai: 0.5, run: (cx) => {
+        groupShock(cx, 'scholars', -3);
+        return 'مضى العالم بكتبه إلى بلاد أخرى.';
+      } },
+    ],
+  },
+  {
+    id: 'waterWheel',
+    cat: 'economy',
+    tone: 'opportunity',
+    cooldown: months(48),
+    chance: (c) => (riverFarm(c) ? 0.015 : 0),
+    setup: (c) => {
+      const p = riverFarm(c);
+      return p ? { prov: p.id } : null;
+    },
+    why: (c, d) => `الري في ${provName(c.state.provinces[d.prov])} عند المستوى ${num(c.state.provinces[d.prov].buildings.irrigation)}؛ كل قناة جديدة تعني خبزًا أكثر في سنوات الجفاف.`,
+    title: () => 'ناعورة لم يُرَ مثلها',
+    body: (c, d) => {
+      const m = charById(c.state, c.f.council.agriculture);
+      return `صانع من ${provName(c.state.provinces[d.prov])} صنع نموذجًا لناعورة ترفع الماء إلى الحقول العالية بنصف الجهد، ويطلب مالًا ليبني واحدة كاملة. ${m ? `${m.name}، ناظر الزراعة، لم يحسم رأيه` : 'لا ناظر للزراعة يحكم فيها'}: قد تكون فتحًا، وقد تكون خشبًا يدور بلا ماء.`;
+    },
+    options: (c) => [
+      { id: 'fund', label: 'تمويل بناء الناعورة', desc: `نحو ${gold(cost(c, 500))}؛ النجاح غير مضمون`, cost: cost(c, 500), ai: 0.9, run: (cx, d) => {
+        spendGold(cx, cost(cx, 500));
+        const m = charById(cx.state, cx.f.council.agriculture);
+        const odds = clamp(0.45 + ((m?.alive ? m.stats.ste : 6) - 10) / 40, 0.2, 0.75);
+        const p = cx.state.provinces[d.prov];
+        if (cx.rng.chance(odds) && p.owner === cx.f.id) {
+          p.buildings.irrigation = Math.min(BUILDING_INFO.irrigation.max, p.buildings.irrigation + 1);
+          p.prosperity = clamp(p.prosperity + 0.04, 0, 1);
+          groupShock(cx, 'farmers', 4);
+          groupShock(cx, 'artisans', 3);
+          return `دارت الناعورة، وارتفع الماء إلى حقول لم تعرفه من قبل في ${provName(p)}. صار الصانع يُستدعى إلى القرى.`;
+        }
+        groupShock(cx, 'artisans', 1);
+        return 'انكسر محور الناعورة في أول فيضان. تعلم الصانع شيئًا، وخسرت الخزينة مالها.';
+      } },
+      { id: 'buy', label: 'شراء الفكرة لورش الدولة', desc: `نحو ${gold(cost(c, 150))}؛ أبطأ وأرخص`, cost: cost(c, 150), ai: 1, run: (cx, d) => {
+        spendGold(cx, cost(cx, 150));
+        groupShock(cx, 'artisans', 2);
+        const p = cx.state.provinces[d.prov];
+        if (cx.rng.chance(0.3) && p.owner === cx.f.id) {
+          p.buildings.irrigation = Math.min(BUILDING_INFO.irrigation.max, p.buildings.irrigation + 1);
+          return 'بعد شهور من التجريب في ورش الدولة، عملت الناعورة كما وعد صانعها.';
+        }
+        return 'وُضع النموذج في ورش الدولة، والكتّاب يكتبون عنه التقارير.';
+      } },
+      { id: 'decline', label: 'صرفه', desc: 'لا كلفة', ai: 0.5, run: (cx) => {
+        groupShock(cx, 'artisans', -2);
+        return 'حمل الصانع نموذجه وعاد إلى قريته.';
+      } },
+    ],
+  },
+  {
+    id: 'huntInvitation',
+    cat: 'diplomacy',
+    tone: 'personal',
+    cooldown: months(36),
+    chance: (c) => (!warsOf(c.state, c.f.id).length && friendlyNeighbor(c) !== undefined ? 0.02 : 0),
+    setup: (c) => {
+      const o = friendlyNeighbor(c);
+      return o === undefined ? null : { from: o };
+    },
+    why: (c, d) => `رأي ${c.state.factions[d.from].short} فينا ${num(c.state.factions[d.from].relations[c.f.id].opinion)}؛ الود مع الجيران يقلّل خطر الحرب ويفتح أبواب التجارة.`,
+    title: (c, d) => `${c.state.factions[d.from].short} يدعو إلى رحلة صيد`,
+    body: (c, d) => `دعا عاهل ${c.state.factions[d.from].name} العرشَ إلى رحلة صيد بالصقور في بواديه. الصيد عند الملوك سياسة: من يركب معك اليوم قد يقف معك غدًا.`,
+    options: (c) => [
+      { id: 'go', label: 'الذهاب بموكب ملكي', desc: `نحو ${gold(cost(c, 300))}؛ ود كبير، ورحلة لا تخلو من خطر`, cost: cost(c, 300), ai: 0.8, run: (cx, d) => {
+        spendGold(cx, cost(cx, 300));
+        opinionShift(cx, d.from, 12, 'hunt');
+        cx.state.factions[d.from].relations[cx.f.id].trust = clamp(cx.state.factions[d.from].relations[cx.f.id].trust + 5, 0, 100);
+        prestige(cx, 1);
+        const r = charById(cx.state, cx.f.ruler);
+        if (r && cx.rng.chance(0.06)) {
+          r.health = clamp(r.health - 0.15, 0.05, 1);
+          return 'كان الصيد موفقًا والضيافة كريمة، لكن العاهل سقط عن فرسه وعاد بكتف مخلوعة.';
+        }
+        return `عاد العاهل بصقر هدية من مضيفه، وبكلمات ود قيلت على نار البادية.`;
+      } },
+      { id: 'send', label: 'إيفاد ولي العهد أو أحد الأعيان', desc: `نحو ${gold(cost(c, 80))}`, cost: cost(c, 80), ai: 1, run: (cx, d) => {
+        spendGold(cx, cost(cx, 80));
+        opinionShift(cx, d.from, 5, 'hunt');
+        const h = charById(cx.state, cx.f.heir);
+        if (h && h.alive && ageOf(h, cx.state.day) >= 14) {
+          if (cx.rng.chance(0.4)) h.stats.dip = Math.min(20, h.stats.dip + 1);
+          addMemory(h, cx.state.day, 'hunt', 6, 0.2);
+          return `ركب ولي العهد ${h.name} مع مضيفه، وعاد أكثر معرفة بأحوال الجيران.`;
+        }
+        return 'ذهب وفد من الأعيان، فأحسن المضيف استقبالهم.';
+      } },
+      { id: 'decline', label: 'الاعتذار', desc: 'لا كلفة؛ قد يُفهم جفاءً', ai: 0.5, run: (cx, d) => {
+        opinionShift(cx, d.from, -6, 'snub');
+        return 'اعتذر العرش بمشاغل الحكم. قال المضيف إنه يفهم، ولم يبدُ عليه ذلك.';
+      } },
+    ],
+  },
+  {
+    id: 'heirEducation',
+    cat: 'court',
+    tone: 'personal',
+    cooldown: months(30),
+    chance: (c) => (youngRoyal(c) ? 0.04 : 0),
+    setup: (c) => {
+      const h = youngRoyal(c);
+      return h ? { heir: h.id } : null;
+    },
+    why: (c, d) => (d.heir === c.f.heir ? 'ولي العهد سيرث العرش؛ ما يتعلمه اليوم سيحكم به المملكة غدًا.' : 'أبناء البيت الحاكم ولاة الغد وقادته؛ وقد يصير أحدهم وارث العرش.'),
+    title: (c, d) => (d.heir === c.f.heir ? 'تعليم ولي العهد' : 'تعليم أحد أبناء البيت الحاكم'),
+    body: (c, d) => {
+      const h = charById(c.state, d.heir)!;
+      return `بلغ ${d.heir === c.f.heir ? 'ولي العهد' : h.gender === 'f' ? 'الأميرة' : 'الأمير'} ${h.name} ${num(ageOf(h, c.state.day))} سنة، وحان وقت اختيار من يعلّمه. العلماء والقادة ورجال البلاط كلٌّ يرى أن طريقه هو الأصلح.`;
+    },
+    options: (c) => [
+      { id: 'scholars', label: 'مجالس العلماء والكتب', desc: `نحو ${gold(cost(c, 200))}`, cost: cost(c, 200), ai: 1, run: (cx, d) => {
+        spendGold(cx, cost(cx, 200));
+        const h = charById(cx.state, d.heir);
+        if (!h || !h.alive) return 'لم يعد للأمر موضع.';
+        cx.f.lastAction['heirEdu_' + h.id] = cx.state.day;
+        h.stats.int = Math.min(20, h.stats.int + cx.rng.int(1, 2));
+        groupShock(cx, 'scholars', 3);
+        return `صار ${h.name} يقضي نهاره بين الكتب، ويناقش شيوخه في الفلك والفقه.`;
+      } },
+      { id: 'soldiers', label: 'التدريب مع فرسان الحرس', desc: `نحو ${gold(cost(c, 150))}`, cost: cost(c, 150), ai: 0.9, run: (cx, d) => {
+        spendGold(cx, cost(cx, 150));
+        const h = charById(cx.state, d.heir);
+        if (!h || !h.alive) return 'لم يعد للأمر موضع.';
+        cx.f.lastAction['heirEdu_' + h.id] = cx.state.day;
+        h.stats.mar = Math.min(20, h.stats.mar + cx.rng.int(1, 2));
+        groupShock(cx, 'soldiers', 3);
+        return `تعلّم ${h.name} الفروسية والرمي، والجند يتحدثون عن شجاعته.`;
+      } },
+      { id: 'court', label: 'إبقاؤه في مجالس الحكم', desc: 'لا كلفة؛ يتعلم بالمجالسة', ai: 0.8, run: (cx, d) => {
+        const h = charById(cx.state, d.heir);
+        if (!h || !h.alive) return 'لم يعد للأمر موضع.';
+        cx.f.lastAction['heirEdu_' + h.id] = cx.state.day;
+        if (cx.rng.chance(0.5)) h.stats.dip = Math.min(20, h.stats.dip + 1);
+        else h.stats.ste = Math.min(20, h.stats.ste + 1);
+        groupShock(cx, 'nobles', 2);
+        return `جلس ${h.name} صامتًا في مجالس الديوان، يسمع ويحفظ.`;
+      } },
+    ],
+  },
+  {
+    id: 'pilgrimCaravan',
+    cat: 'society',
+    tone: 'opportunity',
+    cooldown: months(30),
+    chance: (c) => (!warsOf(c.state, c.f.id).length && own(c).length >= 2 ? 0.018 : 0),
+    setup: (c) => {
+      const p = own(c).filter((x) => x.id !== c.f.capital).sort((a, b) => b.unrest - a.unrest)[0] ?? c.state.provinces[c.f.capital];
+      return { prov: p.id, from: farRealm(c) ?? -1 };
+    },
+    why: (c) => `رضا المؤسسة الدينية ${num(c.f.groups.clergy.loyalty)} من مئة؛ حماية الحجاج ترفع مكانة العرش عند الناس والعلماء.`,
+    title: () => 'قافلة حجاج تطلب الحماية',
+    body: (c, d) => `قافلة كبيرة من الحجاج${d.from >= 0 ? ` من ${c.state.factions[d.from].name}` : ''} تطلب عبور أراضينا في طريقها إلى المزارات، وتخشى قطاع الطرق في ${provName(c.state.provinces[d.prov])}.`,
+    options: (c) => [
+      { id: 'escort', label: 'حراستها بفرقة من الجند', desc: `نحو ${gold(cost(c, 150))}`, cost: cost(c, 150), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 150));
+        groupShock(cx, 'clergy', 6);
+        legit(cx, 2);
+        prestige(cx, 1);
+        const a = armiesOf(cx.state, cx.f.id).sort((x, y) => armySize(y) - armySize(x))[0];
+        if (a) a.fatigue = clamp(a.fatigue + 0.05, 0, 1);
+        return 'سارت القافلة آمنة تحت رايات العرش، ودعا الحجاج للعاهل في كل منزل.';
+      } },
+      { id: 'fee', label: 'فرض رسم عبور', desc: `يدخل الخزينة نحو ${gold(cost(c, 120))}`, ai: 0.6, run: (cx) => {
+        gainGold(cx, cost(cx, 120), 'windfall');
+        groupShock(cx, 'clergy', -5);
+        mconf(cx, 1);
+        return 'دفع الحجاج الرسم وهم يتهامسون عن عرش يأخذ من عابري السبيل.';
+      } },
+      { id: 'free', label: 'السماح بالعبور دون حراسة', desc: 'لا كلفة؛ والطريق غير آمن', ai: 0.5, run: (cx) => {
+        if (cx.rng.chance(0.3)) {
+          legit(cx, -2);
+          groupShock(cx, 'clergy', -3);
+          return 'نُهبت القافلة في الطريق، وحمّل الناس العرش جزءًا من الذنب.';
+        }
+        return 'عبرت القافلة بسلام، والحمد لله.';
+      } },
+    ],
+  },
+  {
+    id: 'distantGift',
+    cat: 'diplomacy',
+    tone: 'opportunity',
+    cooldown: months(36),
+    chance: (c) => (farRealm(c) !== undefined ? 0.012 * (c.f.prestige > 50 ? 1.6 : 1) : 0),
+    setup: (c) => {
+      const o = farRealm(c);
+      return o === undefined ? null : { from: o };
+    },
+    why: (c, d) => `رأي ${c.state.factions[d.from].short} فينا ${num(c.state.factions[d.from].relations[c.f.id].opinion)}؛ الهدايا بين الملوك لغة سياسية، وما نرده يُقرأ في الممالك كلها.`,
+    title: (c, d) => `هدية من ${c.state.factions[d.from].short}`,
+    body: (c, d) => `وصل رسول من ${c.state.factions[d.from].name} البعيدة يحمل خيولًا أصيلة وأقمشة وعطورًا، ورسالة ود من عاهلها. لا يطلب شيئًا، وهذا بالذات ما يجعل الرد مهمًا.`,
+    options: (c) => [
+      { id: 'generous', label: 'ردّ الهدية بأكرم منها', desc: `نحو ${gold(cost(c, 350))}`, cost: cost(c, 350), ai: 0.8, run: (cx, d) => {
+        spendGold(cx, cost(cx, 350));
+        opinionShift(cx, d.from, 12, 'gift');
+        const r = cx.state.factions[d.from].relations[cx.f.id];
+        r.trust = clamp(r.trust + 5, 0, 100);
+        prestige(cx, 2);
+        return 'عاد الرسول محمّلًا بهدايا العرش، وصار اسمنا يُذكر بالكرم في بلاط بعيد.';
+      } },
+      { id: 'modest', label: 'ردّ هدية لائقة', desc: `نحو ${gold(cost(c, 100))}`, cost: cost(c, 100), ai: 1, run: (cx, d) => {
+        spendGold(cx, cost(cx, 100));
+        opinionShift(cx, d.from, 5, 'gift');
+        return 'رُدّت الهدية بمثلها، وكُتبت رسالة شكر بليغة.';
+      } },
+      { id: 'keep', label: 'قبولها بالشكر وحده', desc: 'تدخل الخيول والأقمشة الخزينة؛ وقد يُفهم بخلًا', ai: 0.4, run: (cx, d) => {
+        gainGold(cx, cost(cx, 70), 'windfall');
+        opinionShift(cx, d.from, -6, 'ingratitude');
+        prestige(cx, -1);
+        return 'بيعت الخيول في السوق، وكُتبت رسالة شكر قصيرة. قيل في البلاط البعيد إن عرشنا يأخذ ولا يعطي.';
+      } },
+    ],
+  },
+  {
+    id: 'royalManuscript',
+    cat: 'society',
+    tone: 'opportunity',
+    cooldown: months(48),
+    chance: (c) => (!warsOf(c.state, c.f.id).length && c.f.treasury > cost(c, 500) ? 0.012 + (c.f.groups.scholars.loyalty > 60 ? 0.008 : 0) : 0),
+    setup: (c) => {
+      const s = courtiers(c, (x) => x.role === 'scholar').sort((a, b) => b.stats.int - a.stats.int)[0];
+      return { char: s?.id ?? -1 };
+    },
+    why: () => 'ذاكرة المملكة المكتوبة ترفع هيبتها، وتبقى بعد أن تُنسى الأيام.',
+    title: () => 'مخطوطة ملكية',
+    body: (c, d) => {
+      const ch = charById(c.state, d.char);
+      return `${ch ? `${charName(ch)}، أبرع خطاطي البلاط،` : 'خطاط مشهور من أهل العاصمة'} يعرض أن يكتب للعرش نسخة مذهّبة من أخبار المملكة وأنساب ملوكها، تُحفظ في خزانة الكتب وتُهدى نسخ منها إلى الملوك.`;
+    },
+    options: (c) => [
+      { id: 'grand', label: 'مخطوطة مذهّبة ونسخ للملوك', desc: `نحو ${gold(cost(c, 450))}`, cost: cost(c, 450), ai: 0.7, run: (cx) => {
+        spendGold(cx, cost(cx, 450));
+        prestige(cx, 3);
+        legit(cx, 2);
+        groupShock(cx, 'scholars', 4);
+        for (const n of nbOf(cx)) opinionShift(cx, n, 2, 'manuscript');
+        return 'أمضى الخطاط عامًا في عمله، وصارت المخطوطة حديث المجالس في الممالك.';
+      } },
+      { id: 'modest', label: 'نسخة واحدة لخزانة الكتب', desc: `نحو ${gold(cost(c, 100))}`, cost: cost(c, 100), ai: 1, run: (cx) => {
+        spendGold(cx, cost(cx, 100));
+        groupShock(cx, 'scholars', 2);
+        legit(cx, 1);
+        return 'وُضعت المخطوطة في خزانة الكتب، يقرؤها طلاب العلم.';
+      } },
+      { id: 'decline', label: 'تأجيل الفكرة', desc: 'لا كلفة', ai: 0.6, run: (cx) => {
+        groupShock(cx, 'scholars', -1);
+        return 'طوى الخطاط أوراقه، وقال إن الأيام ستكتب نفسها على كل حال.';
+      } },
+    ],
+  },
+  {
+    id: 'officerProposal',
+    cat: 'military',
+    tone: 'personal',
+    cooldown: months(36),
+    chance: (c) => (youngOfficer(c) ? 0.022 : 0),
+    setup: (c) => {
+      const ch = youngOfficer(c);
+      return ch ? { char: ch.id } : null;
+    },
+    why: (c) => `تدريب جيوشنا في المتوسط ${pct(avgTraining(c))}؛ الضباط الموهوبون قادة الغد، وتجاوز كبار القادة يجرح كبرياءهم.`,
+    title: () => 'ضابط شاب يعرض خطة',
+    body: (c, d) => {
+      const ch = charById(c.state, d.char)!;
+      return `${charName(ch)}، ضابط في ${num(ageOf(ch, c.state.day))} من عمره، ${ch.pers.prudence < 0.4 ? 'شجاع ومتهوّر بعض الشيء' : 'شجاع وحذر'}، يعرض خطة لتدريب الفرسان على الاستطلاع والكرّ والفرّ. كبار القادة يرونه متعجّلًا، والجند معجبون به.`;
+    },
+    options: (c) => [
+      { id: 'adopt', label: 'اعتماد خطته في الجيوش', desc: `نحو ${gold(cost(c, 250))}`, cost: cost(c, 250), ai: 0.9, run: (cx, d) => {
+        spendGold(cx, cost(cx, 250));
+        const ch = charById(cx.state, d.char);
+        for (const a of armiesOf(cx.state, cx.f.id)) a.training = clamp(a.training + 0.04, 0, 1);
+        if (ch) {
+          ch.loyalty = clamp(ch.loyalty + 8, 0, 100);
+          addMemory(ch, cx.state.day, 'heeded', 15, 0.2);
+        }
+        for (const o of courtiers(cx, (x) => x.role === 'commander' && ageOf(x, cx.state.day) > 45)) addMemory(o, cx.state.day, 'passedOver', -6, 0.3);
+        groupShock(cx, 'soldiers', 2);
+        if (ch && ch.pers.prudence < 0.35 && cx.rng.chance(0.3)) {
+          for (const a of armiesOf(cx.state, cx.f.id)) a.morale = clamp(a.morale - 0.03, 0, 1);
+          return 'طُبقت الخطة، وتحسن تدريب الجند، لكن حادثًا في التدريب أثار تذمرهم من تعجّل الضابط.';
+        }
+        return 'طُبقت الخطة في المعسكرات، وصار الفرسان أسرع حركة وأدق استطلاعًا.';
+      } },
+      { id: 'command', label: 'منحه قيادة فرقة ليُثبت نفسه', desc: 'لا كلفة؛ ثقة كبيرة في رجل شاب', ai: 0.7, run: (cx, d) => {
+        const ch = charById(cx.state, d.char);
+        if (!ch || !ch.alive) return 'لم يعد للأمر موضع.';
+        ch.loyalty = clamp(ch.loyalty + 10, 0, 100);
+        addMemory(ch, cx.state.day, 'trusted', 18, 0.2);
+        const a = armiesOf(cx.state, cx.f.id).find((x) => x.commander < 0);
+        if (a && ch.armyId === undefined && !ch.office) {
+          a.commander = ch.id;
+          ch.armyId = a.id;
+          if (ch.role !== 'heir' && ch.role !== 'consort' && ch.role !== 'family') ch.role = 'commander';
+          return `تسلّم ${ch.name} قيادة ${a.name}. الأيام ستقول إن كان الحماس يكفي.`;
+        }
+        ch.reputation = clamp(ch.reputation + 5, 0, 100);
+        return `لا جيش بلا قائد الآن، فكُتب اسم ${ch.name} أولَ المرشحين لأي قيادة قادمة.`;
+      } },
+      { id: 'thank', label: 'شكره وصرفه', desc: 'لا كلفة؛ قد يشعر بالخيبة', ai: 0.5, run: (cx, d) => {
+        const ch = charById(cx.state, d.char);
+        if (ch) addMemory(ch, cx.state.day, 'dismissed', -10, 0.25);
+        return 'انصرف الضابط بأدب، وطوى خطته في صدره.';
+      } },
+    ],
+  },
+  {
+    id: 'merchantDispute',
+    cat: 'economy',
+    tone: 'personal',
+    cooldown: months(30),
+    chance: (c) => (c.f.merchantConfidence > 30 && own(c).some((p) => p.buildings.market > 0) && merchantHouses(c) ? 0.02 : 0),
+    setup: (c) => {
+      const h = merchantHouses(c);
+      return h ? { a: h[0], b: h[1] } : null;
+    },
+    why: (c) => `ثقة التجار ${num(c.f.merchantConfidence)} من مئة؛ العدل في العقود يجذب التجارة، والمحاباة تطردها.`,
+    title: () => 'خصومة بين بيتين',
+    body: (c, d) => `تنازع ${famName(c, d.a)} و${famName(c, d.b)} على حق استيراد الحرير عبر ${c.state.provinces[c.f.capital].settlement.name}، وكل بيت يحمل عقدًا يقول إن الحق له. التجار ينتظرون حكم العرش ليعرفوا كم تساوي العقود في هذه المملكة.`,
+    options: (c, d) => [
+      { id: 'judge', label: 'إحالتها إلى قاضي القضاة', desc: 'العدل يتوقف على القاضي', ai: 1, run: (cx) => {
+        const q = ministerFactorFor(cx, 'justice');
+        if (q + cx.rng.float() * 0.8 > 0.3) {
+          mconf(cx, 5);
+          return 'حكم القاضي بعد أسابيع من البينات، فرضي الخاسر قبل الرابح بعدل الحكم.';
+        }
+        mconf(cx, -4);
+        if (cx.f.corruption > 0.3 && cx.rng.chance(0.4)) corrupt(cx, 0.01);
+        return 'طال النظر وتضاربت الشهادات، وخرج الحكم بما ظنه الناس ميلًا إلى الأقوى.';
+      } },
+      { id: 'split', label: 'قسمة الحق بينهما', desc: 'لا يرضي أحدًا تمامًا', ai: 0.8, run: (cx) => {
+        mconf(cx, 1);
+        groupShock(cx, 'merchants', -2);
+        return 'قُسم الحق بين البيتين، وتصالحا على مضض.';
+      } },
+      { id: 'favor', label: `الحكم لـ${famName(c, d.a)}`, desc: `يدفعون للخزينة نحو ${gold(cost(c, 150))}؛ وتهتز الثقة`, ai: 0.4, run: (cx) => {
+        gainGold(cx, cost(cx, 150), 'windfall');
+        mconf(cx, -6);
+        corrupt(cx, 0.01);
+        groupShock(cx, 'merchants', -3);
+        return 'صدر الحكم بما أراد البيت الأقرب إلى العرش، وفهم التجار الرسالة.';
+      } },
+    ],
+  },
+  {
+    id: 'courtWedding',
+    cat: 'court',
+    tone: 'personal',
+    cooldown: months(36),
+    chance: (c) => (couple(c) ? 0.02 : 0),
+    setup: (c) => {
+      const p = couple(c);
+      return p ? { a: p[0], b: p[1] } : null;
+    },
+    why: () => 'المصاهرات تربط بيوت الأعيان بالعرش، أو تفتح بينها خصومات قديمة.',
+    title: () => 'عرس في البلاط',
+    body: (c, d) => {
+      const a = charById(c.state, d.a)!;
+      const b = charById(c.state, d.b)!;
+      return `${charName(a)} و${charName(b)} يطلبان مباركة العرش لزواجهما. البيتان ${famName(c, a.family)} و${famName(c, b.family)} يتطلعان إلى ما سيقدمه العاهل.`;
+    },
+    options: (c) => [
+      { id: 'lavish', label: 'إقامة العرس في القصر', desc: `نحو ${gold(cost(c, 300))}`, cost: cost(c, 300), ai: 0.8, run: (cx, d) => {
+        spendGold(cx, cost(cx, 300));
+        const ok2 = marry(cx, d.a, d.b, 8, 15);
+        if (!ok2) return 'لم يعد للأمر موضع.';
+        groupShock(cx, 'nobles', 3);
+        legit(cx, 1);
+        return 'أُقيم العرس في القصر، وطال السمر حتى الفجر. البيتان يذكران كرم العاهل.';
+      } },
+      { id: 'bless', label: 'مباركة وهدية', desc: `نحو ${gold(cost(c, 40))}`, cost: cost(c, 40), ai: 1, run: (cx, d) => {
+        spendGold(cx, cost(cx, 40));
+        const ok2 = marry(cx, d.a, d.b, 3, 6);
+        return ok2 ? 'تمّ الزواج بمباركة العرش.' : 'لم يعد للأمر موضع.';
+      } },
+      { id: 'forbid', label: 'رفض الزواج', desc: 'لا كلفة؛ جرح لبيتين', ai: 0.3, run: (cx, d) => {
+        for (const id of [d.a, d.b]) {
+          const ch = charById(cx.state, id);
+          if (!ch) continue;
+          addMemory(ch, cx.state.day, 'forbidden', -20, 0.15);
+          ch.loyalty = clamp(ch.loyalty - 6, 0, 100);
+        }
+        return 'لم يتم الزواج بأمر العرش، وفي البيتين من لن ينسى.';
+      } },
+    ],
+  },
+  {
+    id: 'ancientRuins',
+    cat: 'society',
+    tone: 'mystery',
+    cooldown: months(72),
+    chance: (c) => (own(c).some((p) => p.terrain === 'desert' || p.terrain === 'hills' || p.terrain === 'steppe') ? 0.01 : 0),
+    setup: (c) => {
+      const p = own(c).filter((x) => x.terrain === 'desert' || x.terrain === 'hills' || x.terrain === 'steppe').sort((a, b) => a.id - b.id)[0];
+      return p ? { prov: p.id } : null;
+    },
+    why: () => 'الماضي قد يحمل ذهبًا أو علمًا، أو لا شيء؛ والقرار كلفة مؤكدة مقابل احتمال.',
+    title: () => 'أطلال تحت الرمال',
+    body: (c, d) => `كشفت ريح الشتاء في ${provName(c.state.provinces[d.prov])} عن أعمدة منقوشة لمدينة قديمة لا يذكر أحد اسمها. الرعاة يتحدثون عن كنوز، والعلماء عن نقوش لا تُقرأ.`,
+    options: (c) => [
+      { id: 'dig', label: 'إرسال العلماء والعمّال للتنقيب', desc: `نحو ${gold(cost(c, 300))}؛ والنتيجة مجهولة`, cost: cost(c, 300), ai: 0.8, run: (cx) => {
+        spendGold(cx, cost(cx, 300));
+        const r = cx.rng.float();
+        if (r < 0.25) {
+          const amt = cost(cx, Math.round(cx.rng.range(400, 1100)));
+          gainGold(cx, amt, 'windfall');
+          prestige(cx, 2);
+          return `وجد المنقبون جرارًا من النقود القديمة والحلي، فدخل الخزينة ${gold(amt)}، وصار الموقع حديث الممالك.`;
+        }
+        if (r < 0.7) {
+          groupShock(cx, 'scholars', 5);
+          prestige(cx, 2);
+          return 'لم يجدوا ذهبًا، لكنهم نسخوا نقوشًا تحكي عن ملوك حكموا هذه الأرض قبل ألف عام. العلماء لا يتحدثون عن غيرها.';
+        }
+        return 'حفروا أسابيع فلم يجدوا إلا حجارة وعظامًا. عاد العمّال بأجورهم، وعادت الرمال إلى مكانها.';
+      } },
+      { id: 'locals', label: 'ترك الأهالي يأخذون ما يجدون', desc: 'لا كلفة؛ يضيع ما قد يكون علمًا', ai: 0.6, run: (cx) => {
+        groupShock(cx, 'farmers', 2);
+        groupShock(cx, 'scholars', -3);
+        return 'تفرّق الرعاة بين الأعمدة يبحثون عن الكنوز، وبيعت بعض النقوش في الأسواق حجارةً للبناء.';
+      } },
+      { id: 'seal', label: 'إغلاق الموقع وحراسته', desc: `نحو ${gold(cost(c, 40))}؛ للنظر فيه لاحقًا`, cost: cost(c, 40), ai: 0.7, run: (cx) => {
+        spendGold(cx, cost(cx, 40));
+        return 'أُقيم حرس على الأطلال حتى يأمر العرش فيها بأمر.';
+      } },
+    ],
+  },
+
 ];
 
 export const TEMPLATE_BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]));
@@ -2069,6 +2688,129 @@ export function runScheduled(state: GameState, rng: Rng) {
 
 // ------------------------------------------------------------ generation & resolution
 
+// ------------------------------------------------------------ the adventure director (3.0)
+//
+// For the two crowns only (other realms are unchanged), the director paces what
+// reaches the throne. It never invents an event: every candidate still has to
+// pass its template's own conditions, setup, cooldown and probability. It only
+// scales those probabilities from the realm's real recent history:
+// - a crown already under strain gets fewer *optional* new troubles (disasters
+//   driven by reality — famine, plague, drought, urgent matters — are never held back);
+// - after a calm stretch, opportunities, personal and cultural moments are likelier;
+// - the same kind of matter rarely comes twice in a row;
+// - a problem the crown dealt with recently comes back only if things got clearly worse.
+
+let DIRECTOR = true;
+/** Tests and comparisons: turn the director off to see the raw generator. */
+export function setDirector(on: boolean) {
+  DIRECTOR = on;
+}
+export function directorOn() {
+  return DIRECTOR;
+}
+
+export function toneOf(t: Template | undefined): NonNullable<Template['tone']> {
+  return t?.tone ?? 'crisis';
+}
+
+export interface Pacing {
+  tension: number; // 0..100, from real conditions
+  calmMonths: number; // months since the last crisis reached the throne (0 at war)
+  negMul: number; // multiplier on optional new troubles
+  posMul: number; // multiplier on opportunities and personal moments
+}
+
+const GRAVE_EVENTS = new Set(['battle', 'war.declared', 'capital.fallen', 'siege.start', 'occupation', 'coup.success', 'coup.failed', 'plot.discovered', 'revolt', 'revolt.start', 'assassination', 'bankruptcy', 'default']);
+
+export function pacing(state: GameState, f: Faction): Pacing {
+  let tension = 0;
+  const pending = state.decisions.filter((d) => d.faction === f.id && !d.resolved);
+  tension += pending.length * 10 + pending.filter((d) => d.urgent).length * 12;
+  const atWar = warsOf(state, f.id).length > 0;
+  if (atWar) tension += 25;
+  let famine = false;
+  let plague = false;
+  let rebels = false;
+  for (const p of state.provinces) {
+    if (p.owner !== f.id) continue;
+    if (p.famine >= 1) famine = true;
+    if (p.disease > 0.02) plague = true;
+    if (p.rebels) rebels = true;
+  }
+  if (famine) tension += 15;
+  if (plague) tension += 10;
+  if (rebels) tension += 15;
+  if (f.stability < 35) tension += 10;
+  // crises that reached the throne in the last three months, and grave news
+  let lastCrisis = -1e9;
+  for (const d of state.decisions) {
+    if (d.faction !== f.id) continue;
+    if (toneOf(TEMPLATE_BY_ID.get(d.template)) !== 'crisis' && d.template !== 'callToArms') continue;
+    if (d.created > lastCrisis) lastCrisis = d.created;
+    if (state.day - d.created <= 90) tension += 6;
+  }
+  for (let i = state.events.length - 1; i >= 0; i--) {
+    const e = state.events[i];
+    if (state.day - e.day > 90) break;
+    if (GRAVE_EVENTS.has(e.type) && e.factions.includes(f.id)) tension += 5;
+  }
+  tension = clamp(tension, 0, 100);
+  const calmMonths = atWar ? 0 : Math.max(0, Math.floor((state.day - lastCrisis) / 30));
+  const negMul = tension >= 55 ? 0.3 : tension >= 35 ? 0.55 : tension >= 18 ? 0.8 : 1;
+  const posMul = tension >= 35 ? 0.6 : calmMonths >= 2 ? 1 + 0.35 * Math.min(calmMonths, 6) : calmMonths >= 1 ? 1.25 : 1;
+  return { tension, calmMonths, negMul, posMul };
+}
+
+const CATS = ['nature', 'economy', 'politics', 'court', 'military', 'society', 'diplomacy'] as const;
+function lastCategory(f: Faction): string | null {
+  let best: string | null = null;
+  let day = -1e9;
+  for (const k of CATS) {
+    const d = f.lastAction['evcat_' + k];
+    if (d !== undefined && d > day) {
+      day = d;
+      best = k;
+    }
+  }
+  return best;
+}
+
+function humanSeatOf(state: GameState, fid: number) {
+  const seat = seatOfFaction(state, fid);
+  return seat && !state.players[seat].ai ? seat : null;
+}
+
+/** The director's adjusted monthly probability for one template (humans only). */
+function directed(c: Ctx, t: Template, base: number, P: Pacing): number {
+  const { state, f } = c;
+  let p = base;
+  const tone = toneOf(t);
+  const reality = t.urgent || t.cat === 'nature';
+  if (tone === 'crisis' && !reality) p *= P.negMul;
+  else if (tone === 'mystery') p *= (1 + P.negMul) / 2;
+  else if (tone === 'opportunity' || tone === 'personal') p *= P.posMul;
+  // the same kind of matter rarely comes twice running: the kind of the last matter
+  // that reached the throne is held back for a season (reality-driven matters excepted)
+  if (!reality) {
+    const sinceCat = state.day - (f.lastAction['evcat_' + t.cat] ?? -1e9);
+    if (sinceCat < 45) p *= 0.25;
+    else if (sinceCat < 150 && lastCategory(f) === t.cat) p *= 0.4;
+  }
+  // a matter the crown dealt with recently returns only if things clearly got worse
+  const solved = f.lastAction['solved_' + t.id];
+  if (solved !== undefined && state.day - solved < 360) {
+    const then = f.lastAction['solvedP_' + t.id] ?? 0;
+    let now = 0;
+    try {
+      now = t.chance(c);
+    } catch {
+      now = 0;
+    }
+    if (now < Math.max(0.05, then * 1.8)) p *= 0.3;
+  }
+  return p;
+}
+
 export function eventsStep(state: GameState, rng: Rng, dt: number) {
   const rate = DIFFICULTY[state.settings.difficulty].eventRate;
   for (const f of state.factions) {
@@ -2078,18 +2820,59 @@ export function eventsStep(state: GameState, rng: Rng, dt: number) {
     // at most one new decision per realm per month (players can have a few pending)
     const pending = state.decisions.filter((d) => d.faction === f.id && !d.resolved).length;
     if (pending >= 3) continue;
+    const human = DIRECTOR && !!humanSeatOf(state, f.id);
+    const P = human ? pacing(state, f) : null;
     const order = rng.shuffle([...TEMPLATES]);
     for (const t of order) {
       if (!cd(c, t.id, t.cooldown)) continue;
       if (state.decisions.some((d) => d.faction === f.id && d.template === t.id && !d.resolved)) continue;
-      const p = t.chance(c) * dt * (t.cat === 'nature' ? 1 : rate);
+      let p = t.chance(c) * dt * (t.cat === 'nature' ? 1 : rate);
+      if (P && p > 0) p = directed(c, t, p, P);
       if (p <= 0 || !rng.chance(Math.min(0.95, p))) continue;
       const data = t.setup ? t.setup(c) : {};
       if (data === null) continue;
       f.lastAction['ev_' + t.id] = state.day;
+      if (P) {
+        f.lastAction['evcat_' + t.cat] = state.day;
+        f.lastAction['evtone_' + toneOf(t)] = state.day;
+      }
       createDecision(state, c, t, data);
       break;
     }
+  }
+}
+
+/** The kind of moment a decision is, for the interface (cat: economy, court…; tone: crisis, opportunity…). */
+export function templateMeta(id: string): { cat: string; tone: string } | null {
+  if (id === 'callToArms') return { cat: 'diplomacy', tone: 'crisis' };
+  const t = TEMPLATE_BY_ID.get(id);
+  return t ? { cat: t.cat, tone: toneOf(t) } : null;
+}
+
+const CAT_WHY: Record<string, (c: Ctx) => string> = {
+  nature: () => 'الطبيعة لا تنتظر أحدًا: ما يُعدّ له اليوم يخفف الخسارة غدًا.',
+  economy: (c) => `الخزينة ${gold(c.f.treasury)}، وثقة التجار ${num(c.f.merchantConfidence)} من مئة؛ القرار يمس المال والأسواق.`,
+  politics: (c) => `الاستقرار ${num(c.f.stability)} والشرعية ${num(c.f.legitimacy)}؛ ميزان القوى داخل المملكة على المحك.`,
+  court: (c) => `ولاء رجال البلاط يصنع الاستقرار أو يهدمه؛ الشرعية الآن ${num(c.f.legitimacy)}.`,
+  military: (c) => `ولاء الجند ${num(c.f.groups.soldiers.loyalty)} من مئة؛ الجيش درع المملكة وقد يكون خطرًا عليها.`,
+  society: (c) => `الاستقرار ${num(c.f.stability)}؛ رضا الناس يحدد هدوء الأقاليم.`,
+  diplomacy: (c) => `هيبتنا ${num(c.f.prestige)} من مئة؛ ما نفعله يقرأه الجيران جميعًا.`,
+};
+
+/** "Why it matters", from the template when it says so, otherwise from its field and the realm's real figures. */
+export function decisionWhy(state: GameState, decision: Pick<Decision, 'id' | 'template' | 'faction'>): string | null {
+  const real = state.decisions.find((x) => x.id === decision.id) ?? (decision as Decision);
+  const f = state.factions[real.faction];
+  if (!f) return null;
+  const c: Ctx = { state, f, rng: new Rng([1, 2, 3, 4]) };
+  if (real.template === 'callToArms') return 'حليف يستنجد بنا بموجب العهد؛ النصرة تكلّف جندًا ومالًا، والخذلان يكلّف الثقة.';
+  const t = TEMPLATE_BY_ID.get(real.template);
+  if (!t) return null;
+  try {
+    if (t.why) return t.why(c, real.data ?? {});
+    return CAT_WHY[t.cat]?.(c) ?? null;
+  } catch {
+    return CAT_WHY[t.cat]?.(c) ?? null;
   }
 }
 
@@ -2145,6 +2928,17 @@ export function resolveDecision(state: GameState, rng: Rng, d: Decision, optionI
   const c: Ctx = { state, f, rng };
   const opts = t.options(c, d.data);
   const opt = opts.find((o) => o.id === optionId) ?? opts[opts.length - 1];
+  // the director remembers matters a crown actually dealt with (not let lapse)
+  if (note !== 'expired' && opts.length > 1 && opt.id !== opts[opts.length - 1].id && humanSeatOf(state, f.id)) {
+    let p = 0;
+    try {
+      p = t.chance(c);
+    } catch {
+      p = 0;
+    }
+    f.lastAction['solved_' + t.id] = state.day;
+    f.lastAction['solvedP_' + t.id] = Math.round(p * 1000) / 1000;
+  }
   const outcome = opt.run(c, d.data);
   d.resolved = { option: opt.id, day: state.day, custom };
   addEvent(state, 'decision.result', [f.id], seatOfFaction(state, f.id) ? [f.id] : [f.id], { decision: d.id, title: d.title, option: opt.label, outcome, custom: custom ?? null, note: note ?? null, template: t.id });

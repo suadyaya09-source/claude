@@ -7,6 +7,7 @@ import { applyAction } from '../../src/sim/actions';
 import { planFor, sanitizeSpec } from '../../src/sim/custom';
 import { Rng } from '../../src/sim/rng';
 import { buildView } from '../../src/sim/view';
+import { setDirector } from '../../src/sim/crises';
 import type { CustomSpec, GameState, Seat } from '../../src/sim/types';
 
 const academy = (s: GameState, seat: Seat = 'saud'): CustomSpec => ({
@@ -34,6 +35,10 @@ const avgTraining = (s: GameState, fid: number) => {
 
 describe('royal creations: the military academy from the request', () => {
   it('is a real, persistent institution with construction, costs, staff, graduates and measurable effects', () => {
+    // a twin-world comparison: the adventure director's pacing reacts to each world's own
+    // history, so it is held still here to isolate the academy's effect on training
+    setDirector(false);
+    try {
     const { state: s } = game('academy-1');
     const { state: control } = game('academy-1');
     const fid = s.players.saud.faction;
@@ -72,6 +77,9 @@ describe('royal creations: the military academy from the request', () => {
     expect(buildView(s, 'saud').customs.some((x) => x.id === c.id)).toBe(true);
     expect(buildView(s, 'lina').customs.some((x) => x.id === c.id)).toBe(false);
     expect(s.invariantErrors).toEqual([]);
+    } finally {
+      setDirector(true);
+    }
   });
 
   it('can fail: starved of money it stalls and is abandoned, and the crown pays in prestige', () => {

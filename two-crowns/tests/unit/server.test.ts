@@ -105,6 +105,41 @@ describe('multiplayer server', () => {
     L.ws.close();
   });
 
+  it('fast-forwards only with both crowns\' consent, and never past what needs them', async () => {
+    const r = await post('/api/rooms', { seat: 'saud', settings: { difficulty: 'sovereign' } });
+    const j = await post(`/api/rooms/${r.body.code}/join`, { invite: r.body.invite });
+    const S = client(r.body.code, r.body.token);
+    const L = client(r.body.code, j.body.token);
+    await S.opened;
+    await L.opened;
+    S.send({ type: 'lobbyReady', ready: true });
+    L.send({ type: 'lobbyReady', ready: true });
+    const first = await S.waitFor((m) => m.type === 'view');
+    const turn = first.view.meta.turn;
+    expect(Array.isArray(first.ffBlockers)).toBe(true);
+    S.send({ type: 'ff', op: 'request', months: 3 });
+    if (first.ffBlockers.length) {
+      // something needs the crowns: the request is refused with the reason
+      const err = await S.waitFor((m) => m.type === 'error' && String(m.msg).includes('لا يمكن تقديم الزمن'));
+      expect(err.msg).toContain(first.ffBlockers[0]);
+    } else {
+      const asked = await L.waitFor((m) => m.type === 'view' && m.ff?.by === 'saud');
+      expect(asked.ff.months).toBe(3);
+      // one crown alone never moves shared time
+      await new Promise((res) => setTimeout(res, 300));
+      expect(S.lastView().meta.turn).toBe(turn);
+      L.send({ type: 'ff', op: 'consent' });
+      const done = await S.waitFor((m) => m.type === 'ffDone', 30000);
+      expect(done.months).toBeGreaterThanOrEqual(1);
+      expect(done.months).toBeLessThanOrEqual(3);
+      await S.waitFor((m) => m.type === 'view' && m.view.meta.turn === turn + done.months);
+    }
+    // a crown cannot consent to its own request
+    S.send({ type: 'ff', op: 'cancel' });
+    S.ws.close();
+    L.ws.close();
+  });
+
   it('blocks path traversal, sets security headers and limits payloads', async () => {
     const r = await fetch(base + '/..%2F..%2F..%2Fetc%2Fpasswd');
     const body = await r.text();

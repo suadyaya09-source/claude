@@ -1,3 +1,4 @@
+import { DelegateToggle, WarReports } from '../ui/mysteries';
 import { useState } from 'react';
 import { go, setState, useApp, toast } from '../store';
 import { order } from '../net';
@@ -195,6 +196,7 @@ export function Military() {
         <Stat k="إنهاك الحرب" v={num(v.realm.warExhaustion)} />
       </div>
       {v.realm.arrears.army > 1 && <div className="row" style={{ marginBottom: 12 }}><Act action={{ t: 'payArrears', amount: Math.round(v.realm.arrears.army) }} className="btn primary small">دفع المتأخرات</Act></div>}
+      {(v.warReports ?? []).length > 0 && <WarReports items={v.warReports as any} />}
       {myWars.map((w: any) => {
         const myScore = w.mySide === 'attackers' ? w.score : -w.score;
         const enemies: number[] = w.mySide === 'attackers' ? w.defenders : w.attackers;
@@ -285,6 +287,7 @@ function ArmySheet({ army, onClose }: { army: ArmyView | null; onClose: () => vo
   const partnerJoint = v.bilateral.treaties.includes('jointCommand');
   return (
     <Sheet open onClose={onClose} title={a.name}>
+      {a.mine && <DelegateToggle armyId={a.id} />}
       <div className="grid3">
         <Stat k="الرجال" v={num(a.size)} d={a.wounded ? `جرحى ${num(a.wounded)}` : undefined} />
         <Stat k="المؤن" v={`${num((a.supply ?? 0) * 30)} يومًا`} tone={(a.supply ?? 0) < 0.3 ? 'bad' : ''} />

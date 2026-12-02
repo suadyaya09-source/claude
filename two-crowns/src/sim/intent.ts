@@ -367,3 +367,71 @@ export function impossibility(text: string): string | null {
   if (has(t, /(مليون دينار|ذهب بلا حدود|مال لا ينتهي|اطبع ذهب|اخلق ذهب)/) && !has(t, /(ابني|بنك|مصرف)/)) return 'المال في هذا العالم يُجبى ويُكسب ويُقترض ولا يُخلق بأمر؛ يمكن إصلاح الضرائب والتجارة أو الاقتراض، ولكل منها ثمن.';
   return null;
 }
+
+// ------------------------------------------------------------------ 3.0: routine, summons, ambitions
+
+const firstNumber = (t: string, near?: RegExp): number | null => {
+  const m = near ? t.match(new RegExp(`(\\d[\\d,]*)\\s*${near.source}`)) : t.match(/(\d[\d,]*)/);
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+};
+
+/** Standing policies asked in plain words: «ادفعوا رواتب الجند تلقائيًا»، «لا تنزل الخزينة عن ٢٠٠٠». */
+export function standingFromText(text: string): Partial<import('./types').StandingPolicies> | null {
+  const t = normalizeAr(text);
+  const routine = has(t, /(تلقاي|دايما|كل شهر|بشكل دايم|سياسه دايمه|باستمرار|من نفسكم|بدون ما ارجع لي|دون الرجوع)/);
+  const out: Partial<import('./types').StandingPolicies> = {};
+  const rm = N(/(احتياطي|لا تنزل الخزينه عن|لا تقل الخزينه عن|ابقوا في الخزينه|خلوا في الخزينه|حد ادنى للخزينه)/).exec(t);
+  if (rm) {
+    const n = firstNumber(t.slice(rm.index));
+    if (n !== null) out.reserve = n;
+  }
+  const pm = routine ? N(/(رواتب|متاخرات|اجور|معاشات)/).exec(t) : null;
+  if (pm && has(t, /(الجند|الجيش|العسكر|الجنود)/)) {
+    const tail = rm && rm.index > pm.index ? t.slice(pm.index, rm.index) : t.slice(pm.index);
+    out.payArmy = firstNumber(tail) ?? 500;
+  }
+  if (routine && has(t, /(حبوب|قمح|غذا|طعام|ميره)/) && has(t, /(استورد|اشتر|وفر|جيبوا|اجلبوا)/)) {
+    out.foodBelow = firstNumber(t, /(شهر|اشهر|شهور)/) ?? 2;
+    out.foodBudget = firstNumber(t, /(دينار|د)/) ?? 400;
+  }
+  if (has(t, /(جددوا|جدد|تجديد)/) && has(t, /(الاتفاقات|الاتفاقيات|المعاهدات|العهود|التحالفات)/)) out.keepTreaties = true;
+  if (has(t, /(كملوا|واصلوا|استمروا في)\s+(البناء|المشاريع|العمل)/) && routine) out.continueWorks = true;
+  return Object.keys(out).length ? out : null;
+}
+
+const OFFICE_WORDS: [RegExp, import('./types').Portfolio][] = [
+  [/وزير الحرب|وزير الدفاع|قايد الجيش|وزير الجيش/, 'military'],
+  [/وزير المال|وزير الماليه|وزير الخزينه|وزير الماليه/, 'finance'],
+  [/وزير الخارجيه|السفير/, 'foreign'],
+  [/صاحب الخبر|الاستخبارات|المخابرات|رييس العيون/, 'intelligence'],
+  [/قاضي القضاه|القاضي|وزير العدل/, 'justice'],
+  [/ناظر الزراعه|وزير الزراعه/, 'agriculture'],
+  [/ناظر العمران|وزير البناء|وزير العمران/, 'infrastructure'],
+  [/المحتسب|ناظر الرعايه|وزير الرعايه/, 'welfare'],
+];
+
+/** «نادوا وزير الحرب، عندي خطة» — summon one person to a private audience. */
+export function summonFromText(state: GameState, seat: Seat, text: string): { char: number; name: string } | null {
+  const t = normalizeAr(text);
+  if (!has(t, /(نادوا|ناد|ادعوا|استدعوا|استدع|احضروا|ابي اكلم|ابغى اكلم|اريد ان اكلم|ابي اقابل|ابغى اقابل|ابي اجتمع مع|خلوني اكلم|اجمعوني مع|ابي اناقش مع)/)) return null;
+  const f = state.factions[state.players[seat].faction];
+  for (const [re, port] of OFFICE_WORDS) {
+    if (!has(t, re)) continue;
+    const c = state.characters.find((x) => x.id === f.council[port]);
+    if (c && c.alive && c.imprisonedBy < 0) return { char: c.id, name: c.name };
+  }
+  for (const c of state.characters) {
+    if (!c.alive || c.faction !== f.id || c.id === f.ruler || c.name.length < 3) continue;
+    if (t.includes(normalizeAr(c.name))) return { char: c.id, name: c.name };
+  }
+  return null;
+}
+
+/** Words of ambition («طموحي…»، «هدفنا…»), as opposed to a single order. */
+export function wantsAmbition(text: string): { explicit: boolean; shared: boolean } {
+  const t = normalizeAr(text);
+  const explicit = has(t, /(طموحي|طموحنا|هدفي|هدفنا|حلمي|حلمنا|اطمح|نطمح|غايتي|غايتنا|ابي اصير|نبي نصير|ابي اكون|نبي نكون|اريد ان اصبح|نريد ان نصبح|ابي يذكرني التاريخ)/);
+  const superlative = has(t, /(اعظم|اقوى|اجمل|اغنى|اكبر)\s+\S+\s+(في|بال)\s*(العالم|الدنيا|التاريخ)/);
+  const shared = has(t, /(لينا|سعود|الملكه|التاج الاخر|معا|مع بعض|سوا|نحن الاثنين|كلنا)/) && has(t, /(نبي|نريد|نطمح|هدفنا|طموحنا|حلمنا|نصير|نكون|معا|مع بعض|سوا)/);
+  return { explicit: explicit || superlative, shared };
+}

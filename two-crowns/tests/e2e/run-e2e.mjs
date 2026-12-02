@@ -46,8 +46,10 @@ async function noOverflow(page, label) {
 }
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 // 2.0 navigation: five sections, each with sub-sections
-const TAB = { dashboard: 'throne', map: 'world', diplomacy: 'world', letters: 'world', council: 'diwan', crises: 'diwan', audience: 'diwan', intel: 'diwan', treasury: 'realm', projects: 'realm', military: 'realm', society: 'realm', cities: 'realm', story: 'more', archive: 'more', chronicle: 'more', notifications: 'more', settings: 'more' };
+const TAB = { dashboard: 'story', story: 'story', archive: 'story', chronicle: 'story', map: 'world', diplomacy: 'world', intel: 'world', audience: 'diwan', crises: 'diwan', council: 'diwan', mysteries: 'diwan', city: 'realm', projects: 'realm', military: 'realm', treasury: 'realm', society: 'realm', cities: 'realm', palace: 'palace', letters: 'palace', legacy: 'palace' };
 async function nav(p, id) {
+  if (id === 'notifications') { await p.click('.topbar .bell'); await p.waitForTimeout(300); return; }
+  if (id === 'settings') { await p.click('.topbar [aria-label="الإعدادات"]'); await p.waitForTimeout(300); return; }
   await p.click(`.tabbtn[data-nav=${TAB[id]}]`);
   await p.waitForTimeout(120);
   const sub = (await p.$(`.subtabs [data-screen=${id}]`)) ?? (await p.$(`.subbtn[data-screen=${id}]`));
@@ -58,6 +60,8 @@ async function nav(p, id) {
 async function dismiss(p) {
   for (let i = 0; i < 12; i++) {
     if (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(600); continue; }
+    const skip = await p.$('.intro-skip');
+    if (skip) { await skip.click(); await p.waitForTimeout(200); continue; }
     const later = await p.$('.sheet button:has-text("لاحقًا")');
     if (later) { await later.click(); await p.waitForTimeout(250); continue; }
     break;

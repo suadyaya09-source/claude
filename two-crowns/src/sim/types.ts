@@ -944,7 +944,7 @@ export interface Mystery {
   status: 'open' | 'solved' | 'wrong' | 'cold' | 'closed';
   truth: { culprit: number; amount?: number; plot?: number; backer?: number }; // never sent to clients while open
   suspects: { char: number; motive: string }[];
-  evidence: { id: number; text: string; points: number; reliable: boolean; method: MysteryMethod; found?: number }[];
+  evidence: { id: number; text: string; points: number; reliable: boolean; method: MysteryMethod; found?: number; about?: number }[];
   investigations: number;
   pending?: { method: MysteryMethod; suspect?: number }[]; // investigations ordered this month
   accused?: number;

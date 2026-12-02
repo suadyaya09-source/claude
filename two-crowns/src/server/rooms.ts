@@ -2,6 +2,7 @@
 // turn resolution, persistence, reconnection, duplicate-order protection and
 // per-room serialisation of every mutation.
 
+import { ffBlockers, ffInterruption } from '../sim/fastforward';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { createGame, type PlayerSetup } from '../sim/create';
@@ -71,6 +72,9 @@ export class Room {
   autoTimer: NodeJS.Timeout | null = null;
   lastResolved = Date.now();
   rewindRequest: Seat | null = null;
+  /** peaceful fast-forward asked by one crown, waiting for the other's consent */
+  ffRequest: { by: Seat; months: number } | null = null;
+  ffRunning = false;
   constructor(row: RoomRow, private mgr: RoomManager) {
     this.code = row.code;
     this.row = row;
@@ -105,7 +109,7 @@ export class Room {
   pushView(c: Conn, reason: string, extra: Record<string, unknown> = {}) {
     if (!this.state) return;
     const view = buildView(this.state, c.seat);
-    this.send(c, { type: 'view', reason, view, online: this.online(), rewindRequest: this.rewindRequest, aiAssist: this.mgr.ai.available(), ...extra });
+    this.send(c, { type: 'view', reason, view, online: this.online(), rewindRequest: this.rewindRequest, ff: this.ffRequest, ffBlockers: ffBlockers(this.state), aiAssist: this.mgr.ai.available(), ...extra });
   }
   scheduleSave() {
     if (this.saveTimer) return;
@@ -376,18 +380,19 @@ export class RoomManager {
             const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', text);
             const aiOk = r.via === 'ai';
             let previews: Preview[] = aiOk ? r.proposals : rd.previews;
-            // a creation is never lost: if the model only talked, the simulation's own reading is offered
+            // a creation (or adventure, ambition, routine) is never lost: if the model only talked, the simulation's own reading is offered
             if (aiOk && rd.designs.length && !previews.some((p) => p.action.t === 'customFound')) previews = [...previews, ...rd.previews.filter((p) => p.action.t === 'customFound')];
+            if (aiOk) for (const p of rd.previews) if (['activityPropose', 'ambitionSet', 'setStanding'].includes(p.action.t) && !previews.some((q) => q.action.t === p.action.t)) previews = [...previews, p];
             this.sendToSeat(room, seat, {
               type: 'interpretation', rid, persona: 'scribe', via: aiOk ? 'ai' : 'rules',
               understood: aiOk ? [] : rd.interp.understood, rejected: aiOk || rd.info || rd.designs.length ? [] : rd.interp.rejected,
-              previews, answer: aiOk ? [rd.impossible, r.text].filter(Boolean).join('\n\n') : rd.answer ?? r.text, note: r.note, costUsd: r.costUsd, at: Date.now(),
+              previews, answer: aiOk ? [rd.impossible, r.text].filter(Boolean).join('\n\n') : rd.answer ?? r.text, note: r.note, costUsd: r.costUsd, at: Date.now(), summon: rd.summon ?? null,
             });
           }, () => ({ type: 'interpretation', rid, via: 'rules', understood: rd.interp.understood, rejected: rd.interp.rejected, previews: rd.previews, answer: rd.answer, at: Date.now() }));
           return;
         }
         // 3. no AI (or a plain order the rules fully understood): the simulation's own reading
-        room.send(conn, { type: 'interpretation', rid, persona: 'scribe', via: 'rules', understood: rd.interp.understood, rejected: rd.info || rd.designs.length ? [] : rd.interp.rejected, previews: rd.previews, answer: rd.answer, note: rd.answer && !this.ai.available() ? 'not_configured' : undefined, at: Date.now() });
+        room.send(conn, { type: 'interpretation', rid, persona: 'scribe', via: 'rules', understood: rd.interp.understood, rejected: rd.info || rd.designs.length ? [] : rd.interp.rejected, previews: rd.previews, answer: rd.answer, note: rd.answer && !this.ai.available() ? 'not_configured' : undefined, at: Date.now(), summon: rd.summon ?? null });
         return;
       }
       case 'customPlan': {
@@ -523,12 +528,56 @@ export class RoomManager {
         room.pushViews('rewind');
         return;
       }
+      case 'ff': {
+        // several quiet months at once — only with both crowns' consent, stopping at the first thing that matters
+        const other: Seat = seat === 'saud' ? 'lina' : 'saud';
+        if (m.op === 'cancel') room.ffRequest = null;
+        else if (m.op === 'request') {
+          const why = ffBlockers(st);
+          if (why.length) return room.send(conn, { type: 'error', msg: `لا يمكن تقديم الزمن الآن: ${why.join('، ')}` });
+          room.ffRequest = { by: seat, months: m.months ?? 3 };
+          if (st.players[other].ai || st.players[other].defeated) await this.runFastForward(room);
+        } else if (m.op === 'consent' && room.ffRequest && room.ffRequest.by !== seat) await this.runFastForward(room);
+        room.pushViews('ff');
+        return;
+      }
       case 'ping':
         room.send(conn, { type: 'pong', t: m.t ?? 0 });
         return;
       default:
         return;
     }
+  }
+
+  async runFastForward(room: Room) {
+    const st = room.state!;
+    const req = room.ffRequest;
+    room.ffRequest = null;
+    if (!req || room.ffRunning) return;
+    const why = ffBlockers(st);
+    if (why.length) {
+      for (const c of room.conns) room.send(c, { type: 'ffDone', months: 0, reason: why[0] });
+      return;
+    }
+    room.ffRunning = true;
+    let done = 0;
+    let reason: string | null = null;
+    try {
+      // orders already given stand for the first month; both crowns stop being "ready"
+      for (let i = 0; i < req.months; i++) {
+        const since = st.events.length ? st.events[st.events.length - 1].id : 0;
+        const defeated = SEATS.map((s) => st.players[s].defeated);
+        await room.resolve('ff');
+        done++;
+        if (st.over) { reason = 'انتهت الحملة'; break; }
+        if (SEATS.some((s, k) => st.players[s].defeated && !defeated[k])) { reason = 'سقط أحد العرشين'; break; }
+        reason = ffInterruption(st, since);
+        if (reason) break;
+      }
+    } finally {
+      room.ffRunning = false;
+    }
+    for (const c of room.conns) room.send(c, { type: 'ffDone', months: done, reason: reason ?? null, asked: req.months });
   }
 
   async doRewind(room: Room) {

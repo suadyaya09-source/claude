@@ -1,0 +1,34 @@
+/* Mysteries, generals and field reports (3.0). Uses the game's design tokens. */
+.mys-list { display: flex; flex-direction: column; gap: 14px; }
+.mys-case { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius); border: 1px solid rgba(168, 58, 74, 0.55); background: linear-gradient(180deg, rgba(46, 20, 24, 0.55), rgba(19, 17, 14, 0.92)); box-shadow: inset 0 3px 0 var(--burgundy-hi, #a83a4a); }
+.mys-head { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.mys-title { font-family: var(--f-display, var(--f-title)); font-size: 1.3rem; line-height: 1.3; color: var(--gold-hi); margin: 0; }
+.mys-h { font-weight: 700; font-size: 0.88rem; color: var(--gold); margin-top: 2px; }
+.mys-suspects { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.mys-suspect { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.25); color: var(--text); cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s; min-width: 0; }
+.mys-suspect:hover:not(:disabled) { border-color: var(--gold-lo); }
+.mys-suspect.on { border-color: var(--gold); background: var(--gold-faint); box-shadow: 0 0 0 1px var(--gold) inset; }
+.mys-suspect.gone { opacity: 0.45; cursor: not-allowed; }
+.mys-suspect:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.mys-name { font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
+.mys-motive { font-size: 0.78rem; color: var(--text-2); line-height: 1.4; }
+.mys-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mys-clue { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 8px; background: var(--parch, #ece0c4); color: var(--parch-ink, #2b1f12); font-family: var(--f-prose); font-size: 1rem; line-height: 1.7; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transform: rotate(-0.3deg); }
+.mys-clue:nth-child(even) { transform: rotate(0.35deg); }
+.mys-clue-meta { font-family: var(--f-ui); font-size: 0.74rem; color: var(--parch-mute, #6b5537); }
+.mys-caveat { font-style: normal; }
+.mys-methods { display: flex; flex-wrap: wrap; gap: 6px; }
+.mys-methods .btn { gap: 6px; }
+.mys-final { margin-top: 4px; }
+.mys-confirm { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 1px solid rgba(168, 58, 74, 0.7); background: rgba(122, 31, 43, 0.22); }
+.mys-confirm p { margin: 0; }
+.mys-closed { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--obsidian-3, #1b1814); }
+.mys-closed.solved { border-color: rgba(79, 176, 138, 0.5); }
+.mys-delegate { padding: 4px 0; }
+.mys-delegate.on .switch > span > span:first-child { color: var(--gold-hi); }
+.mys-reports ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mys-report { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); font-size: 0.92rem; min-height: 44px; }
+.mys-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 0.55em; background: var(--text-3); }
+.mys-report.grave .mys-dot { background: var(--grave); box-shadow: 0 0 8px var(--grave); }
+.mys-report.bad .mys-dot { background: var(--bad); }
+.mys-report.good .mys-dot { background: var(--good); }

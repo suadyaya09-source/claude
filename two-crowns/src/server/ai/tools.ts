@@ -19,6 +19,8 @@ export const ORDER_TYPES = [
   'imprison', 'release', 'exile', 'execute', 'concede', 'celebrate', 'propose', 'respond', 'declareWar', 'breakTreaty', 'gift', 'embargo', 'denounce',
   'envoy', 'demand', 'spy', 'recallSpies', 'transfer', 'aid', 'decide', 'restore', 'jointArmy', 'fundProject', 'shareIntel',
   'customManage', 'customApprove', 'summit',
+  // 3.0
+  'activityPropose', 'activityRespond', 'activityChoice', 'ambitionSet', 'setStanding', 'mentor', 'delegate', 'mysteryInvestigate', 'mysteryAccuse',
 ] as const;
 
 const N = (t: string) => ({ type: [t, 'null'] });
@@ -31,6 +33,9 @@ const ORDER_PROPS: Record<string, unknown> = {
   treatyId: N('integer'), gold: N('number'), food: N('number'), agents: N('integer'), missionId: N('integer'), decisionId: N('integer'), option: N('string'),
   custom: N('string'), warId: N('integer'), note: N('string'), project: N('string'), projectId: N('integer'), proposalId: N('integer'), accept: N('boolean'),
   reportId: N('integer'), tribute: N('number'), secret: N('boolean'), id: N('integer'), op: { type: ['string', 'null'], enum: [...CUSTOM_OPS, null] }, agenda: N('string'),
+  // 3.0: shared adventures (kind visit|expedition|hunt|festival|summit|inauguration|humanitarian|trade|gift|ruins), ambitions, standing policies, investigations
+  place: N('integer'), scale: N('string'), choice: N('string'), method: N('string'), suspect: N('integer'), text: N('string'), shared: N('boolean'),
+  reserve: N('number'), payArmy: N('number'), foodBelow: N('number'), foodBudget: N('number'), continueWorks: N('boolean'), keepTreaties: N('boolean'), reportSuspicious: N('boolean'),
 };
 const nullableEnum = (vals: readonly string[]) => ({ type: ['string', 'null'], enum: [...vals, null] });
 
@@ -52,7 +57,7 @@ export const TOOL_DEFS = {
   find_province: fn('find_province', 'Details of one province by id or name (ours in full, others as far as we know).', { query: { type: 'string' } }),
   find_realm: fn('find_realm', 'What we know about one realm by id, name or ruler name.', { query: { type: 'string' } }),
   find_person: fn('find_person', 'What we know about one person (our court, foreign rulers, the other crown) by id or name.', { query: { type: 'string' } }),
-  propose_orders: fn('propose_orders', "Validate concrete orders and present them to the ruler for confirmation. Nothing is executed until the ruler confirms; orders take effect when the month is resolved. Use exact ids from the reports. Fill unused fields with null. Rates are fractions (0.12 = 12%). Spending level 1 = normal (0..2). For transfer/aid 'to' is 'saud' or 'lina'; for loan 'lender' is 'merchants' or a realm id.", {
+  propose_orders: fn('propose_orders', "Validate concrete orders and present them to the ruler for confirmation. Nothing is executed until the ruler confirms; orders take effect when the month is resolved. Use exact ids from the reports. Fill unused fields with null. Rates are fractions (0.12 = 12%). Spending level 1 = normal (0..2). For transfer/aid 'to' is 'saud' or 'lina'; for loan 'lender' is 'merchants' or a realm id. Shared adventures with the other crown: activityPropose {kind: visit|expedition|hunt|festival|summit|humanitarian|trade|gift|ruins, place?, scale: modest|grand, note} (the other crown must accept). Ambitions: ambitionSet {text (the ruler's words), kind: learning|trade|poverty|navy|capital|federation|diplomacy|army|peace|wealth|expansion|faith|restore|empire, shared}. Standing routine: setStanding {reserve, payArmy, foodBelow, foodBudget, continueWorks, keepTreaties, reportSuspicious} (only the fields to change). mentor {char}; delegate {armyId, on}; mysteryInvestigate {id, method: audit|witness|spy|interrogate, suspect?}; mysteryAccuse {id, suspect}.", {
     orders: { type: 'array', maxItems: 8, items: { type: 'object', additionalProperties: false, required: Object.keys(ORDER_PROPS), properties: ORDER_PROPS } },
     rationale: { type: 'string' },
   }),
@@ -94,6 +99,11 @@ export function toAction(raw: Record<string, unknown>): unknown {
   if (o.t === 'setPolicy' && typeof o.value === 'string') o.value = o.value === 'true' ? true : o.value === 'false' ? false : o.value;
   if (typeof o.lender === 'string' && /^\d+$/.test(o.lender)) o.lender = Number(o.lender);
   if (typeof o.to === 'string' && /^\d+$/.test(o.to)) o.to = Number(o.to);
+  if (o.t === 'setStanding') {
+    const policy: Record<string, unknown> = {};
+    for (const k of ['reserve', 'payArmy', 'foodBelow', 'foodBudget', 'continueWorks', 'keepTreaties', 'reportSuspicious']) if (k in o) { policy[k] = o[k]; delete o[k]; }
+    o.policy = policy;
+  }
   return o;
 }
 

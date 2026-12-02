@@ -61,6 +61,66 @@ take over that crown.
 
 ---
 
+## 3.0 — عصر الملوك (the royal adventure)
+
+3.0 is about how the game feels to play: simpler outside, deeper inside.
+
+### How to play (two minutes)
+
+1. **Open the game.** «الحكاية» shows today's briefing in plain Arabic. It
+   covers what happened, what needs you first, and what you could do now. Tap
+   any line to act on it.
+2. **Give orders in your own words.** Use the field under the briefing, or the
+   quill on the bottom bar. Questions never use up the month, and nothing
+   happens until you approve it. For example:
+   - «نادوا وزير الحرب» opens a private audience with that minister.
+   - «أبي أبني مدينة على الساحل» gets a costed plan.
+   - «ادفعوا رواتب الجند تلقائيًا» becomes a standing policy.
+3. **Decide when it matters.** Each decision shows what is happening, why it
+   matters, what the ministers recommend (they may disagree), the known risks and
+   what nobody knows yet. You can always write your own answer.
+4. **Meet in the shared palace («القصر»).** It holds private letters, shared
+   adventures and ambitions, and the album of what you lived through together.
+   Adventures are visits, journeys, hunts, festivals, summits, missions, gifts and
+   ruins. Both crowns must agree to one, then each picks its own part in the scene.
+5. **End the month.** The month passes when both crowns are ready, and the status
+   bar shows who is ready. When nothing needs you, both crowns can agree to let
+   up to six quiet months pass. The game stops at the first thing that matters.
+
+### What is new
+
+- **Three playing styles, per player.** المغامرة shows the story first.
+  إدارة المملكة adds the key numbers, each with a tap-to-explain. الحكم المتقدم
+  shows everything. The simulation and its difficulty are the same in all three.
+- **Five places in the navigation:** الحكاية، العالم، الديوان، المملكة، القصر. Settings
+  and notifications are in the top bar.
+- **Standing royal policies:** a treasury reserve, automatic soldiers' pay,
+  grain imports in a shortage, keeping works going, renewing agreements and
+  reporting suspicious developments. Each has limits you set, and each runs
+  through the same ledger as a hand-given order.
+- **Peaceful fast-forward.** Both crowns must consent. It stops at decisions,
+  wars, invitations, crises and defeats, and one crown can never move shared
+  time alone.
+- **Shared adventures between Saud and Lina,** with real costs and effects on
+  bond, trust, prestige, loyalties, third realms and characters' memories. An
+  inauguration opens by itself when a joint project is completed.
+- **Historical mysteries.** Missing funds, conspiracies and leaks come from real
+  culprits in the simulation. The truth is fixed when a case opens. Evidence is
+  found by audit, witnesses, spies or interrogation, and accusing the wrong
+  person has real consequences.
+- **Generals you can trust (or not)** to lead an army on their own judgement, and
+  commanders' reports in the briefing.
+- **Personal and shared ambitions** in your own words, measured by the
+  simulation in three milestones. There are no task lists or reward currencies.
+- **Legacy:** earned titles (and justified shames) from real accomplishments, a
+  legacy page, and a history book of every chapter.
+- **The adventure director:** crises pace themselves, solved problems don't
+  return without new cause, and peaceful months bring opportunities.
+- **A visible city** drawn from the real buildings and institutions, plus
+  ceremonies for completed institutions, a reusable cinematic system,
+  mentoring young courtiers, and separate music, ambience, announcement and
+  interface volumes.
+
 ## 2.0 — The Living World
 
 **Royal freedom.** The decree box accepts any plausible instruction in Modern

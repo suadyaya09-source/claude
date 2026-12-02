@@ -138,6 +138,7 @@ export function ChapterReader({ ch, compact = false }: { ch: Chapter; compact?: 
 /** A pending decision, played as a scene: the given choices, or another decision in the ruler's own words. */
 export function DecisionScene({ d }: { d: any }) {
   const v = useView();
+  const brief = v.decisionBriefs?.[d.id];
   const [custom, setCustom] = useState(false);
   const [text, setText] = useState('');
   const [rid, setRid] = useState<string | null>(null);
@@ -154,6 +155,25 @@ export function DecisionScene({ d }: { d: any }) {
         </div>
         <h3 className="scene-title">{d.title}</h3>
         <p className="prose scene-text">{d.body || (d.template === 'callToArms' ? 'حليف لنا دخل حربًا ويطلب نصرتنا بموجب العهد.' : '')}</p>
+        {brief?.why && <p className="scene-why"><b>لماذا يهم:</b> {brief.why}</p>}
+        {brief && brief.council.length > 0 && (
+          <div className="scene-council">
+            {brief.council.map((c, i) => (
+              <div key={i} className="council-say">
+                {c.portrait !== undefined && <Portrait seed={c.portrait} gender={c.gender ?? 'm'} role="minister" size={34} />}
+                <span className="grow small"><b>{c.portfolio} {c.name}</b> {c.gender === 'f' ? 'توصي' : 'يوصي'} بـ«{c.option}» — <span className="muted">{c.reason}</span></span>
+              </div>
+            ))}
+            {brief.council.length > 1 && brief.council[0].option !== brief.council[1].option && <div className="faint small">المجلس منقسم؛ القرار لك.</div>}
+          </div>
+        )}
+        {brief && (brief.risks.length > 0 || brief.unknown.length > 0) && (
+          <details className="fold scene-more">
+            <summary className="small">المخاطر وما لا نعلمه</summary>
+            {brief.risks.map((r, i) => <div key={`r${i}`} className="small bad">• {r}</div>)}
+            {brief.unknown.map((r, i) => <div key={`u${i}`} className="small muted">؟ {r}</div>)}
+          </details>
+        )}
         {queued && <div className="scene-chosen">✦ قرارك: «{chosen?.label ?? 'قرار خاص'}» — يُنفَّذ عند انتهاء الشهر</div>}
         {!queued && (
           <div className="scene-choices">

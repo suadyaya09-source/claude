@@ -217,7 +217,7 @@ function onMessage(m: any) {
     case 'view': {
       const prev = getState().view;
       const v = m.view;
-      const patch: any = { view: v, route: 'game', online: m.online ?? getState().online, rewindRequest: m.rewindRequest ?? null, aiAssist: !!m.aiAssist };
+      const patch: any = { view: v, route: 'game', online: m.online ?? getState().online, rewindRequest: m.rewindRequest ?? null, aiAssist: !!m.aiAssist, ff: m.ff ?? null, ffBlockers: m.ffBlockers ?? [] };
       if (current) updateSavedName(current.code, current.seat, v.realm?.name ?? '');
       // drop orders the server now lists (acknowledged)
       for (const o of v.me.orders) pending.delete(o.oid);
@@ -300,6 +300,12 @@ function onMessage(m: any) {
       setState((s) => ({ prose: { ...s.prose, [m.turn]: { text: m.prose ?? null, via: m.via, note: m.note } } }));
       if (m.note === 'budget') toast('بلغت ميزانية الذكاء الاصطناعي حدّها الشهري', 'bad');
       return;
+    case 'ffDone': {
+      setState({ ffResult: { months: m.months, reason: m.reason ?? null, asked: m.asked, at: Date.now() } });
+      if (m.months > 0) toast(`مضى ${m.months === 1 ? 'شهر' : `${m.months} أشهر`}${m.reason ? `، وتوقف الزمن: ${m.reason}` : ' بسلام'}`, m.reason ? 'info' : 'good');
+      else if (m.reason) toast(`لم يتقدم الزمن: ${m.reason}`, 'bad');
+      return;
+    }
     case 'customPlan':
       setState((s) => ({ plans: { ...s.plans, [m.rid]: m.preview } }));
       return;
@@ -419,6 +425,11 @@ export function customPlan(spec: unknown): string {
   const rid = newId('p');
   send({ type: 'customPlan', rid, spec });
   return rid;
+}
+
+// ---------------------------------------------------------------- peaceful fast-forward (both crowns must agree)
+export function fastForward(op: 'request' | 'consent' | 'cancel', months?: number) {
+  send(months ? { type: 'ff', op, months } : { type: 'ff', op });
 }
 
 export function resume(s: Saved) {

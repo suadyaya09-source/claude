@@ -93,7 +93,7 @@ function ProjectRow({ c, onOpen }: { c: any; onOpen: () => void }) {
   );
 }
 
-function ProjectSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
+export function ProjectSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const v = useView();
   const c = id === null ? undefined : v.customs.find((x) => x.id === id);
   const [name, setName] = useState('');

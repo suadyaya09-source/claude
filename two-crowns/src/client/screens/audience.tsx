@@ -3,8 +3,8 @@
 // within the budget (or from the diwan's own records), always over what this
 // crown may know; any order or creation it proposes waits for confirmation.
 
-import { useState } from 'react';
-import { useApp } from '../store';
+import { useEffect, useState } from 'react';
+import { setState, useApp } from '../store';
 import { Section, useView } from '../ui/common';
 import { Portrait } from '../ui/art';
 import { AiChat, CouncilMeeting } from '../ui/ai';
@@ -15,7 +15,14 @@ const SCRIBE_SEED = 7_041;
 export function Audience() {
   const v = useView();
   const ai = useApp((s) => s.aiAssist);
-  const [who, setWho] = useState<number | null>(null);
+  const summoned = useApp((s) => s.audienceWith);
+  const [who, setWho] = useState<number | null>(summoned);
+  useEffect(() => {
+    if (summoned !== null) {
+      setWho(summoned);
+      setState({ audienceWith: null });
+    }
+  }, [summoned]);
   const court = v.court.filter((c) => c.alive && c.faction === v.me.faction && !c.imprisoned && c.id !== v.realm.ruler?.id);
   const ministers = court.filter((c) => c.office);
   const others = court.filter((c) => !c.office).slice(0, 8);
