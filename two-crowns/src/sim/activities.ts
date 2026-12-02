@@ -462,7 +462,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       const guest = roleSeat('guest');
       const h = pick[host];
       const g = pick[guest];
-      fx.lines.unshift(`استقبل ${t(host)} ${t(guest)} في ${where}: ${label(host)}، وكان من الضيف ${label(guest)}.`);
+      fx.lines.unshift(`${host === 'lina' ? 'استقبلت' : 'استقبل'} ${t(host)} ${t(guest)} في ${where}: ${label(host)}، وكان من ${guest === 'lina' ? 'الضيفة' : 'الضيف'} ${label(guest)}.`);
       fx.bond += 3 * grand;
       fx.trust += 1.5;
       if (h === 'lavish') { fx.prestige[host] += 1.2 * grand; fx.groups.push({ seat: host, grp: 'nobles', v: 2 }); fx.groups.push({ seat: host, grp: 'farmers', v: -1 }); }
@@ -481,7 +481,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       const guest = roleSeat('guest');
       const h = pick[host];
       const g = pick[guest];
-      fx.lines.unshift(`أقام ${t(host)} احتفالًا في ${where} حضره ${t(guest)}: ${label(host)}، ومن الضيف ${label(guest)}.`);
+      fx.lines.unshift(`${host === 'lina' ? 'أقامت' : 'أقام'} ${t(host)} احتفالًا في ${where} ${guest === 'lina' ? 'حضرته' : 'حضره'} ${t(guest)}: ${label(host)}، ومن ${guest === 'lina' ? 'الضيفة' : 'الضيف'} ${label(guest)}.`);
       fx.bond += 2.5 * grand;
       fx.prestige[host] += 0.8 * grand;
       fx.prestige[guest] += 0.4 * grand;
@@ -495,7 +495,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       break;
     }
     case 'hunt': {
-      fx.lines.unshift(`خرج التاجان إلى الصيد في ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+      fx.lines.unshift(`خرج التاجان إلى الصيد في ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       fx.bond += 3 * grand;
       for (const s of seats) {
         if (pick[s] === 'bold') {
@@ -528,8 +528,8 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       const chance = clamp(0.15 + lit * 0.6 + scholarsBonus + (act.scale === 'grand' ? 0.1 : 0), 0.08, 0.75) * ratio;
       const mishap = !guarded && fortune > 0.9;
       fx.lines.unshift(act.kind === 'ruins'
-        ? `زار التاجان الأطلال قرب ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`
-        : `انطلقت قافلة التاجين في رحلة استكشاف من ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+        ? `زار التاجان الأطلال قرب ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`
+        : `انطلقت قافلة التاجين في رحلة استكشاف من ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       fx.bond += 2;
       fx.trust += 1;
       if (seats.some((s) => pick[s] === 'maps')) { fx.inter += 2; for (const s of seats) fx.groups.push({ seat: s, grp: 'merchants', v: 2 }); fx.effects.push('خرائط للطرق والآبار'); }
@@ -551,7 +551,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       break;
     }
     case 'summit': {
-      fx.lines.unshift(`التقى التاجان في قمة في ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+      fx.lines.unshift(`التقى التاجان في قمة في ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       const s0 = pick.saud;
       const s1 = pick.lina;
       if (s0 === 'concede' && s1 === 'concede') { fx.trust += 6; fx.bond += 3; fx.memorable = true; fx.lines.push('بدأ كلٌّ منهما بما يطمئن الآخر، فخرجت القمة بثقة لم تعرفها المملكتان من قبل.'); }
@@ -581,7 +581,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       const doctors = seats.filter((s) => pick[s] === 'physicians').length;
       const escort = seats.some((s) => pick[s] === 'escort');
       const lossShare = escort ? 0.05 : 0.1 + fortune * 0.25;
-      fx.lines.unshift(`حملت بعثة التاجين الإغاثة إلى ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+      fx.lines.unshift(`حملت بعثة التاجين الإغاثة إلى ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       if (p) {
         // the money buys real grain at the market price of the stricken land
         const buyer = owner >= 0 ? state.factions[owner] : fs(act.by);
@@ -614,7 +614,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
       break;
     }
     case 'trade': {
-      fx.lines.unshift(`سارت قافلة التاجين بين العاصمتين: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+      fx.lines.unshift(`سارت قافلة التاجين بين العاصمتين، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       fx.inter += 3 * grand;
       for (const s of seats) {
         if (pick[s] === 'luxury') { fx.groups.push({ seat: s, grp: 'merchants', v: 3 }); fs(s).merchantConfidence = clamp(fs(s).merchantConfidence + 2 * ratio, 0, 100); }
@@ -629,7 +629,7 @@ function resolveScene(state: GameState, rng: Rng, act: SharedActivity) {
     case 'inauguration': {
       const custom = state.customs.find((c) => `custom:${c.id}` === act.note);
       const name = custom?.spec.name ?? 'ما بُني';
-      fx.lines.unshift(`افتتح التاجان «${name}» في ${where}: ${t('saud')} ${label('saud')}، و${t('lina')} ${label('lina')}.`);
+      fx.lines.unshift(`افتتح التاجان «${name}» في ${where}، فكان دور ${t('saud')}: ${label('saud')}، ودور ${t('lina')}: ${label('lina')}.`);
       fx.bond += 3;
       fx.trust += 2;
       for (const s of seats) {
@@ -806,7 +806,7 @@ export function narrateActivity(state: GameState, e: GameEvent, _viewer: number)
     case 'activity.scene':
       return kind === 'inauguration'
         ? { text: `اكتمل «${d.name ?? ''}» الذي بناه التاجان معًا، وحان افتتاحه المشترك في ${where}.`, tone: 'good', headline: `التاجان يفتتحان «${d.name ?? ''}»` }
-        : { text: `بدأت ${info.ar}${kind === 'trade' ? '' : ` في ${where}`}؛ لكلٍّ من التاجين أن يختار دوره.`, tone: 'good' };
+        : { text: `انطلق المشهد المشترك: ${info.ar}${kind === 'trade' ? '' : ` في ${where}`}؛ لكلٍّ من التاجين أن يختار دوره.`, tone: 'good' };
     case 'activity.done':
       return { text: String(d.text ?? `انتهت ${info.ar}.`), tone: d.tone === 'bad' ? 'bad' : d.tone === 'neutral' ? 'neutral' : 'good', headline: e.important ? `${info.ar}: يوم يُذكر بين التاجين` : null };
   }

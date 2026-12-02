@@ -126,7 +126,7 @@ export async function startServer(port = PORT) {
     try {
       if (url.pathname === '/api/health') {
         const c = selfCheckResult;
-        return json(res, 200, { ok: true, store: store.kind, ai: ai.available(), boot: BOOT_ID, up: Math.round(process.uptime()), version: '2.0', campaigns: { checked: c.checked, ok: c.ok, failed: c.failed, upgraded: c.upgraded, running: c.running } });
+        return json(res, 200, { ok: true, store: store.kind, ai: ai.available(), boot: BOOT_ID, up: Math.round(process.uptime()), version: '3.0', campaigns: { checked: c.checked, ok: c.ok, failed: c.failed, upgraded: c.upgraded, running: c.running } });
       }
       if (url.pathname === '/api/ai/status' && req.method === 'GET') {
         if (throttled(`ai-status:${ip}`, 30)) return json(res, 429, { error: 'طلبات كثيرة؛ حاول بعد قليل' });

@@ -1,0 +1,188 @@
+{
+  "seeds": [
+    "dir-1",
+    "dir-2",
+    "dir-3",
+    "dir-4",
+    "dir-5",
+    "dir-6"
+  ],
+  "months": 120,
+  "strategy": "both crowns answer every matter with its first option",
+  "directorOff": {
+    "crownMonths": 1440,
+    "monthsWithNewMatter": 0.482,
+    "monthsWithNewCrisis": 0.353,
+    "monthsWithOpportunityOrPersonal": 0.094,
+    "quietMonths": 0.518,
+    "opportunityInPeaceMonths": 0.108,
+    "sameCategoryInARow": "114/682 (0.167)",
+    "repeatsWithinCooldown": 0,
+    "sameMatterAgainWithinAYear": 104,
+    "distinctTemplates": 51,
+    "newTemplatesFired": {
+      "poetPatronage": 11,
+      "foreignScholar": 10,
+      "waterWheel": 2,
+      "huntInvitation": 10,
+      "heirEducation": 0,
+      "pilgrimCaravan": 9,
+      "distantGift": 7,
+      "royalManuscript": 6,
+      "officerProposal": 8,
+      "merchantDispute": 16,
+      "courtWedding": 3,
+      "ancientRuins": 7
+    },
+    "top": [
+      [
+        "famine",
+        77
+      ],
+      [
+        "unemployment",
+        47
+      ],
+      [
+        "drought",
+        44
+      ],
+      [
+        "pretenderAsks",
+        35
+      ],
+      [
+        "epidemic",
+        35
+      ],
+      [
+        "bandits",
+        28
+      ],
+      [
+        "religiousTension",
+        23
+      ],
+      [
+        "tradeFair",
+        19
+      ],
+      [
+        "mercenaries",
+        19
+      ],
+      [
+        "accusation",
+        19
+      ],
+      [
+        "festival",
+        18
+      ],
+      [
+        "spyCaught",
+        18
+      ],
+      [
+        "borderIncident",
+        17
+      ],
+      [
+        "merchantDispute",
+        16
+      ],
+      [
+        "passage",
+        15
+      ]
+    ]
+  },
+  "directorOn": {
+    "crownMonths": 1440,
+    "monthsWithNewMatter": 0.458,
+    "monthsWithNewCrisis": 0.284,
+    "monthsWithOpportunityOrPersonal": 0.14,
+    "quietMonths": 0.542,
+    "opportunityInPeaceMonths": 0.183,
+    "sameCategoryInARow": "90/647 (0.139)",
+    "repeatsWithinCooldown": 0,
+    "sameMatterAgainWithinAYear": 49,
+    "distinctTemplates": 56,
+    "newTemplatesFired": {
+      "poetPatronage": 12,
+      "foreignScholar": 16,
+      "waterWheel": 4,
+      "huntInvitation": 12,
+      "heirEducation": 1,
+      "pilgrimCaravan": 14,
+      "distantGift": 18,
+      "royalManuscript": 13,
+      "officerProposal": 17,
+      "merchantDispute": 19,
+      "courtWedding": 9,
+      "ancientRuins": 5
+    },
+    "top": [
+      [
+        "famine",
+        61
+      ],
+      [
+        "unemployment",
+        40
+      ],
+      [
+        "drought",
+        40
+      ],
+      [
+        "epidemic",
+        34
+      ],
+      [
+        "pretenderAsks",
+        29
+      ],
+      [
+        "tradeFair",
+        24
+      ],
+      [
+        "merchantDispute",
+        19
+      ],
+      [
+        "bandits",
+        19
+      ],
+      [
+        "festival",
+        19
+      ],
+      [
+        "accusation",
+        18
+      ],
+      [
+        "religiousTension",
+        18
+      ],
+      [
+        "distantGift",
+        18
+      ],
+      [
+        "officerProposal",
+        17
+      ],
+      [
+        "foreignScholar",
+        16
+      ],
+      [
+        "spyCaught",
+        16
+      ]
+    ]
+  }
+}

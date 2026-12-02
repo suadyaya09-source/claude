@@ -26,7 +26,7 @@ async function nav(p, id) {
 }
 async function dismiss(p) {
   for (let i = 0; i < 12; i++) {
-    if (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(650); continue; }
+    if (await p.$('.cin')) { await p.click('.cin'); await p.waitForTimeout(650); continue; }
     const skip = await p.$('.intro-skip');
     if (skip) { await skip.click(); await p.waitForTimeout(200); continue; }
     const later = await p.$('.sheet button:has-text("لاحقًا")');
@@ -41,7 +41,7 @@ async function audit(p, label) {
     // anything wider than the viewport (a common cause of sideways scrolling on phones)
     for (const el of document.querySelectorAll('.main *')) {
       const b = el.getBoundingClientRect();
-      if (b.width > 0 && (b.right > de.clientWidth + 1 || b.left < -1) && getComputedStyle(el).position !== 'fixed' && !el.closest('.subtabs,.seg,.hall-row,.scroll-x,.mapwrap')) out.wide.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`);
+      if (b.width > 0 && (b.right > de.clientWidth + 1 || b.left < -1) && getComputedStyle(el).position !== 'fixed' && !el.closest('.subtabs,.seg,.hall-row,.scroll-x,.mapwrap,.city-picker')) out.wide.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`);
       if (out.wide.length > 4) break;
     }
     return out;
@@ -67,7 +67,7 @@ await p.click('text=اللعب منفردًا');
 await p.click('text=إنشاء الحملة');
 await p.waitForSelector('text=ردهة الحملة');
 await p.click('text=ابدأ الحملة');
-await p.waitForSelector('.cine', { timeout: 20000 });
+await p.waitForSelector('.cin', { timeout: 20000 });
 await p.waitForTimeout(2600);
 await p.screenshot({ path: `${OUT}/00-coronation.png` });
 await dismiss(p);
@@ -91,12 +91,12 @@ for (let i = 0; i < (QUICK ? 3 : 6); i++) {
   await p.click('.end-btn');
   await p.waitForTimeout(1600);
   if (i === 0) {
-    while (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(650); }
+    while (await p.$('.cin')) { await p.click('.cin'); await p.waitForTimeout(650); }
     if (await p.$('.sheet .chapter')) await p.screenshot({ path: `${OUT}/05-fresh-chapter.png` });
   }
   await dismiss(p);
 }
-const screens = ['dashboard', 'projects', 'story', 'archive', 'notifications', 'audience', 'map', 'diplomacy', 'letters', 'council', 'crises', 'intel', 'treasury', 'military', 'society', 'cities', 'chronicle', 'settings'];
+const screens = ['dashboard', 'palace', 'city', 'projects', 'story', 'mysteries', 'legacy', 'notifications', 'audience', 'map', 'diplomacy', 'letters', 'council', 'crises', 'military', 'settings'];
 let n = 10;
 for (const s of screens) {
   await nav(p, s);
@@ -107,6 +107,20 @@ for (const s of screens) {
     await shot(p, `${n++}-${s}-390-bottom`);
   }
 }
+// the expert style shows the full depth: switch and visit the deeper screens
+await nav(p, 'settings');
+await p.click('.seg button:has-text("الحكم المتقدم")');
+await p.waitForTimeout(300);
+for (const s2 of ['dashboard', 'archive', 'intel', 'treasury', 'society', 'cities', 'chronicle']) {
+  await nav(p, s2);
+  await shot(p, `${n++}-${s2}-expert-390`);
+}
+await nav(p, 'settings');
+await p.click('.seg button:has-text("إدارة المملكة")');
+await nav(p, 'dashboard');
+await shot(p, `${n++}-dashboard-kingdom-390`);
+await nav(p, 'settings');
+await p.click('.seg button:has-text("المغامرة")');
 // the project detail sheet
 await nav(p, 'projects');
 const row = await p.$('.project-row');
@@ -131,7 +145,7 @@ for (const [name, w, h, mobile] of VIEWPORTS) {
   await q.waitForSelector('.turnbar', { timeout: 15000 });
   await q.waitForTimeout(600);
   await dismiss(q);
-  for (const s of ['dashboard', 'projects', 'story', 'map', 'audience', 'archive']) {
+  for (const s of ['dashboard', 'palace', 'city', 'projects', 'story', 'map']) {
     await nav(q, s);
     await shot(q, `${n++}-${s}-${name}`);
   }

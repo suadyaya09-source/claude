@@ -59,7 +59,7 @@ async function nav(p, id) {
 /** close cinematics and the new-chapter sheet */
 async function dismiss(p) {
   for (let i = 0; i < 12; i++) {
-    if (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(600); continue; }
+    if (await p.$('.cin')) { await p.click('.cin'); await p.waitForTimeout(600); continue; }
     const skip = await p.$('.intro-skip');
     if (skip) { await skip.click(); await p.waitForTimeout(200); continue; }
     const later = await p.$('.sheet button:has-text("لاحقًا")');
@@ -117,15 +117,15 @@ await S.waitForSelector('.topbar', { timeout: 20000 });
 await L.waitForSelector('.topbar', { timeout: 20000 });
 check('campaign started for both', true);
 // coronation cinematic
-const cine = await S.$('.cine');
+const cine = await S.$('.cin');
 check('coronation cinematic shown', !!cine);
 if (cine) {
   await shot(S, '04-coronation');
-  await S.click('.cine');
+  await S.click('.cin');
   await S.waitForTimeout(700);
 }
-if (await L.$('.cine')) {
-  await L.click('.cine');
+if (await L.$('.cin')) {
+  await L.click('.cin');
   await L.waitForTimeout(700);
 }
 check('kingdom name applied', (await S.textContent('.topbar .name')).includes('النجم الثاقب'));
@@ -144,7 +144,20 @@ for (const id of Object.keys(TAB)) {
 // --- map interaction: tap a province
 await nav(S, 'map');
 await S.waitForSelector('.mapwrap svg');
-const box = await S.$eval('.mapwrap', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+// tap a land province that is visible inside the map frame (the centre may be open sea)
+const box = await S.evaluate(() => {
+  const wrap = document.querySelector('.mapwrap').getBoundingClientRect();
+  for (const el of Array.from(document.querySelectorAll('.mapwrap path[data-id]'))) {
+    const r = el.getBoundingClientRect();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    if (r.width > 12 && x > wrap.x + 60 && x < wrap.right - 60 && y > wrap.y + 40 && y < wrap.bottom - 90) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit && hit.getAttribute('data-id') === el.getAttribute('data-id')) return { x, y };
+    }
+  }
+  return { x: wrap.x + wrap.width / 2, y: wrap.y + wrap.height / 2 };
+});
 await S.mouse.click(box.x, box.y);
 await S.waitForTimeout(400);
 const sheetOpen = !!(await S.$('.sheet'));
@@ -190,8 +203,8 @@ await L.click('.end-btn');
 await S.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, dateBefore, { timeout: 20000 * SLOW });
 const dateAfter = await S.textContent('.topbar .date');
 check('turn resolved for both players', dateAfter !== dateBefore, `${dateBefore} → ${dateAfter}`);
-while (await S.$('.cine')) { await S.click('.cine'); await S.waitForTimeout(600); }
-while (await L.$('.cine')) { await L.click('.cine'); await L.waitForTimeout(600); }
+while (await S.$('.cin')) { await S.click('.cin'); await S.waitForTimeout(600); }
+while (await L.$('.cin')) { await L.click('.cin'); await L.waitForTimeout(600); }
 check('a new chapter of the story is offered after the month', !!(await S.waitForSelector('.sheet .chapter', { timeout: 8000 * SLOW }).catch(() => null)));
 await shot(S, '11a-fresh-chapter');
 await dismiss(S);
@@ -245,6 +258,62 @@ check('Saud has chapters of the story', !!(await S.waitForSelector('.chapter .ch
 check('Lina has chapters of the story', !!(await L.waitForSelector('.chapter .ch-title', { timeout: 8000 * SLOW }).catch(() => null)));
 await shot(S, '12d-story');
 await noOverflow(S, 'story');
+// --- 3.0: each crown opens on its own briefing
+await nav(S, 'dashboard');
+await nav(L, 'dashboard');
+const briefS = (await S.textContent('.brief-summary').catch(() => '')) ?? '';
+const briefL = (await L.textContent('.brief-summary').catch(() => '')) ?? '';
+check("Saud's day opens with his briefing", briefS.startsWith('مولاي'), briefS.slice(0, 70));
+check("Lina's day opens with her briefing", briefL.startsWith('مولاتي'), briefL.slice(0, 70));
+await shot(L, '12e-lina-briefing');
+// --- 3.0: a shared adventure in plain words — both approve, each plays its own part
+await S.click('[aria-label="مرسوم ملكي بنص حر"]');
+await S.fill('.sheet textarea', 'أرسلوا دعوة للملكة لينا عشان تزور العاصمة');
+await S.click('.sheet button:has-text("عرض على الديوان")');
+const sendInvite = await S.waitForSelector('.sheet button:has-text("اعتماد المرسوم")', { timeout: 10000 * SLOW }).catch(() => null);
+check('the decree reads a shared adventure in plain words', !!sendInvite);
+if (sendInvite) await sendInvite.click();
+await S.keyboard.press('Escape').catch(() => undefined);
+check('month resolves with the invitation sent', await endMonth());
+await nav(L, 'palace');
+const acceptBtn = await L.waitForSelector('.palace button:has-text("قبول")', { timeout: 8000 * SLOW }).catch(() => null);
+check('Lina receives the invitation in the shared palace', !!acceptBtn);
+await shot(L, '12f-lina-invitation');
+if (acceptBtn) await acceptBtn.click();
+await L.waitForTimeout(400 * SLOW);
+check('month resolves after Lina accepts', await endMonth());
+await nav(S, 'palace');
+await nav(L, 'palace');
+const sceneS = await S.waitForSelector('.act-scene .choice', { timeout: 8000 * SLOW }).catch(() => null);
+const sceneL = await L.waitForSelector('.act-scene .choice', { timeout: 8000 * SLOW }).catch(() => null);
+check('both crowns get their own part in the scene', !!sceneS && !!sceneL);
+await shot(S, '12g-saud-scene');
+if (sceneS) await sceneS.click();
+if (sceneL) await sceneL.click();
+await S.waitForTimeout(400 * SLOW);
+check('month resolves with both parts chosen', await endMonth());
+await nav(S, 'palace');
+const album = (await S.textContent('.palace').catch(() => '')) ?? '';
+check('the adventure ends with a real outcome in the album', album.includes('استقبل') || album.includes('استقبلت'), album.match(/استقبل[^.]{0,80}/)?.[0] ?? '');
+await shot(S, '12h-saud-album');
+// --- 3.0: peaceful fast-forward needs both crowns
+await nav(S, 'palace');
+const ffBtn = await S.$('.ff-card button:has-text("قدّم الزمن")');
+if (ffBtn) {
+  const d0 = await S.textContent('.topbar .date');
+  await ffBtn.click();
+  await nav(L, 'palace');
+  const ask = await L.waitForSelector('.ff-card.ask button:has-text("موافق")', { timeout: 8000 * SLOW }).catch(() => null);
+  check('the other crown is asked before time moves', !!ask);
+  check('one crown alone does not move time', (await S.textContent('.topbar .date')) === d0);
+  if (ask) await ask.click();
+  const moved = await S.waitForFunction((d) => document.querySelector('.topbar .date')?.textContent !== d, d0, { timeout: 40000 * SLOW }).then(() => true).catch(() => false);
+  check('quiet months pass once both agree', moved, `${d0} → ${await S.textContent('.topbar .date')}`);
+  await dismiss(S);
+  await dismiss(L);
+} else {
+  console.log('note: fast-forward not offered this month (something needed the crowns) — covered by the server test');
+}
 // sleep and wake: the phone loses its network, then comes back
 await ctxL.setOffline(true);
 await L.waitForTimeout(2500);

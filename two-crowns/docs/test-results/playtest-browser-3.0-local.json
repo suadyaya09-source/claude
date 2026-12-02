@@ -1,0 +1,114 @@
+{
+  "base": "http://127.0.0.1:8799",
+  "at": "2026-12-02T16:56:52.116Z",
+  "note": "Automated browser agents with emulated phones; not human players and not physical iPhones.",
+  "metrics": {
+    "firstDecisionSeconds": 1.9,
+    "firstDecisionTaps": 8,
+    "firstDecisionHow": "gave a royal order in own words",
+    "briefingSummaryWords": 13,
+    "briefingTotalWords": 94,
+    "monthsObserved": 8,
+    "decisionScenesSeen": 5,
+    "distinctDecisionScenes": 5,
+    "monthsWithoutAScene": 3,
+    "avgBriefingItems": 3.3
+  },
+  "flows": [
+    {
+      "name": "end the month",
+      "ok": true,
+      "taps": 1,
+      "seconds": 0.1,
+      "note": ""
+    },
+    {
+      "name": "summon a minister by name of office",
+      "ok": true,
+      "taps": 5,
+      "seconds": 5.8,
+      "note": "وائل"
+    },
+    {
+      "name": "design a royal creation in plain words and seal it",
+      "ok": true,
+      "taps": 5,
+      "seconds": 0.8,
+      "note": ""
+    },
+    {
+      "name": "open the city and see real buildings",
+      "ok": true,
+      "taps": 2,
+      "seconds": 5.3,
+      "note": ""
+    },
+    {
+      "name": "open the shared palace",
+      "ok": true,
+      "taps": 2,
+      "seconds": 0.3,
+      "note": ""
+    },
+    {
+      "name": "set a standing policy (pay soldiers automatically)",
+      "ok": true,
+      "taps": 3,
+      "seconds": 0.9,
+      "note": ""
+    }
+  ],
+  "errors": [],
+  "months": [
+    {
+      "month": "شباط ٦٣١ · الشتاء",
+      "items": 2,
+      "scenes": []
+    },
+    {
+      "month": "آذار ٦٣١ · الربيع",
+      "items": 3,
+      "scenes": [
+        "ناعورة لم يُرَ مثلها"
+      ]
+    },
+    {
+      "month": "نيسان ٦٣١ · الربيع",
+      "items": 2,
+      "scenes": []
+    },
+    {
+      "month": "أيار ٦٣١ · الربيع",
+      "items": 4,
+      "scenes": [
+        "مخطوطة ملكية"
+      ]
+    },
+    {
+      "month": "حزيران ٦٣١ · الصيف",
+      "items": 4,
+      "scenes": [
+        "موسم السوق الكبرى"
+      ]
+    },
+    {
+      "month": "تموز ٦٣١ · الصيف",
+      "items": 4,
+      "scenes": [
+        "البخور يدعو إلى رحلة صيد"
+      ]
+    },
+    {
+      "month": "آب ٦٣١ · الصيف",
+      "items": 4,
+      "scenes": [
+        "شاعر يطلب رعاية العرش"
+      ]
+    },
+    {
+      "month": "أيلول ٦٣١ · الخريف",
+      "items": 3,
+      "scenes": []
+    }
+  ]
+}

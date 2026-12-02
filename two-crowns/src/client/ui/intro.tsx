@@ -19,8 +19,10 @@ const STYLES: [PlayStyle, string, string][] = [
 export function Intro() {
   const done = useApp((s) => s.prefs.introDone);
   const style = useApp((s) => s.prefs.style);
+  const busy = useApp((s) => s.cine.length > 0);
   const [i, setI] = useState(0);
-  if (done) return null;
+  // after the coronation and other ceremonies, never on top of them
+  if (done || busy) return null;
   const last = i === CARDS.length;
   const close = () => setPrefs({ introDone: true });
   return (

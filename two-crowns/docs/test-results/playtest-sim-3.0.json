@@ -1,0 +1,327 @@
+{
+  "note": "Scripted bot players over the real simulation; not human players.",
+  "at": "2026-12-02T16:47:35.289Z",
+  "results": [
+    {
+      "scenario": "two players starting a shared campaign (12 months)",
+      "months": 12,
+      "decisionsForSaud": 5,
+      "distinctTemplates": 5,
+      "mostRepeated": [
+        [
+          "royalManuscript",
+          1
+        ],
+        [
+          "clergyScholars",
+          1
+        ],
+        [
+          "courtWedding",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 7,
+      "longestQuietStretch": 3,
+      "chapterIntensity": {
+        "calm": 12
+      },
+      "avgBriefingWords": 47,
+      "avgBriefingItems": 5.8,
+      "invariantErrors": 0
+    },
+    {
+      "scenario": "a serious political crisis: a real conspiracy (12 months)",
+      "months": 12,
+      "decisionsForSaud": 8,
+      "distinctTemplates": 8,
+      "mostRepeated": [
+        [
+          "waterWheel",
+          1
+        ],
+        [
+          "drought",
+          1
+        ],
+        [
+          "passage",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 4,
+      "longestQuietStretch": 4,
+      "chapterIntensity": {
+        "notable": 1,
+        "calm": 11
+      },
+      "avgBriefingWords": 54,
+      "avgBriefingItems": 6,
+      "invariantErrors": 0,
+      "plotStillSecret": false,
+      "mysteriesOpened": []
+    },
+    {
+      "scenario": "a peaceful development session (24 months)",
+      "months": 24,
+      "decisionsForSaud": 15,
+      "distinctTemplates": 14,
+      "mostRepeated": [
+        [
+          "drought",
+          2
+        ],
+        [
+          "folkHero",
+          1
+        ],
+        [
+          "armorers",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 9,
+      "longestQuietStretch": 4,
+      "chapterIntensity": {
+        "notable": 5,
+        "calm": 18,
+        "tense": 1
+      },
+      "avgBriefingWords": 44,
+      "avgBriefingItems": 5.6,
+      "invariantErrors": 0,
+      "creations": [
+        "جامعة: active",
+        "سوق كبير: active"
+      ],
+      "standingActions": 0,
+      "titles": []
+    },
+    {
+      "scenario": "a military campaign led by delegated generals (12 months)",
+      "months": 12,
+      "decisionsForSaud": 3,
+      "distinctTemplates": 3,
+      "mostRepeated": [
+        [
+          "drought",
+          1
+        ],
+        [
+          "granaryRot",
+          1
+        ],
+        [
+          "envoyInsult",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 9,
+      "longestQuietStretch": 4,
+      "chapterIntensity": {
+        "war": 9,
+        "notable": 2,
+        "calm": 1
+      },
+      "avgBriefingWords": 65,
+      "avgBriefingItems": 7,
+      "invariantErrors": 0,
+      "war": "against إمبراطورية الأرجوان",
+      "commanderReports": 15,
+      "battles": 4
+    },
+    {
+      "scenario": "a diplomatic summit (4 months)",
+      "months": 4,
+      "decisionsForSaud": 4,
+      "distinctTemplates": 4,
+      "mostRepeated": [
+        [
+          "unemployment",
+          1
+        ],
+        [
+          "accusation",
+          1
+        ],
+        [
+          "foreignScholar",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 0,
+      "longestQuietStretch": 0,
+      "chapterIntensity": {
+        "notable": 3,
+        "calm": 1
+      },
+      "avgBriefingWords": 54,
+      "avgBriefingItems": 6,
+      "invariantErrors": 0,
+      "activity": "summit: done",
+      "outcome": "التقى التاجان في قمة في العيينة: الملك سعود اقتراح عمل مشترك، والملكة لينا تنازل كريم.",
+      "bondChange": -1
+    },
+    {
+      "scenario": "a shared royal celebration (4 months)",
+      "months": 4,
+      "decisionsForSaud": 4,
+      "distinctTemplates": 4,
+      "mostRepeated": [
+        [
+          "accusation",
+          1
+        ],
+        [
+          "royalManuscript",
+          1
+        ],
+        [
+          "caravanVenture",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 0,
+      "longestQuietStretch": 0,
+      "chapterIntensity": {
+        "notable": 3,
+        "calm": 1
+      },
+      "avgBriefingWords": 62,
+      "avgBriefingItems": 7,
+      "invariantErrors": 0,
+      "activity": "festival: done",
+      "outcome": "أقام الملك سعود احتفالًا في بئر الجنوب حضره الملكة لينا: سباق خيل وألعاب، ومن الضيف هدية للمضيف.",
+      "bondChange": 5
+    },
+    {
+      "scenario": "a historical mystery journey to ruins (4 months)",
+      "months": 4,
+      "decisionsForSaud": 3,
+      "distinctTemplates": 3,
+      "mostRepeated": [
+        [
+          "pretenderAsks",
+          1
+        ],
+        [
+          "folkHero",
+          1
+        ],
+        [
+          "officerProposal",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 1,
+      "longestQuietStretch": 1,
+      "chapterIntensity": {
+        "tense": 1,
+        "notable": 1,
+        "calm": 2
+      },
+      "avgBriefingWords": 41,
+      "avgBriefingItems": 5,
+      "invariantErrors": 0,
+      "activity": "ruins: done",
+      "outcome": "زار التاجان الأطلال قرب العيّوق: الملك سعود حماية الموقع، والملكة لينا تنقيب. لم تكشف الرحلة شيئًا يُذكر، لكن أيامها بقيت في ذاكرة من شاركوا.",
+      "bondChange": 1
+    },
+    {
+      "scenario": "a royal visit (4 months)",
+      "months": 4,
+      "decisionsForSaud": 2,
+      "distinctTemplates": 2,
+      "mostRepeated": [
+        [
+          "unemployment",
+          1
+        ],
+        [
+          "pilgrimCaravan",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 2,
+      "longestQuietStretch": 2,
+      "chapterIntensity": {
+        "notable": 2,
+        "calm": 2
+      },
+      "avgBriefingWords": 46,
+      "avgBriefingItems": 4.8,
+      "invariantErrors": 0,
+      "activity": "visit: done",
+      "outcome": "استقبل الملك سعود الملكة لينا في المِرباع: جولة في الأسواق، وكان من الضيف هدية ثمينة.",
+      "bondChange": 6
+    },
+    {
+      "scenario": "a historical mystery (up to 36 months)",
+      "months": 36,
+      "decisionsForSaud": 16,
+      "distinctTemplates": 14,
+      "mostRepeated": [
+        [
+          "tradeFair",
+          2
+        ],
+        [
+          "festival",
+          2
+        ],
+        [
+          "pilgrimCaravan",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 20,
+      "longestQuietStretch": 6,
+      "chapterIntensity": {
+        "tense": 1,
+        "calm": 31,
+        "notable": 3,
+        "crisis": 1
+      },
+      "avgBriefingWords": 40,
+      "avgBriefingItems": 5,
+      "invariantErrors": 0,
+      "openedAfterMonths": 12,
+      "status": "wrong",
+      "cluesFound": 2,
+      "accusedWasCulprit": false
+    },
+    {
+      "scenario": "recovery from a major defeat (24 months)",
+      "months": 24,
+      "decisionsForSaud": 13,
+      "distinctTemplates": 12,
+      "mostRepeated": [
+        [
+          "bandits",
+          2
+        ],
+        [
+          "tradeFair",
+          1
+        ],
+        [
+          "poetPatronage",
+          1
+        ]
+      ],
+      "monthsWithoutNewDecision": 11,
+      "longestQuietStretch": 4,
+      "chapterIntensity": {
+        "tense": 1,
+        "calm": 21,
+        "notable": 2
+      },
+      "avgBriefingWords": 57,
+      "avgBriefingItems": 6.4,
+      "invariantErrors": 0,
+      "stillRuling": true,
+      "stability": 55,
+      "treasury": 24253
+    }
+  ]
+}

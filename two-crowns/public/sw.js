@@ -1,6 +1,6 @@
 // Offline shell: the game itself needs the server, but the interface, fonts and
 // assets load instantly and survive flaky mobile connections.
-const CACHE = 'two-crowns-v2';
+const CACHE = 'two-crowns-v3';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/icon.svg', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
 });

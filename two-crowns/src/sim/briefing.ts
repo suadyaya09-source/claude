@@ -109,8 +109,10 @@ export function briefing(state: GameState, seat: Seat, advice: Advice[] = []): B
   if (unread) items.push({ key: 'letters', tone: 'gold', text: `${num(unread)} ${unread === 1 ? 'رسالة مختومة' : 'رسائل مختومة'} من ${pslot.title}`, go: 'palace', cta: 'اقرأ', score: 62 });
   for (const it of state.inbox) if (it.faction === fid && it.status === 'pending') items.push({ key: `ib${it.id}`, tone: 'gold', text: `وصل من ${state.factions[it.from]?.name ?? 'جار'} عرض ${it.subject || PROPOSAL_AR[it.proposal?.type ?? ''] || 'دبلوماسي'}`, go: 'diplomacy', cta: 'ردّ', score: 64 });
 
-  // the court's warnings (ministers see through their own eyes) and suspicions
-  for (const a of advice) {
+  // the court's warnings (ministers see through their own eyes) and suspicions — at most two, the gravest first
+  const voices = advice.filter((a) => a.minister >= 0 && (a.stance === 'urgent' || a.stance === 'caution' || a.stance === 'opportunity'))
+    .sort((x, y) => ['urgent', 'caution', 'opportunity'].indexOf(x.stance) - ['urgent', 'caution', 'opportunity'].indexOf(y.stance)).slice(0, 2);
+  for (const a of voices) {
     if (a.minister < 0) continue;
     if (a.stance !== 'urgent' && a.stance !== 'caution' && a.stance !== 'opportunity') continue;
     const who = charById(state, a.minister);

@@ -29,7 +29,7 @@ async function nav(id) {
 }
 async function settle() {
   for (let i = 0; i < 12; i++) {
-    if (await p.$('.cine')) { await p.click('.cine'); await p.waitForTimeout(500); continue; }
+    if (await p.$('.cin')) { await p.click('.cin'); await p.waitForTimeout(500); continue; }
     const later = await p.$('.sheet button:has-text("لاحقًا")');
     if (later) { await later.click(); await p.waitForTimeout(200); continue; }
     break;
@@ -43,11 +43,13 @@ await p.click('text=اللعب منفردًا');
 await p.click('text=إنشاء الحملة');
 await p.waitForSelector('text=ردهة الحملة');
 await p.click('text=ابدأ الحملة');
-await p.waitForSelector('.cine', { timeout: 30000 });
+await p.waitForSelector('.cin', { timeout: 30000 });
 await p.waitForTimeout(1200);
 const t0 = Date.now();
 taps = 0;
-// the short introduction (a first-time player reads it)
+// the coronation, then the short introduction (a first-time player reads every card)
+await settle();
+await p.waitForSelector('.intro-card', { timeout: 8000 }).catch(() => undefined);
 while (await p.$('.intro-card')) {
   const next = await p.$('.intro-card .btn.primary');
   if (!next) break;
@@ -116,7 +118,7 @@ await flow('design a royal creation in plain words and seal it', async () => {
 });
 await flow('open the city and see real buildings', async () => {
   await nav('city');
-  await p.waitForSelector('.city-view svg, .cityview svg, .main svg', { timeout: 8000 });
+  await p.waitForSelector('.city-svg', { timeout: 8000 });
 });
 await flow('open the shared palace', async () => {
   await nav('palace');
@@ -124,6 +126,7 @@ await flow('open the shared palace', async () => {
 });
 await flow('set a standing policy (pay soldiers automatically)', async () => {
   await tap('.topbar [aria-label="الإعدادات"]');
+  await p.waitForSelector('input[type=number]', { timeout: 10000 });
   const inputs = await p.$$('input[type=number]');
   await inputs[1].fill('300');
   taps++;
