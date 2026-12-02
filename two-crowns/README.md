@@ -436,8 +436,8 @@ Every number below was measured in this repository; nothing is estimated.
 | The brief's plain-Arabic requests, production (real model) | 12/12 meaningful answers, no month spent; 10 AI requests, $0.0027 |
 | Same requests with the AI switched off (rules only) | 12/12 meaningful answers (before a fix found by this test: 8/12) |
 | Visual review, 18 screens + 3 playing styles, 5 widths | 0 horizontal overflows, 0 page errors |
-| Stored campaigns after the upgrade (start-up self-check) | 21/21 upgraded to save v5 in memory, including N2QC7E (turn 6), 0 failed |
-| Adventure director, 6 seeds × 120 months, director off → on | new crises per crown-month 39.2% → 28.1%; opportunity or personal moments 8.5% → 14.4%; same matter again within a year 119 → 33 |
+| Stored campaigns after the upgrade (start-up self-check, read-only) | 23/23 load cleanly, 0 failed: 21 upgraded from older saves to v5 in memory, including N2QC7E (turn 6); 2 created on 3.0 |
+| Adventure director, 6 seeds × 120 months, director off → on | new crises per crown-month 35.3% → 28.4%; opportunity or personal moments 9.4% → 14.0%; same matter again within a year 104 → 49 (record: `docs/test-results/director-3.0.json`) |
 | Automated browser playtest (emulated iPhone, scripted agent — not a person) | first meaningful decision in about 2 s after the 4-card introduction (8 taps including the intro); end month 1 tap; summon a minister 5; design and seal a creation 5; city 2; palace 2; standing policy 3 |
 | Simulated playthroughs (scripted bots, 10 scenarios) | 0 invariant errors; every decision within a session distinct; briefing averages 40–65 words |
 
