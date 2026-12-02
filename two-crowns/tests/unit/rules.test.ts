@@ -6,7 +6,8 @@ import { resolveTurn } from '../../src/sim/turn';
 import { interpretCommand, interpretDecision } from '../../src/sim/command';
 import { exilePlayer, destroyFaction, checkRestorations } from '../../src/sim/factions';
 import { migrateState } from '../../src/server/migrate';
-import { STATE_VERSION } from '../../src/sim/types';
+import { STATE_VERSION, type Decision } from '../../src/sim/types';
+import { decisionDecree, scopeDecisionProposals } from '../../src/server/decision-decree';
 import { game } from './helpers';
 
 const R = () => new Rng([1, 2, 3, 4]);
@@ -164,5 +165,39 @@ describe('saves', () => {
     const future = JSON.parse(json);
     future.version = STATE_VERSION + 1;
     expect(() => migrateState(future)).toThrow();
+  });
+});
+
+
+describe('written crisis decisions', () => {
+  it('scopes the proposed decision to the acting crown and hides private crisis data', () => {
+    const { state } = game('written-crisis');
+    const d: Decision = {
+      id: 999999, faction: state.players.saud.faction, template: 'fixture',
+      title: 'طلب من الجيران', body: 'يطلب الجيران أرضًا.',
+      options: [
+        { id: 'reject', label: 'رفض الطلب', desc: 'نرفض طلبهم.', aiWeight: 1 },
+        { id: 'mediation', label: 'طلب وساطة', desc: 'نطلب وسيطًا.', aiWeight: 1 },
+      ],
+      created: state.day, expires: state.day + 60, data: { hidden: 'NOT_FOR_MODEL' },
+    };
+    state.decisions.push(d);
+    const c = decisionDecree(state, 'saud', d.id, 'رفض الطلب')!;
+    expect(c.direct?.[0]?.action).toEqual({ t: 'decide', decisionId: d.id, option: 'reject', custom: 'رفض الطلب' });
+    expect(c.prompt).not.toContain('NOT_FOR_MODEL');
+    expect(c.prompt).not.toContain('aiWeight');
+    expect(d.resolved).toBeUndefined();
+    expect(decisionDecree(state, 'lina', d.id, 'رفض الطلب')).toBeNull();
+    expect(decisionDecree(state, 'saud', d.id, 'هل نرفض الطلب؟')?.direct).toBeNull();
+    expect(scopeDecisionProposals(state, 'saud', d.id, 'أطلب وساطة', [
+      { action: { t: 'decide', decisionId: d.id + 1, option: 'reject' }, ok: true, msg: '' },
+      { action: { t: 'decide', decisionId: d.id, option: 'bogus' }, ok: true, msg: '' },
+      { action: { t: 'decide', decisionId: d.id, option: 'mediation', custom: 'غير كلام اللاعب' }, ok: true, msg: '' },
+    ]).map((p) => p.action)).toEqual([{ t: 'decide', decisionId: d.id, option: 'mediation', custom: 'أطلب وساطة' }]);
+    expect(scopeDecisionProposals(state, 'saud', d.id, 'أريد حلًا', [
+      { action: { t: 'decide', decisionId: d.id, option: 'reject' }, ok: true, msg: '' },
+      { action: { t: 'decide', decisionId: d.id, option: 'mediation' }, ok: true, msg: '' },
+    ])).toEqual([]);
+    expect(d.resolved).toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { order, sendLetterMsg, markRead } from '../net';
 import { toast } from '../store';
 import { Act, Meter, Section, Seg, Sheet, useView } from '../ui/common';
-import { Emblem, Portrait } from '../ui/art';
+import { Emblem, Portrait, RoyalFlag } from '../ui/art';
 import { num, gold, pct, TREATY_AR, PROPOSAL_AR, STATUS_AR } from '../format';
 import type { FactionView } from '../../sim/view';
 import { AiChat, HistorianPanel } from '../ui/ai';
@@ -33,7 +33,7 @@ export function Diplomacy() {
           <div className="list" style={{ marginTop: 10 }}>
             {list.map((f) => (
               <div key={f.id} className="item click" onClick={() => setSel(f)} role="button" style={{ opacity: f.alive ? 1 : 0.5 }}>
-                <Emblem emblem={f.emblem} size={34} />
+                <RoyalFlag emblem={f.emblem} size={60} title={'راية '+f.name} />
                 <div className="grow">
                   <div className="row between"><b>{f.name}</b>{f.atWar && <span className="tag grave">حرب</span>}</div>
                   <div className="faint">{f.ruler} · {f.kindAr}{f.seat ? ' · التاج الآخر' : ''}{!f.alive ? ' · سقطت' : ''}</div>

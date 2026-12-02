@@ -11,7 +11,7 @@ import { buildView } from '../sim/view';
 import { buildChapter, type Chapter } from '../sim/story';
 import { applyAction } from '../sim/actions';
 import { sendLetter } from '../sim/bilateral';
-import { interpretCommand, interpretDecision } from '../sim/command';
+import { interpretCommand } from '../sim/command';
 import { DIFFICULTY } from '../sim/constants';
 import { Rng } from '../sim/rng';
 import { STATE_VERSION, type GameState, type Seat, type Settings } from '../sim/types';
@@ -20,6 +20,8 @@ import type { Store, RoomRow, SeatRow } from './store';
 import { AiService, type AiReply, type RoomHandle } from './ai/engine';
 import { fallbackReport, looksInformational } from './ai/digest';
 import { decreeRules, projectPreview, type Preview } from './decree';
+import { activityDecree, scopeActivityProposals } from './activity-decree';
+import { decisionDecree, scopeDecisionProposals } from './decision-decree';
 import type { CustomSpec } from '../sim/types';
 import { migrateState } from './migrate';
 
@@ -340,22 +342,39 @@ export class RoomManager {
         if (slot.ready) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أعلنت جاهزيتك؛ ألغِ الجاهزية لتعديل الأوامر' });
         // duplicate protection: same oid never applied twice (memory, state and database)
         if (slot.orders.some((o) => o.oid === m.oid) || st.processed.includes(m.oid)) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
-        if (slot.orders.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
+        // A new confirmed scene choice replaces the old one atomically, but
+        // only after validation and the durable order log have succeeded.
+        const sceneOrder = m.action.t === 'activityChoice' || m.action.t === 'activityRespond' ? m.action : null;
+        const decisionOrder = m.action.t === 'decide' ? m.action : null;
+        const replaces = slot.orders.filter((o) =>
+          (sceneOrder !== null && (o.action.t === 'activityChoice' || o.action.t === 'activityRespond') &&
+            o.action.t === sceneOrder.t && o.action.id === sceneOrder.id) ||
+          (decisionOrder !== null && o.action.t === 'decide' && o.action.decisionId === decisionOrder.decisionId));
+        if (slot.orders.length - replaces.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
         const dry = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, m.action as any, true);
         if (!dry.ok) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: dry.msg });
         const fresh = await this.store.logOrder(room.code, m.oid, seat, st.turn, JSON.stringify(m.action));
         if (!fresh) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
+        if (replaces.length) {
+          const old = new Set(replaces.map((o) => o.oid));
+          slot.orders = slot.orders.filter((o) => !old.has(o.oid));
+        }
         slot.orders.push({ oid: m.oid, action: m.action as any, submittedDay: st.day });
         room.send(conn, { type: 'ack', oid: m.oid, ok: true, msg: dry.msg });
         room.scheduleSave();
-        room.pushView(conn, 'order');
+        // The other crown sees only the "has chosen" flag in its own
+        // authorised view, never the private choice or written instruction.
+        if (sceneOrder) room.pushViews('order');
+        else room.pushView(conn, 'order');
         return;
       }
       case 'cancel': {
         if (slot.ready) return;
+        const cancelled = slot.orders.find((o) => o.oid === m.oid);
         slot.orders = slot.orders.filter((o) => o.oid !== m.oid);
         room.scheduleSave();
-        room.pushView(conn, 'order');
+        if (cancelled?.action.t === 'activityChoice' || cancelled?.action.t === 'activityRespond') room.pushViews('order');
+        else room.pushView(conn, 'order');
         return;
       }
       case 'command': {
@@ -363,6 +382,30 @@ export class RoomManager {
         // summit requests, and the creation of anything the ruler can imagine.
         const text = m.text;
         const rid = m.rid;
+        if (m.activityId !== undefined) {
+          const id = m.activityId;
+          const context = activityDecree(st, seat, id, text);
+          const base = { type: 'interpretation', rid, via: 'rules', understood: [], rejected: [], at: Date.now() };
+          const stale = { ...base, previews: [], answer: 'انتهى المشهد أو تغيّر الشهر؛ افتح المشهد الحالي واكتب قرارك من جديد.' };
+          if (!context) return room.send(conn, stale);
+          if (context.direct) return room.send(conn, { ...base, previews: [context.direct], answer: 'هذا هو الدور الذي فهمه الديوان من كلامك. راجعه واعتمده إن كان يطابق قصدك.' });
+          const fallback = () => ({ ...base, ...context.fallback() });
+          if (!this.ai.available()) return room.send(conn, fallback());
+          const turn = st.turn;
+          this.spawnAi(room, seat, async () => {
+            const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', context.prompt);
+            const live = room.state;
+            if (!live || live.turn !== turn || !activityDecree(live, seat, id, text)) return this.sendToSeat(room, seat, stale);
+            if (r.via !== 'ai') return this.sendToSeat(room, seat, { ...fallback(), note: r.note });
+            const previews = scopeActivityProposals(live, seat, id, r.proposals);
+            const hasScene = previews.some((p) => p.ok && (p.action.t === 'activityChoice' || p.action.t === 'activityRespond'));
+            this.sendToSeat(room, seat, {
+              ...base, via: 'ai', previews, costUsd: r.costUsd, note: r.note,
+              answer: [r.text, hasScene ? 'لم يُعتمد دورك بعد؛ راجع الأمر المقترح.' : 'لم يُعتمد دور في هذا المشهد. أي أوامر مستقلة مقترحة لا تغيّر دورك تلقائيًا.'].filter(Boolean).join('\n\n'),
+            });
+          }, () => room.state?.turn === turn ? fallback() : stale);
+          return;
+        }
         const rd = decreeRules(st, seat, text);
         const summitPreview = rd.previews.filter((p) => p.action.t === 'summit');
         // 1. "summon the council": every minister speaks (AI minutes, or the council's own counsel)
@@ -393,6 +436,22 @@ export class RoomManager {
         }
         // 3. no AI (or a plain order the rules fully understood): the simulation's own reading
         room.send(conn, { type: 'interpretation', rid, persona: 'scribe', via: 'rules', understood: rd.interp.understood, rejected: rd.info || rd.designs.length ? [] : rd.interp.rejected, previews: rd.previews, answer: rd.answer, note: rd.answer && !this.ai.available() ? 'not_configured' : undefined, at: Date.now(), summon: rd.summon ?? null });
+        return;
+      }
+      case 'setEmblem': {
+        // Purely cosmetic and scoped to the authenticated seat. Map ownership,
+        // faction colours, resources, diplomacy and the clock never change.
+        const realm = st.factions[slot.faction];
+        if (st.over || slot.defeated || !realm?.alive) return room.send(conn, { type: 'error', msg: 'لا يمكن تغيير راية عرش ساقط أو حملة منتهية' });
+        const previous = realm.emblem;
+        realm.emblem = { ...m.emblem };
+        try {
+          await room.saveNow();
+        } catch {
+          realm.emblem = previous;
+          return room.send(conn, { type: 'error', msg: 'تعذّر حفظ الراية؛ حاول مجددًا' });
+        }
+        room.pushViews('emblem');
         return;
       }
       case 'customPlan': {
@@ -472,16 +531,25 @@ export class RoomManager {
         return;
       }
       case 'decideCustom': {
-        const d = st.decisions.find((x) => x.id === m.decisionId && x.faction === slot.faction && !x.resolved);
-        if (!d) return room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: [], rejected: ['لا قرار معلّق بهذا الرقم'], previews: [] });
-        const r = interpretDecision(st, seat, d, m.text);
-        const previews: { action: any; ok: boolean; msg: string }[] = [];
-        if (r.option) previews.push({ action: { t: 'decide', decisionId: d.id, option: r.option, custom: m.text.slice(0, 2000) }, ok: true, msg: r.note });
-        for (const a of r.extra.actions) {
-          const p = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, a, true);
-          previews.push({ action: a, ok: p.ok, msg: p.msg });
-        }
-        room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: r.option ? [r.note] : [], rejected: r.option ? r.extra.rejected : [r.note], previews });
+        const { decisionId: id, text, rid } = m;
+        const context = decisionDecree(st, seat, id, text);
+        const base = { type: 'interpretation', rid, via: 'rules', understood: [], rejected: [], at: Date.now() };
+        const stale = { ...base, previews: [], answer: 'تغيّرت المسألة أو انتهى الشهر؛ اكتب قرارك من المشهد الحالي.' };
+        if (!context) return room.send(conn, stale);
+        if (context.direct?.length) return room.send(conn, { ...base, previews: context.direct, answer: 'هذا هو المسار الذي طلبته. راجعه واعتمده إن كان يطابق قصدك.' });
+        const fallback = () => ({ ...base, ...context.fallback() });
+        if (!this.ai.available()) return room.send(conn, fallback());
+        const turn = st.turn;
+        this.spawnAi(room, seat, async () => {
+          const reply = await this.ai.chat(this.handleOf(room), seat, 'scribe', context.prompt);
+          const live = room.state;
+          if (!live || live.turn !== turn || !decisionDecree(live, seat, id, text)) return this.sendToSeat(room, seat, stale);
+          if (reply.via !== 'ai') return this.sendToSeat(room, seat, { ...fallback(), note: reply.note });
+          const previews = scopeDecisionProposals(live, seat, id, text, reply.proposals);
+          const hasDecision = previews.some((p) => p.ok && p.action.t === 'decide');
+          this.sendToSeat(room, seat, { ...base, via: 'ai', previews, note: reply.note, costUsd: reply.costUsd,
+            answer: [reply.text, hasDecision ? 'لم يُعتمد قرارك بعد.' : 'لم يُحسم هذا الحدث. الأوامر المستقلة لا تحسمه تلقائيًا.'].filter(Boolean).join('\n\n') });
+        }, () => room.state?.turn === turn ? fallback() : stale);
         return;
       }
       case 'ready': {

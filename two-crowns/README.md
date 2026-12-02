@@ -755,3 +755,14 @@ Run on commit `fecc7b4`. Since then the simulation rules (`src/sim`) are unchang
 - **Players are authenticated by seat tokens** stored on the device that joined. There are no accounts. Losing the browser storage means losing access to that seat (the creator's device also keeps the invitation key).
 - **The server is single-process.** Rooms live in memory while active and are reloaded from storage on demand.
 - **Balance** was tuned using the batch results. Every check in the 10,000-campaign batch passed, but human players behave differently from bots, and more tuning will follow real play.
+
+
+## Written shared-adventure orders (development)
+
+The persistent **اكتب** button opens the free-text decree composer. Invitations and shared scenes now also have a context-bound written decision composer. Exact Arabic scene choices work without AI; open-ended requests use the existing budget-limited AI tools. Only validated proposals appear for confirmation, and no scene result is invented. A new confirmed choice replaces the earlier queued choice; the other crown sees only readiness, not the choice. Shared adventures still resolve through the existing monthly simulation. New tests are in `tests/unit/activities.test.ts`.
+
+Written crisis responses also use the same composer: exact labels are handled locally, other text can be interpreted by the existing AI under the same budget, and the no-AI path supplies transparent approximate choices and separate project/order proposals. The server checks decision ownership and option identifiers, preserves the player's own text, and never sends hidden decision payloads to the model. A selected crisis outcome still uses the authoritative crisis mechanics.
+
+## Royal heraldry
+
+The new heraldry editor is available in the campaign lobby and in Settings for existing campaigns. It offers 18 symbols, 9 patterns, six presets, curated palettes and arbitrary validated hex colours. The same emblem is rendered as a unique SVG shield or woven standard; the shared palace shows both standards and diplomacy displays other realms' flags. Each authenticated crown may change only its own emblem. The update is persisted before broadcasting and does not advance time, change resources, or alter map ownership. Existing emblem values remain valid, with no database migration required.

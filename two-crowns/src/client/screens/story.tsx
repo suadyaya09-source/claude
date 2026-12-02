@@ -6,8 +6,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { go, setState, useApp, toast, type Chapter } from '../store';
-import { chapterProse, decideCustom, loadChapters, order } from '../net';
-import { Section, Seg, Sheet, Stat, useView } from '../ui/common';
+import { chapterProse, loadChapters, order } from '../net';
+import { CommandBox, Section, Seg, Sheet, Stat, useView } from '../ui/common';
 import { Portrait } from '../ui/art';
 import { num, sign, seatTitle, TREATY_AR } from '../format';
 import { NOTE_AR } from '../ui/ai';
@@ -140,9 +140,6 @@ export function DecisionScene({ d }: { d: any }) {
   const v = useView();
   const brief = v.decisionBriefs?.[d.id];
   const [custom, setCustom] = useState(false);
-  const [text, setText] = useState('');
-  const [rid, setRid] = useState<string | null>(null);
-  const r = useApp((s) => (rid ? s.interps[rid] : undefined));
   const queued = v.me.orders.find((o) => o.action.t === 'decide' && (o.action as any).decisionId === d.id);
   const chosen = queued ? d.options.find((o: any) => o.id === (queued.action as any).option) : null;
   return (
@@ -193,20 +190,8 @@ export function DecisionScene({ d }: { d: any }) {
           </div>
         )}
         {!queued && custom && (
-          <div className="col" style={{ marginTop: 10 }}>
-            <textarea className="textarea" style={{ minHeight: 84 }} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="اكتب قرارك بكلماتك… مثلًا: نرفض المطلب، ونطلب وساطة الجيران، ونرسل ٣٠٠٠ دينار لتعزيز الحدود" />
-            <button className="btn small" disabled={!text.trim()} onClick={() => setRid(decideCustom(d.id, text.trim()))}>عرض على الديوان</button>
-            {rid && !r && <div className="row muted small"><div className="spinner" /> يقرأ الديوان قرارك…</div>}
-            {r && (
-              <div className="col" style={{ gap: 6 }}>
-                {r.understood.map((u, i) => <div key={i} className="small good">✦ {u}</div>)}
-                {r.rejected.map((u, i) => <div key={i} className="small bad">✕ {u}</div>)}
-                {r.previews.filter((p) => p.ok).map((p, i) => <div key={`p${i}`} className="small muted">• {p.msg}</div>)}
-                {r.previews.some((p) => p.ok) && (
-                  <button className="btn primary small" onClick={() => { for (const p of r.previews) if (p.ok) order(p.action); toast('سُجّل قرارك', 'good'); }}>اعتماد هذا القرار</button>
-                )}
-              </div>
-            )}
+          <div style={{ marginTop: 10 }}>
+            <CommandBox key={d.id + ':' + v.meta.turn} decisionId={d.id} onDone={() => setCustom(false)} />
           </div>
         )}
         <div className="faint small" style={{ marginTop: 8 }}>إن لم يُتخذ قرار قبل انقضاء الأجل، تمضي الأمور على حالها.</div>

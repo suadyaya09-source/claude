@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { setState, setPrefs, useApp, toast } from '../store';
-import { setAuto, rewind, disconnect, inviteLink, order } from '../net';
+import { setAuto, rewind, disconnect, inviteLink, order, setEmblem } from '../net';
+import { HeraldryEditor } from '../ui/heraldry';
 import { Section, Switch, Seg, useView, Stat, Act } from '../ui/common';
 import { num, gold, DIFF_AR, seatTitle } from '../format';
 import { startMusic, stopMusic, setVolume, unlockAudio } from '../audio';
@@ -27,6 +28,7 @@ export function Settings() {
         <Switch label="اقتراحات على الموجز" desc="أفعال مقترحة تحت موجز اليوم — لا تضمن النتيجة" checked={prefs.help.suggest} onChange={(x) => setPrefs({ help: { ...prefs.help, suggest: x } })} />
         <button className="btn small" onClick={() => setPrefs({ introDone: false })}>إعادة المقدمة القصيرة</button>
       </Section>
+      <RoyalIdentity key={v.me.seat + ':' + JSON.stringify(v.realm.emblem)} />
       <StandingPanel />
       <AiSettingsPanel />
       <Section title="العرض">
@@ -78,6 +80,24 @@ export function Settings() {
       </Section>
     </div>
   );
+}
+
+/** Cosmetic identity changes work for existing campaigns, not only the lobby. */
+function RoyalIdentity() {
+  const v = useView();
+  const conn = useApp(s=>s.conn);
+  const [draft,setDraft] = useState(v.realm.emblem);
+  const changed = ['shape','field','accent','division'].some(k=>draft[k as keyof typeof draft]!==v.realm.emblem[k as keyof typeof draft]);
+  const disabled = v.meta.over || v.me.defeated || conn!=='open';
+  return <Section title="الراية والشعار الملكي">
+    <p className="small faint" style={{marginTop:0}}>صمّم هوية مملكتك. تظهر الراية لك وللتاج الآخر فور حفظها، ولا تتغير مواردك أو حدودك أو تاريخك.</p>
+    <HeraldryEditor value={draft} onChange={setDraft} disabled={disabled}/>
+    <div className="row wrap" style={{marginTop:10}}>
+      <button className="btn primary" disabled={!changed||disabled} onClick={()=>setEmblem(draft)}>حفظ الراية والشعار</button>
+      {changed && <button className="btn" onClick={()=>setDraft(v.realm.emblem)}>تراجع</button>}
+      {!changed && <span className="small muted" role="status">هذه هوية المملكة المحفوظة</span>}
+    </div>
+  </Section>;
 }
 
 const STYLE_DESC: Record<string, string> = {
