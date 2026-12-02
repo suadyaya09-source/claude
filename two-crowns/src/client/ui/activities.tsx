@@ -7,8 +7,8 @@
 import '../styles/activities.css';
 import { useState } from 'react';
 import { toast } from '../store';
-import { cancelOrder, order } from '../net';
-import { Section, Seg, useView } from './common';
+import { order } from '../net';
+import { CommandBox, Section, Seg, Sheet, useView } from './common';
 import { gold, num } from '../format';
 
 type Kind = 'visit' | 'expedition' | 'hunt' | 'festival' | 'summit' | 'humanitarian' | 'trade' | 'gift' | 'ruins';
@@ -39,13 +39,23 @@ function Glyph({ g }: { g: string }) {
   return <span className="act-glyph" aria-hidden>{g}</span>;
 }
 
+/** The same validated decree composer, with server-bound scene context. */
+function WrittenSceneOrder({ a, invitation = false }: { a: any; invitation?: boolean }) {
+  const v = useView();
+  const [open, setOpen] = useState(false);
+  return <>
+    <button className="btn block" disabled={v.me.ready} onClick={() => setOpen(true)}>{invitation ? 'اكتب ردّك على الدعوة' : 'اتخذ قرارًا بكلماتك'}</button>
+    <Sheet open={open} onClose={() => setOpen(false)} title={invitation ? 'ردّ مكتوب على الدعوة' : 'قرارك في ' + a.kindAr}>
+      <CommandBox key={a.id + ':' + v.meta.turn} activityId={a.id} onDone={() => setOpen(false)} />
+    </Sheet>
+  </>;
+}
+
 /** A shared scene: the crown picks its own part; the other crown's pick stays hidden until it is over. */
 export function ActivityScene({ a }: { a: any }) {
   const v = useView();
   const ready = v.me.ready;
-  const queued = v.me.orders.find((o) => o.action.t === 'activityChoice' && (o.action as any).id === a.id);
   const pick = (choice: string) => {
-    if (queued) cancelOrder(queued.oid);
     order({ t: 'activityChoice', id: a.id, choice });
     toast('سُجّل دورك في المشهد', 'good');
   };
@@ -77,6 +87,7 @@ export function ActivityScene({ a }: { a: any }) {
             ))}
           </div>
         )}
+        <WrittenSceneOrder a={a} />
         <div className="act-status small">
           <span className={a.myChoice ? 'good' : 'muted'}>{a.myChoice ? `دورك: ${a.myChoice}` : 'لم تختر دورك بعد'}</span>
           <span className={a.otherChose ? 'good' : 'muted'}>{a.otherChose ? `${pf ? 'اختارت' : 'اختار'} ${partner} ${pf ? 'دورها' : 'دوره'}` : `${partner} ${pf ? 'لم تختر' : 'لم يختر'} بعد`}</span>
@@ -104,6 +115,7 @@ function Invitation({ a }: { a: any }) {
           <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>
             <button className="btn primary small" disabled={ready} onClick={() => { order({ t: 'activityRespond', id: a.id, accept: true }); toast('قبلت الدعوة', 'good'); }}>قبول</button>
             <button className="btn small" disabled={ready} onClick={() => { order({ t: 'activityRespond', id: a.id, accept: false }); toast('اعتذرت عن الدعوة', 'info'); }}>اعتذار</button>
+            <WrittenSceneOrder a={a} invitation />
           </div>
         )}
       </div>
@@ -236,8 +248,6 @@ export function ActivitiesPanel() {
                       <div className="scene-choices" style={{ marginTop: 6 }}>
                         {a.options.map((o: any) => (
                           <button key={o.id} className={`choice ${a.myChoiceId === o.id ? 'on' : ''}`} disabled={v.me.ready} onClick={() => {
-                            const q = v.me.orders.find((x) => x.action.t === 'activityChoice' && (x.action as any).id === a.id);
-                            if (q) cancelOrder(q.oid);
                             order({ t: 'activityChoice', id: a.id, choice: o.id });
                           }}>
                             <span className="choice-letter">{a.myChoiceId === o.id ? '✓' : '·'}</span>
@@ -245,6 +255,7 @@ export function ActivitiesPanel() {
                           </button>
                         ))}
                       </div>
+                      <WrittenSceneOrder a={a} />
                     </details>
                   )}
                 </div>

@@ -20,6 +20,7 @@ import type { Store, RoomRow, SeatRow } from './store';
 import { AiService, type AiReply, type RoomHandle } from './ai/engine';
 import { fallbackReport, looksInformational } from './ai/digest';
 import { decreeRules, projectPreview, type Preview } from './decree';
+import { activityDecree, scopeActivityProposals } from './activity-decree';
 import type { CustomSpec } from '../sim/types';
 import { migrateState } from './migrate';
 
@@ -340,22 +341,37 @@ export class RoomManager {
         if (slot.ready) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أعلنت جاهزيتك؛ ألغِ الجاهزية لتعديل الأوامر' });
         // duplicate protection: same oid never applied twice (memory, state and database)
         if (slot.orders.some((o) => o.oid === m.oid) || st.processed.includes(m.oid)) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
-        if (slot.orders.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
+        // A new confirmed scene choice replaces the old one atomically, but
+        // only after validation and the durable order log have succeeded.
+        const sceneOrder = m.action.t === 'activityChoice' || m.action.t === 'activityRespond' ? m.action : null;
+        const replaces = sceneOrder ? slot.orders.filter((o) =>
+          (o.action.t === 'activityChoice' || o.action.t === 'activityRespond') &&
+          o.action.t === sceneOrder.t && o.action.id === sceneOrder.id) : [];
+        if (slot.orders.length - replaces.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
         const dry = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, m.action as any, true);
         if (!dry.ok) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: dry.msg });
         const fresh = await this.store.logOrder(room.code, m.oid, seat, st.turn, JSON.stringify(m.action));
         if (!fresh) return room.send(conn, { type: 'ack', oid: m.oid, ok: true, dup: true, msg: 'الأمر مسجّل مسبقًا' });
+        if (replaces.length) {
+          const old = new Set(replaces.map((o) => o.oid));
+          slot.orders = slot.orders.filter((o) => !old.has(o.oid));
+        }
         slot.orders.push({ oid: m.oid, action: m.action as any, submittedDay: st.day });
         room.send(conn, { type: 'ack', oid: m.oid, ok: true, msg: dry.msg });
         room.scheduleSave();
-        room.pushView(conn, 'order');
+        // The other crown sees only the "has chosen" flag in its own
+        // authorised view, never the private choice or written instruction.
+        if (sceneOrder) room.pushViews('order');
+        else room.pushView(conn, 'order');
         return;
       }
       case 'cancel': {
         if (slot.ready) return;
+        const cancelled = slot.orders.find((o) => o.oid === m.oid);
         slot.orders = slot.orders.filter((o) => o.oid !== m.oid);
         room.scheduleSave();
-        room.pushView(conn, 'order');
+        if (cancelled?.action.t === 'activityChoice' || cancelled?.action.t === 'activityRespond') room.pushViews('order');
+        else room.pushView(conn, 'order');
         return;
       }
       case 'command': {
@@ -363,6 +379,30 @@ export class RoomManager {
         // summit requests, and the creation of anything the ruler can imagine.
         const text = m.text;
         const rid = m.rid;
+        if (m.activityId !== undefined) {
+          const id = m.activityId;
+          const context = activityDecree(st, seat, id, text);
+          const base = { type: 'interpretation', rid, via: 'rules', understood: [], rejected: [], at: Date.now() };
+          const stale = { ...base, previews: [], answer: 'انتهى المشهد أو تغيّر الشهر؛ افتح المشهد الحالي واكتب قرارك من جديد.' };
+          if (!context) return room.send(conn, stale);
+          if (context.direct) return room.send(conn, { ...base, previews: [context.direct], answer: 'هذا هو الدور الذي فهمه الديوان من كلامك. راجعه واعتمده إن كان يطابق قصدك.' });
+          const fallback = () => ({ ...base, ...context.fallback() });
+          if (!this.ai.available()) return room.send(conn, fallback());
+          const turn = st.turn;
+          this.spawnAi(room, seat, async () => {
+            const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', context.prompt);
+            const live = room.state;
+            if (!live || live.turn !== turn || !activityDecree(live, seat, id, text)) return this.sendToSeat(room, seat, stale);
+            if (r.via !== 'ai') return this.sendToSeat(room, seat, { ...fallback(), note: r.note });
+            const previews = scopeActivityProposals(live, seat, id, r.proposals);
+            const hasScene = previews.some((p) => p.ok && (p.action.t === 'activityChoice' || p.action.t === 'activityRespond'));
+            this.sendToSeat(room, seat, {
+              ...base, via: 'ai', previews, costUsd: r.costUsd, note: r.note,
+              answer: [r.text, hasScene ? 'لم يُعتمد دورك بعد؛ راجع الأمر المقترح.' : 'لم يُعتمد دور في هذا المشهد. أي أوامر مستقلة مقترحة لا تغيّر دورك تلقائيًا.'].filter(Boolean).join('\n\n'),
+            });
+          }, () => room.state?.turn === turn ? fallback() : stale);
+          return;
+        }
         const rd = decreeRules(st, seat, text);
         const summitPreview = rd.previews.filter((p) => p.action.t === 'summit');
         // 1. "summon the council": every minister speaks (AI minutes, or the council's own counsel)

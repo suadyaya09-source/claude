@@ -245,7 +245,7 @@ function TurnBar({ openOrders, openDecree }: { openOrders: () => void; openDecre
         {conn !== 'open' && <span className="conn-warn" title="الاتصال بالخادم"><Icon.wifiOff /> <span className="hide-xs">يعاد الاتصال…</span></span>}
       </div>
       <div className="tb-actions">
-        {openDecree && <button className="btn icon ghost" onClick={openDecree} aria-label="مرسوم ملكي بنص حر" title="مرسوم ملكي"><Icon.quill /></button>}
+        {openDecree && <button className="btn ghost written-decree-btn" onClick={openDecree} aria-label="مرسوم ملكي بنص حر" title="اكتب أي أمر أو سؤال"><Icon.quill /><span>اكتب</span></button>}
         <button className="btn ghost orders-btn" onClick={openOrders} aria-label={`أوامر هذا الشهر: ${num(v.me.orders.length)}`}>
           <Icon.scroll />{v.me.orders.length > 0 && <span className="orders-count num">{num(v.me.orders.length)}</span>}
         </button>

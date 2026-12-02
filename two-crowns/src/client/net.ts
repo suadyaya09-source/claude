@@ -335,9 +335,9 @@ export function order(action: Action) {
 export function cancelOrder(oid: string) {
   send({ type: 'cancel', oid });
 }
-export function command(text: string): string {
+export function command(text: string, activityId?: number): string {
   const rid = newId('c');
-  send({ type: 'command', rid, text });
+  send({ type: 'command', rid, text, ...(activityId === undefined ? {} : { activityId }) });
   return rid;
 }
 export function decideCustom(decisionId: number, text: string): string {

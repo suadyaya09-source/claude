@@ -7,6 +7,8 @@ import { resolveTurn } from '../../src/sim/turn';
 import { Rng } from '../../src/sim/rng';
 import { activitiesStep, activitiesView, activityFromText, choicesFor } from '../../src/sim/activities';
 import { buildView } from '../../src/sim/view';
+import { activityDecree, scopeActivityProposals } from '../../src/server/activity-decree';
+import { clientMessage } from '../../src/server/protocol';
 import type { Action, GameState, Seat } from '../../src/sim/types';
 
 let oid = 0;
@@ -287,5 +289,61 @@ describe('reading the decree', () => {
     expect(read('أبي احتفال في العاصمة للناس')).toBeNull();
     expect(read('ارفع الضرائب')).toBeNull();
     expect(read('')).toBeNull();
+  });
+});
+
+
+describe('written shared-scene decisions', () => {
+  it('accepts Arabic text, scopes it to the role and only changes the world after approval', () => {
+    const { state: s } = game('written-scene');
+    rich(s);
+    order(s, 'saud', { t: 'activityPropose', kind: 'visit', scale: 'grand' });
+    resolveTurn(s);
+    const a = last(s);
+    const host = activityDecree(s, 'saud', a.id, 'أبي نروح السوق')!;
+    const guest = activityDecree(s, 'lina', a.id, 'أقبل الدعوة')!;
+    expect(host.direct?.action).toEqual({ t: 'activityChoice', id: a.id, choice: 'markets' });
+    expect(guest.direct?.action).toEqual({ t: 'activityRespond', id: a.id, accept: true });
+    expect(host.direct?.ok).toBe(true);
+    expect(guest.direct?.ok).toBe(true);
+    expect(a.choices).toEqual({});
+    expect(a.status).toBe('invited');
+    expect(activityDecree(s, 'saud', a.id, 'لا أريد مأدبة فاخرة')?.direct).toBeNull();
+    expect(activityDecree(s, 'saud', a.id, 'هل أقيم مأدبة فاخرة؟')?.direct).toBeNull();
+    expect(activityDecree(s, 'lina', a.id, 'جولة في الأسواق')?.direct).toBeNull();
+    expect(activityDecree(s, 'saud', a.id, 'أقبل الدعوة')?.direct).toBeNull();
+    expect(activityDecree(s, 'saud', a.id, 'أريد ابتكار مسابقة جديدة')?.fallback().answer).toContain('لم يحدد الديوان دورًا');
+    order(s, 'saud', host.direct!.action);
+    order(s, 'lina', guest.direct!.action);
+    order(s, 'lina', { t: 'activityChoice', id: a.id, choice: 'speech' });
+    resolveTurn(s);
+    expect(a.status).toBe('done');
+    expect(a.choices.saud).toBe('markets');
+    expect(a.choices.lina).toBe('speech');
+    expect(a.cost.saud).toBeGreaterThan(0);
+    expect(activityDecree(s, 'saud', a.id, 'مأدبة فاخرة')).toBeNull();
+  });
+  it('rejects cross-scene and cross-role proposals and conflicting choices', () => {
+    const { state: s } = game('written-scene-scope');
+    rich(s);
+    order(s, 'saud', { t: 'activityPropose', kind: 'visit', scale: 'modest' });
+    resolveTurn(s);
+    const a = last(s);
+    const preview = (action: Action) => ({ action, ok: true, msg: '' });
+    const p = preview({ t: 'activityChoice', id: a.id, choice: 'markets' });
+    expect(scopeActivityProposals(s, 'saud', a.id, [
+      p, p, preview({ t: 'activityChoice', id: a.id + 1, choice: 'markets' }),
+      preview({ t: 'activityChoice', id: a.id, choice: 'speech' }),
+      preview({ t: 'activityRespond', id: a.id, accept: true }),
+    ]).map((x) => x.action)).toEqual([p.action]);
+    expect(scopeActivityProposals(s, 'saud', a.id, [
+      p, preview({ t: 'activityChoice', id: a.id, choice: 'lavish' }),
+    ])).toEqual([]);
+    expect(a.choices).toEqual({});
+  });
+  it('accepts optional scene context on the existing WebSocket protocol', () => {
+    expect(clientMessage.safeParse({ type: 'command', rid: 'scene_123', activityId: 1, text: 'جولة في الأسواق' }).success).toBe(true);
+    expect(clientMessage.safeParse({ type: 'command', rid: 'scene_123', text: 'تقرير العالم' }).success).toBe(true);
+    expect(clientMessage.safeParse({ type: 'command', rid: 'scene_123', activityId: 'other', text: 'جولة' }).success).toBe(false);
   });
 });

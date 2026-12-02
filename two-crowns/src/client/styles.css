@@ -821,3 +821,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--gold); }
 .intro-dots i.on { background: var(--gold); }
 .choice.on { border-color: var(--gold); background: var(--gold-faint); }
 .screen-loading { display: flex; justify-content: center; padding: 48px 0; }
+
+/* Keep the free-text command visible without crowding the turn strip. */
+.written-decree-btn { gap: 4px; padding-inline: 8px; white-space: nowrap; flex: none; color: var(--gold-hi); }
+.written-decree-btn svg { width: 18px; height: 18px; }
+@media (max-width: 340px) { .written-decree-btn svg { display: none; } .written-decree-btn { padding-inline: 6px; } }

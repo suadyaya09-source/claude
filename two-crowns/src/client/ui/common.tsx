@@ -167,16 +167,22 @@ export function OrdersPanel() {
 }
 
 /** Free-text royal command: interpreted into real, validated actions. */
-export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: string }) {
+export function CommandBox({ onDone, preset, activityId }: { onDone?: () => void; preset?: string; activityId?: number }) {
   const [text, setText] = useState(preset ?? '');
   const [rid, setRid] = useState<string | null>(null);
   const interp = useApp((s) => (rid ? s.interps[rid] : undefined));
   const ai = useApp((s) => s.aiAssist);
+  const ready = useApp((s) => !!s.view?.me.ready || !!s.view?.meta.over);
+  const connected = useApp((s) => s.conn === 'open');
+  const turn = useApp((s) => s.view?.meta.turn);
+  const [requestTurn, setRequestTurn] = useState<number | undefined>(turn);
+  const stale = rid !== null && requestTurn !== turn;
   const submit = (t: string) => {
     const s = t.trim();
     if (!s) return;
     setText(s);
-    setRid(command(s));
+    setRequestTurn(turn);
+    setRid(command(s, activityId));
   };
   useEffect(() => {
     if (preset) submit(preset);
@@ -185,24 +191,25 @@ export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: s
   return (
     <div className="col">
       <div className="parchment">
-        <div className="title" style={{ fontSize: '1.2rem', marginBottom: 6 }}>المرسوم الملكي</div>
-        <textarea className="textarea" placeholder="اكتب أمرك أو سؤالك بالعربية أو باللهجة… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة — أو: وش أوضاع العالم وأعطني تقرير عن أحداث المملكة" value={text} onChange={(e) => setText(e.target.value)} dir="rtl" />
-        <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+        <div className="title" style={{ fontSize: '1.2rem', marginBottom: 6 }}>{activityId === undefined ? 'المرسوم الملكي' : 'قرارك المكتوب في المشهد'}</div>
+        <textarea className="textarea" maxLength={2000} aria-label={activityId === undefined ? 'اكتب مرسومك الملكي' : 'اكتب قرارك في المشهد'} placeholder={activityId === undefined ? 'اكتب أمرك أو سؤالك بالعربية أو باللهجة… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة — أو: وش أوضاع العالم وأعطني تقرير عن أحداث المملكة' : 'وش تبي تسوي؟ اكتب قرارك أو اقتراحك بكلماتك، ولا يلزم أن تختار أحد الأزرار…'} value={text} onChange={(e) => { setText(e.target.value); setRid(null); }} dir="rtl" />
+        {activityId === undefined && <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
           {['تقرير شامل عن أوضاع المملكة والعالم', 'ما أخطر ما يواجهنا الآن؟', 'اقترح خطة لتحسين الخزينة'].map((p) => (
-            <button key={p} className="btn small ghost" onClick={() => submit(p)}>{p}</button>
+            <button key={p} className="btn small ghost" disabled={!connected} onClick={() => submit(p)}>{p}</button>
           ))}
-        </div>
+        </div>}
         <div className="row between" style={{ marginTop: 8 }}>
           <span className="muted small">{ai ? 'يجيب الكاتب الذكي من أرقام الديوان، ولا يُنفَّذ أمر إلا بموافقتك' : 'يفسّر الديوان الأمر ويجيب من سجلاته وفق ما تملكه المملكة فعلًا'}</span>
-          <button className="btn primary small" disabled={!text.trim()} onClick={() => submit(text)}>
-            عرض على الديوان
+          <button className="btn primary small" disabled={!text.trim() || !connected} onClick={() => submit(text)}>
+            {rid && !interp ? 'إعادة الطلب' : 'عرض على الديوان'}
           </button>
         </div>
       </div>
-      {rid && !interp && (
+      {stale && <div className="muted small">تغيّر الشهر. اعرض نصّك على الديوان من جديد قبل الاعتماد.</div>}
+      {rid && !interp && !stale && (
         <div className="row"><div className="spinner" /> <span className="muted">الديوان يقرأ المرسوم…</span></div>
       )}
-      {interp && (
+      {interp && !stale && (
         <div className="panel col">
           {interp.answer && (
             <div>
@@ -235,6 +242,7 @@ export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: s
           {interp.previews.some((p) => p.ok && !p.plan) && (
             <button
               className="btn primary"
+              disabled={ready || !connected || stale}
               onClick={() => {
                 const list = interp.previews.filter((p) => p.ok && !p.plan);
                 for (const p of list) order(p.action);
@@ -244,10 +252,10 @@ export function CommandBox({ onDone, preset }: { onDone?: () => void; preset?: s
                 onDone?.();
               }}
             >
-              اعتماد المرسوم
+              {activityId === undefined ? 'اعتماد المرسوم' : 'اعتماد القرار المكتوب'}
             </button>
           )}
-          {ai && (
+          {ai && activityId === undefined && (
             <div style={{ marginTop: 8 }}>
               <div className="h3">متابعة الحديث مع كاتب الديوان</div>
               <AiChat persona="scribe" compact after={interp.at ?? Date.now()} placeholder="اسأل سؤالًا تابعًا أو اطلب تعديلًا…" />

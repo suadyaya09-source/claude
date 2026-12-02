@@ -164,7 +164,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('lobbyReady'), ready: z.boolean() }),
   z.object({ type: z.literal('order'), oid, action: actionSchema }),
   z.object({ type: z.literal('cancel'), oid }),
-  z.object({ type: z.literal('command'), rid: oid, text: z.string().min(1).max(2000) }),
+  z.object({ type: z.literal('command'), rid: oid, text: z.string().min(1).max(2000), activityId: id.optional() }),
   z.object({ type: z.literal('decideCustom'), rid: oid, decisionId: id, text: z.string().min(1).max(2000) }),
   z.object({ type: z.literal('ready'), ready: z.boolean(), turn: z.number().int() }),
   z.object({ type: z.literal('letter'), cid: oid, text: z.string().min(1).max(4000), kind: z.enum(['letter', 'meeting']).default('letter') }),
