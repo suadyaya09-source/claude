@@ -1,0 +1,118 @@
+{
+  "base": "https://two-crowns.onrender.com",
+  "at": "2026-12-02T17:12:15.484Z",
+  "note": "Automated browser agents with emulated phones; not human players and not physical iPhones.",
+  "metrics": {
+    "firstDecisionSeconds": 1.9,
+    "firstDecisionTaps": 8,
+    "firstDecisionHow": "gave a royal order in own words",
+    "briefingSummaryWords": 13,
+    "briefingTotalWords": 79,
+    "monthsObserved": 8,
+    "decisionScenesSeen": 7,
+    "distinctDecisionScenes": 7,
+    "monthsWithoutAScene": 1,
+    "avgBriefingItems": 3
+  },
+  "flows": [
+    {
+      "name": "end the month",
+      "ok": true,
+      "taps": 1,
+      "seconds": 1.9,
+      "note": ""
+    },
+    {
+      "name": "summon a minister by name of office",
+      "ok": true,
+      "taps": 5,
+      "seconds": 5.8,
+      "note": "فارس"
+    },
+    {
+      "name": "design a royal creation in plain words and seal it",
+      "ok": true,
+      "taps": 5,
+      "seconds": 7.3,
+      "note": ""
+    },
+    {
+      "name": "open the city and see real buildings",
+      "ok": true,
+      "taps": 2,
+      "seconds": 5.3,
+      "note": ""
+    },
+    {
+      "name": "open the shared palace",
+      "ok": true,
+      "taps": 2,
+      "seconds": 0.4,
+      "note": ""
+    },
+    {
+      "name": "set a standing policy (pay soldiers automatically)",
+      "ok": true,
+      "taps": 3,
+      "seconds": 0.9,
+      "note": ""
+    }
+  ],
+  "errors": [],
+  "months": [
+    {
+      "month": "شباط ٧٤٥ · الشتاء",
+      "items": 3,
+      "scenes": [
+        "قافلة إلى بلاد بعيدة"
+      ]
+    },
+    {
+      "month": "آذار ٧٤٥ · الربيع",
+      "items": 3,
+      "scenes": [
+        "الجفاف يدخل عامه الثاني"
+      ]
+    },
+    {
+      "month": "نيسان ٧٤٥ · الربيع",
+      "items": 4,
+      "scenes": [
+        "إنذار من إمبراطورية الأرجوان"
+      ]
+    },
+    {
+      "month": "أيار ٧٤٥ · الربيع",
+      "items": 3,
+      "scenes": [
+        "ابن العم يطلب ولاية"
+      ]
+    },
+    {
+      "month": "حزيران ٧٤٥ · الصيف",
+      "items": 2,
+      "scenes": []
+    },
+    {
+      "month": "تموز ٧٤٥ · الصيف",
+      "items": 3,
+      "scenes": [
+        "شاعر يطلب رعاية العرش"
+      ]
+    },
+    {
+      "month": "آب ٧٤٥ · الصيف",
+      "items": 3,
+      "scenes": [
+        "ضابط شاب يعرض خطة"
+      ]
+    },
+    {
+      "month": "أيلول ٧٤٥ · الخريف",
+      "items": 3,
+      "scenes": [
+        "حريق في سوق العاصمة"
+      ]
+    }
+  ]
+}
