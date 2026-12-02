@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { getState, setState, useApp, toast } from '../store';
-import { order, command, cancelOrder } from '../net';
+import { order, command, cancelOrder, decideCustom } from '../net';
 import type { Action } from '../../sim/types';
 import { sfx } from '../audio';
 import { num } from '../format';
@@ -167,7 +167,8 @@ export function OrdersPanel() {
 }
 
 /** Free-text royal command: interpreted into real, validated actions. */
-export function CommandBox({ onDone, preset, activityId }: { onDone?: () => void; preset?: string; activityId?: number }) {
+export function CommandBox({ onDone, preset, activityId, decisionId }: { onDone?: () => void; preset?: string; activityId?: number; decisionId?: number }) {
+  const contextual = activityId !== undefined || decisionId !== undefined;
   const [text, setText] = useState(preset ?? '');
   const [rid, setRid] = useState<string | null>(null);
   const interp = useApp((s) => (rid ? s.interps[rid] : undefined));
@@ -182,7 +183,7 @@ export function CommandBox({ onDone, preset, activityId }: { onDone?: () => void
     if (!s) return;
     setText(s);
     setRequestTurn(turn);
-    setRid(command(s, activityId));
+    setRid(decisionId === undefined ? command(s, activityId) : decideCustom(decisionId, s));
   };
   useEffect(() => {
     if (preset) submit(preset);
@@ -191,9 +192,9 @@ export function CommandBox({ onDone, preset, activityId }: { onDone?: () => void
   return (
     <div className="col">
       <div className="parchment">
-        <div className="title" style={{ fontSize: '1.2rem', marginBottom: 6 }}>{activityId === undefined ? 'المرسوم الملكي' : 'قرارك المكتوب في المشهد'}</div>
-        <textarea className="textarea" maxLength={2000} aria-label={activityId === undefined ? 'اكتب مرسومك الملكي' : 'اكتب قرارك في المشهد'} placeholder={activityId === undefined ? 'اكتب أمرك أو سؤالك بالعربية أو باللهجة… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة — أو: وش أوضاع العالم وأعطني تقرير عن أحداث المملكة' : 'وش تبي تسوي؟ اكتب قرارك أو اقتراحك بكلماتك، ولا يلزم أن تختار أحد الأزرار…'} value={text} onChange={(e) => { setText(e.target.value); setRid(null); }} dir="rtl" />
-        {activityId === undefined && <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+        <div className="title" style={{ fontSize: '1.2rem', marginBottom: 6 }}>{!contextual ? 'المرسوم الملكي' : 'قرارك المكتوب في المشهد'}</div>
+        <textarea className="textarea" maxLength={2000} aria-label={!contextual ? 'اكتب مرسومك الملكي' : 'اكتب قرارك في المشهد'} placeholder={!contextual ? 'اكتب أمرك أو سؤالك بالعربية أو باللهجة… مثلًا: ارفع المكوس إلى ١٠٪ وجنّد ألفي فارس في العاصمة — أو: وش أوضاع العالم وأعطني تقرير عن أحداث المملكة' : 'وش تبي تسوي؟ اكتب قرارك أو اقتراحك بكلماتك، ولا يلزم أن تختار أحد الأزرار…'} value={text} onChange={(e) => { setText(e.target.value); setRid(null); }} dir="rtl" />
+        {!contextual && <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
           {['تقرير شامل عن أوضاع المملكة والعالم', 'ما أخطر ما يواجهنا الآن؟', 'اقترح خطة لتحسين الخزينة'].map((p) => (
             <button key={p} className="btn small ghost" disabled={!connected} onClick={() => submit(p)}>{p}</button>
           ))}
@@ -252,10 +253,10 @@ export function CommandBox({ onDone, preset, activityId }: { onDone?: () => void
                 onDone?.();
               }}
             >
-              {activityId === undefined ? 'اعتماد المرسوم' : 'اعتماد القرار المكتوب'}
+              {decisionId !== undefined ? 'اعتماد هذا القرار' : !contextual ? 'اعتماد المرسوم' : 'اعتماد القرار المكتوب'}
             </button>
           )}
-          {ai && activityId === undefined && (
+          {ai && !contextual && (
             <div style={{ marginTop: 8 }}>
               <div className="h3">متابعة الحديث مع كاتب الديوان</div>
               <AiChat persona="scribe" compact after={interp.at ?? Date.now()} placeholder="اسأل سؤالًا تابعًا أو اطلب تعديلًا…" />

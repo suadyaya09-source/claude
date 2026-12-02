@@ -11,7 +11,7 @@ import { buildView } from '../sim/view';
 import { buildChapter, type Chapter } from '../sim/story';
 import { applyAction } from '../sim/actions';
 import { sendLetter } from '../sim/bilateral';
-import { interpretCommand, interpretDecision } from '../sim/command';
+import { interpretCommand } from '../sim/command';
 import { DIFFICULTY } from '../sim/constants';
 import { Rng } from '../sim/rng';
 import { STATE_VERSION, type GameState, type Seat, type Settings } from '../sim/types';
@@ -21,6 +21,7 @@ import { AiService, type AiReply, type RoomHandle } from './ai/engine';
 import { fallbackReport, looksInformational } from './ai/digest';
 import { decreeRules, projectPreview, type Preview } from './decree';
 import { activityDecree, scopeActivityProposals } from './activity-decree';
+import { decisionDecree, scopeDecisionProposals } from './decision-decree';
 import type { CustomSpec } from '../sim/types';
 import { migrateState } from './migrate';
 
@@ -344,9 +345,11 @@ export class RoomManager {
         // A new confirmed scene choice replaces the old one atomically, but
         // only after validation and the durable order log have succeeded.
         const sceneOrder = m.action.t === 'activityChoice' || m.action.t === 'activityRespond' ? m.action : null;
-        const replaces = sceneOrder ? slot.orders.filter((o) =>
-          (o.action.t === 'activityChoice' || o.action.t === 'activityRespond') &&
-          o.action.t === sceneOrder.t && o.action.id === sceneOrder.id) : [];
+        const decisionOrder = m.action.t === 'decide' ? m.action : null;
+        const replaces = slot.orders.filter((o) =>
+          (sceneOrder !== null && (o.action.t === 'activityChoice' || o.action.t === 'activityRespond') &&
+            o.action.t === sceneOrder.t && o.action.id === sceneOrder.id) ||
+          (decisionOrder !== null && o.action.t === 'decide' && o.action.decisionId === decisionOrder.decisionId));
         if (slot.orders.length - replaces.length >= 60) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: 'أوامر كثيرة لهذا الشهر' });
         const dry = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, m.action as any, true);
         if (!dry.ok) return room.send(conn, { type: 'ack', oid: m.oid, ok: false, msg: dry.msg });
@@ -512,16 +515,25 @@ export class RoomManager {
         return;
       }
       case 'decideCustom': {
-        const d = st.decisions.find((x) => x.id === m.decisionId && x.faction === slot.faction && !x.resolved);
-        if (!d) return room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: [], rejected: ['لا قرار معلّق بهذا الرقم'], previews: [] });
-        const r = interpretDecision(st, seat, d, m.text);
-        const previews: { action: any; ok: boolean; msg: string }[] = [];
-        if (r.option) previews.push({ action: { t: 'decide', decisionId: d.id, option: r.option, custom: m.text.slice(0, 2000) }, ok: true, msg: r.note });
-        for (const a of r.extra.actions) {
-          const p = applyAction(st, new Rng([1, 2, 3, 4]), slot.faction, a, true);
-          previews.push({ action: a, ok: p.ok, msg: p.msg });
-        }
-        room.send(conn, { type: 'interpretation', rid: m.rid, via: 'rules', understood: r.option ? [r.note] : [], rejected: r.option ? r.extra.rejected : [r.note], previews });
+        const { decisionId: id, text, rid } = m;
+        const context = decisionDecree(st, seat, id, text);
+        const base = { type: 'interpretation', rid, via: 'rules', understood: [], rejected: [], at: Date.now() };
+        const stale = { ...base, previews: [], answer: 'تغيّرت المسألة أو انتهى الشهر؛ اكتب قرارك من المشهد الحالي.' };
+        if (!context) return room.send(conn, stale);
+        if (context.direct?.length) return room.send(conn, { ...base, previews: context.direct, answer: 'هذا هو المسار الذي طلبته. راجعه واعتمده إن كان يطابق قصدك.' });
+        const fallback = () => ({ ...base, ...context.fallback() });
+        if (!this.ai.available()) return room.send(conn, fallback());
+        const turn = st.turn;
+        this.spawnAi(room, seat, async () => {
+          const reply = await this.ai.chat(this.handleOf(room), seat, 'scribe', context.prompt);
+          const live = room.state;
+          if (!live || live.turn !== turn || !decisionDecree(live, seat, id, text)) return this.sendToSeat(room, seat, stale);
+          if (reply.via !== 'ai') return this.sendToSeat(room, seat, { ...fallback(), note: reply.note });
+          const previews = scopeDecisionProposals(live, seat, id, text, reply.proposals);
+          const hasDecision = previews.some((p) => p.ok && p.action.t === 'decide');
+          this.sendToSeat(room, seat, { ...base, via: 'ai', previews, note: reply.note, costUsd: reply.costUsd,
+            answer: [reply.text, hasDecision ? 'لم يُعتمد قرارك بعد.' : 'لم يُحسم هذا الحدث. الأوامر المستقلة لا تحسمه تلقائيًا.'].filter(Boolean).join('\n\n') });
+        }, () => room.state?.turn === turn ? fallback() : stale);
         return;
       }
       case 'ready': {
