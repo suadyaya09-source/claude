@@ -22,6 +22,7 @@ import { fallbackReport, looksInformational } from './ai/digest';
 import { decreeRules, projectPreview, type Preview } from './decree';
 import { activityDecree, scopeActivityProposals } from './activity-decree';
 import { decisionDecree, scopeDecisionProposals } from './decision-decree';
+import { reconcilePreviews } from './royal-intent';
 import type { CustomSpec } from '../sim/types';
 import { migrateState } from './migrate';
 
@@ -422,14 +423,15 @@ export class RoomManager {
           this.spawnAi(room, seat, async () => {
             const r = await this.ai.chat(this.handleOf(room), seat, 'scribe', text);
             const aiOk = r.via === 'ai';
-            let previews: Preview[] = aiOk ? r.proposals : rd.previews;
-            // a creation (or adventure, ambition, routine) is never lost: if the model only talked, the simulation's own reading is offered
-            if (aiOk && rd.designs.length && !previews.some((p) => p.action.t === 'customFound')) previews = [...previews, ...rd.previews.filter((p) => p.action.t === 'customFound')];
-            if (aiOk) for (const p of rd.previews) if (['activityPropose', 'ambitionSet', 'setStanding'].includes(p.action.t) && !previews.some((q) => q.action.t === p.action.t)) previews = [...previews, p];
+            const combined = aiOk ? reconcilePreviews(r.proposals, rd.info ? [] : rd.previews) : {previews: rd.previews, recovered:false};
+            const previews: Preview[] = combined.previews;
+            const recovered = combined.recovered ? rd.answer : undefined;
+            const noAction = !rd.info && !previews.some(p=>p.ok) && r.proposals.length > 0;
+            const response = [rd.impossible, noAction ? 'فهم الديوان غايتك، لكن لا توجد خطوة صالحة للاعتماد في هذه الخطة. يمكن تعديلها دون فرض قرار أو نتيجة.' : r.text, recovered, noAction ? rd.answer : undefined].filter(Boolean).join('\n\n');
             this.sendToSeat(room, seat, {
               type: 'interpretation', rid, persona: 'scribe', via: aiOk ? 'ai' : 'rules',
               understood: aiOk ? [] : rd.interp.understood, rejected: aiOk || rd.info || rd.designs.length ? [] : rd.interp.rejected,
-              previews, answer: aiOk ? [rd.impossible, r.text].filter(Boolean).join('\n\n') : rd.answer ?? r.text, note: r.note, costUsd: r.costUsd, at: Date.now(), summon: rd.summon ?? null,
+              previews, answer: aiOk ? response : rd.answer ?? r.text, note: r.note, costUsd: r.costUsd, at: Date.now(), summon: rd.summon ?? null,
             });
           }, () => ({ type: 'interpretation', rid, via: 'rules', understood: rd.interp.understood, rejected: rd.interp.rejected, previews: rd.previews, answer: rd.answer, at: Date.now() }));
           return;

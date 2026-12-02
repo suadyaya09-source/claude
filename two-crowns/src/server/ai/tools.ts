@@ -8,6 +8,7 @@ import type { Action, GameState, Seat } from '../../sim/types';
 import type { PlayerView } from '../../sim/view';
 import { applyAction } from '../../sim/actions';
 import { Rng } from '../../sim/rng';
+import { normalizeAr } from '../../sim/command';
 import { actionSchema } from '../protocol';
 import { planFor, type CustomPlan } from '../../sim/custom';
 import { BUILDINGS, CUSTOM_CATEGORIES, CUSTOM_KINDS, CUSTOM_OPS, CUSTOM_SCALES, EFFECT_TARGETS, GROUPS, type CustomCategory } from '../../sim/types';
@@ -57,7 +58,7 @@ export const TOOL_DEFS = {
   find_province: fn('find_province', 'Details of one province by id or name (ours in full, others as far as we know).', { query: { type: 'string' } }),
   find_realm: fn('find_realm', 'What we know about one realm by id, name or ruler name.', { query: { type: 'string' } }),
   find_person: fn('find_person', 'What we know about one person (our court, foreign rulers, the other crown) by id or name.', { query: { type: 'string' } }),
-  propose_orders: fn('propose_orders', "Validate concrete orders and present them to the ruler for confirmation. Nothing is executed until the ruler confirms; orders take effect when the month is resolved. Use exact ids from the reports. Fill unused fields with null. Rates are fractions (0.12 = 12%). Spending level 1 = normal (0..2). For transfer/aid 'to' is 'saud' or 'lina'; for loan 'lender' is 'merchants' or a realm id. Shared adventures with the other crown: activityPropose {kind: visit|expedition|hunt|festival|summit|humanitarian|trade|gift|ruins, place?, scale: modest|grand, note} (the other crown must accept). Ambitions: ambitionSet {text (the ruler's words), kind: learning|trade|poverty|navy|capital|federation|diplomacy|army|peace|wealth|expansion|faith|restore|empire, shared}. Standing routine: setStanding {reserve, payArmy, foodBelow, foodBudget, continueWorks, keepTreaties, reportSuspicious} (only the fields to change). mentor {char}; delegate {armyId, on}; mysteryInvestigate {id, method: audit|witness|spy|interrogate, suspect?}; mysteryAccuse {id, suspect}.", {
+  propose_orders: fn('propose_orders', "Validate concrete orders and present them to the ruler for confirmation. Nothing is executed until the ruler confirms; orders take effect when the month is resolved. Use exact ids from the reports. For envoy target is a numeric realm id (NOT to); for gift/propose to is a realm id written as a string. For activityPropose kind is REQUIRED; scale modest is a safe default, and place may be null. When a tool reports a missing field, correct it and call again. Never claim an invalid order is ready. Fill unused fields with null. Rates are fractions (0.12 = 12%). Spending level 1 = normal (0..2). For transfer/aid 'to' is 'saud' or 'lina'; for loan 'lender' is 'merchants' or a realm id. Shared adventures with the other crown: activityPropose {kind: visit|expedition|hunt|festival|summit|humanitarian|trade|gift|ruins, place?, scale: modest|grand, note} (the other crown must accept). Ambitions: ambitionSet {text (the ruler's words), kind: learning|trade|poverty|navy|capital|federation|diplomacy|army|peace|wealth|expansion|faith|restore|empire, shared}. Standing routine: setStanding {reserve, payArmy, foodBelow, foodBudget, continueWorks, keepTreaties, reportSuspicious} (only the fields to change). mentor {char}; delegate {armyId, on}; mysteryInvestigate {id, method: audit|witness|spy|interrogate, suspect?}; mysteryAccuse {id, suspect}.", {
     orders: { type: 'array', maxItems: 8, items: { type: 'object', additionalProperties: false, required: Object.keys(ORDER_PROPS), properties: ORDER_PROPS } },
     rationale: { type: 'string' },
   }),
@@ -93,12 +94,47 @@ export interface Proposal {
 }
 
 /** Turn the model's flat, nullable order object into a protocol action. */
-export function toAction(raw: Record<string, unknown>): unknown {
+export function toAction(raw: Record<string, unknown>, view?: PlayerView): unknown {
   const o: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) if (v !== null && v !== undefined) o[k] = v;
   if (o.t === 'setPolicy' && typeof o.value === 'string') o.value = o.value === 'true' ? true : o.value === 'false' ? false : o.value;
   if (typeof o.lender === 'string' && /^\d+$/.test(o.lender)) o.lender = Number(o.lender);
-  if (typeof o.to === 'string' && /^\d+$/.test(o.to)) o.to = Number(o.to);
+  const idFields = ['province','armyId','target','a','b','char','loanId','treatyId','missionId','decisionId','warId','projectId','proposalId','reportId','id','place','suspect'];
+  const numericId = (v: unknown) => typeof v === 'string' && /^#?\d+$/.test(normalizeAr(v)) ? Number(normalizeAr(v).replace(/^#/,'')) : v;
+  for (const k of idFields) if (k in o) o[k]=numericId(o[k]);
+  if ('to' in o && o.t !== 'transfer' && o.t !== 'aid') o.to=numericId(o.to);
+  if (view) {
+    const partner=view.partner;
+    const namedRealm = (v: unknown) => {
+      if(typeof v!=='string')return v;
+      const n=normalizeAr(v).replace(/^(?:الملك|الملكه)\s+/, '');
+      if(n==='lina'||n==='saud'||n==='لينا'||n==='سعود'||n==='التاج الاخر') {
+        const target=n==='lina'||n==='لينا'?'lina':n==='saud'||n==='سعود'?'saud':partner.seat;
+        return target===view.me.seat?view.me.faction:partner.faction;
+      }
+      const hits=view.factions.filter(f=>[f.name,f.short,f.ruler].some(s=>normalizeAr(s||'')===n));
+      return hits.length===1?hits[0].id:v;
+    };
+    if(['envoy','denounce','embargo','declareWar','demand','spy'].includes(String(o.t))) {
+      const v=o.target??o.to;
+      if(v!==undefined)o.target=namedRealm(numericId(v));
+    }
+    if(['gift','propose'].includes(String(o.t))) {
+      const v=o.to??o.target;
+      if(v!==undefined)o.to=namedRealm(numericId(v));
+    }
+    if(['transfer','aid'].includes(String(o.t))) {
+      const v=o.to??o.target;
+      const n=typeof v==='string'?normalizeAr(v).replace(/^(?:الملك|الملكه)\s+/,''):v;
+      if(n==='لينا'||n==='lina')o.to='lina';
+      else if(n==='سعود'||n==='saud')o.to='saud';
+      else if(n==='التاج الاخر'||numericId(v)===partner.faction)o.to=partner.seat;
+    }
+  }
+  if(o.t==='activityPropose') {
+    if(o.kind===undefined && typeof o.ptype==='string')o.kind=o.ptype;
+    if(o.scale===undefined)o.scale='modest';
+  }
   if (o.t === 'setStanding') {
     const policy: Record<string, unknown> = {};
     for (const k of ['reserve', 'payArmy', 'foodBelow', 'foodBudget', 'continueWorks', 'keepTreaties', 'reportSuspicious']) if (k in o) { policy[k] = o[k]; delete o[k]; }
@@ -124,9 +160,10 @@ export function validateOrders(ctx: ToolContext, orders: Record<string, unknown>
   const fid = st.players[ctx.seat].faction;
   const out: Proposal[] = [];
   for (const raw of orders.slice(0, 8)) {
-    const parsed = actionSchema.safeParse(toAction(raw));
+    const parsed = actionSchema.safeParse(toAction(raw, ctx.view()));
     if (!parsed.success) {
-      out.push({ action: raw as any, ok: false, msg: `أمر غير مكتمل أو غير صالح (${String(raw.t)})` });
+      const fields=parsed.error.issues.map(i=>i.path.join('.')||'نوع الأمر').filter(Boolean);
+      out.push({ action: raw as any, ok: false, msg: 'يحتاج الأمر إلى استكمال: '+[...new Set(fields)].join('، ')+'؛ أعد اقتراحه بالبيانات الصحيحة.' });
       continue;
     }
     const a = parsed.data as Action;
@@ -136,7 +173,9 @@ export function validateOrders(ctx: ToolContext, orders: Record<string, unknown>
     }
     // the simulation decides whether the realm can actually do this (dry run, no change)
     const r = applyAction(st, new Rng([1, 2, 3, 4]), fid, a, true);
-    out.push({ action: a, ok: r.ok, msg: r.msg });
+    const target = a.t==='envoy' ? st.factions[a.target] : undefined;
+    const label = target ? 'إيفاد سفير إلى '+target.name+'؛ كلفته '+Math.round(60*st.factions[fid].priceLevel)+' دينار لمدة ٦ أشهر.' : '';
+    out.push({ action: a, ok: r.ok, msg: r.msg || (r.ok ? label || 'أمر صالح؛ سيُنفّذ بعد الاعتماد عند انتهاء الشهر.' : 'تعذّر تنفيذ الأمر في الظروف الحالية.') });
   }
   return out;
 }
@@ -171,7 +210,11 @@ export function runTool(ctx: ToolContext, name: string, argsJson: string): strin
     case 'propose_orders': {
       if (!ctx.allow && ctx.allow !== null) return 'لا يحق لك اقتراح أوامر';
       const res = validateOrders(ctx, Array.isArray(args.orders) ? args.orders : []);
-      for (const r of res) if (!ctx.proposals.some((p) => JSON.stringify(p.action) === JSON.stringify(r.action))) ctx.proposals.push(r);
+      for (const r of res) {
+        if(r.ok) ctx.proposals.splice(0,ctx.proposals.length,...ctx.proposals.filter(p=>p.ok||p.action.t!==r.action.t||!p.msg.startsWith('يحتاج الأمر إلى استكمال')));
+        if (!ctx.proposals.some((p) => JSON.stringify(p.action) === JSON.stringify(r.action))) ctx.proposals.push(r);
+      }
+      ctx.proposals.sort((a,b)=>Number(b.ok)-Number(a.ok));
       ctx.proposals.splice(10);
       return res.map((r, i) => `${i + 1}. ${r.ok ? 'صالح، بانتظار موافقة العاهل' : 'مرفوض'}: ${r.msg}`).join('\n') || 'لم تُقدَّم أوامر';
     }

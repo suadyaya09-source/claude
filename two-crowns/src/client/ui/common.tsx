@@ -171,7 +171,10 @@ export function CommandBox({ onDone, preset, activityId, decisionId }: { onDone?
   const contextual = activityId !== undefined || decisionId !== undefined;
   const [text, setText] = useState(preset ?? '');
   const [rid, setRid] = useState<string | null>(null);
+  const [excluded, setExcluded] = useState<number[]>([]);
   const interp = useApp((s) => (rid ? s.interps[rid] : undefined));
+  const selectable = (interp?.previews ?? []).filter(p=>!p.plan);
+  const selected = selectable.filter((p,i)=>p.ok&&!excluded.includes(i));
   const ai = useApp((s) => s.aiAssist);
   const ready = useApp((s) => !!s.view?.me.ready || !!s.view?.meta.over);
   const connected = useApp((s) => s.conn === 'open');
@@ -182,6 +185,7 @@ export function CommandBox({ onDone, preset, activityId, decisionId }: { onDone?
     const s = t.trim();
     if (!s) return;
     setText(s);
+    setExcluded([]);
     setRequestTurn(turn);
     setRid(decisionId === undefined ? command(s, activityId) : decideCustom(decisionId, s));
   };
@@ -234,18 +238,19 @@ export function CommandBox({ onDone, preset, activityId, decisionId }: { onDone?
             </button>
           )}
           {interp.previews.filter((p) => p.plan).map((p, i) => <ProjectCard key={`pc${i}`} preview={p} />)}
-          {interp.previews.filter((p) => !p.plan).map((p, i) => (
-            <div key={i} className="item" style={{ alignItems: 'center' }}>
-              <span className={p.ok ? 'good' : 'bad'}>{p.ok ? '✦' : '✕'}</span>
+          {selectable.map((p, i) => (
+            <label key={i} className="item" style={{ alignItems: 'center', cursor:p.ok?'pointer':'default' }}>
+              {p.ok ? <input type="checkbox" aria-label={'اعتماد الخطوة '+num(i+1)} checked={!excluded.includes(i)} onChange={e=>setExcluded(xs=>e.target.checked?xs.filter(x=>x!==i):[...xs,i])} disabled={ready||!connected}/> : <span className="bad">✕</span>}
               <span className="grow small">{p.msg}</span>
-            </div>
+            </label>
           ))}
-          {interp.previews.some((p) => p.ok && !p.plan) && (
+          {selectable.some(p=>p.ok) && <div className="small muted">اختر الخطوات التي تريدها فقط؛ الاعتماد لا يعني نجاحها المضمون.</div>}
+          {selectable.some(p=>p.ok) && (
             <button
               className="btn primary"
-              disabled={ready || !connected || stale}
+              disabled={ready || !connected || stale || selected.length===0}
               onClick={() => {
-                const list = interp.previews.filter((p) => p.ok && !p.plan);
+                const list = selected;
                 for (const p of list) order(p.action);
                 toast(`أُضيف ${num(list.length)} ${list.length === 1 ? 'أمر' : 'أوامر'}`, 'good');
                 setText('');

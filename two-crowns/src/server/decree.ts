@@ -14,6 +14,7 @@ import { Rng } from '../sim/rng';
 import { planFor } from '../sim/custom';
 import { buildView } from '../sim/view';
 import { fallbackReport, looksInformational } from './ai/digest';
+import { relationshipGoal, diplomaticPlan } from './royal-intent';
 
 export interface Preview {
   action: any;
@@ -49,6 +50,15 @@ export function decreeRules(state: GameState, seat: Seat, text: string): DecreeR
   const fid = state.players[seat].faction;
   const interp = interpretCommand(state, seat, text);
   const info = looksInformational(text);
+  const relationship = relationshipGoal(state, seat, text);
+  if (relationship) {
+    const previews = diplomaticPlan(state, seat, relationship, text);
+    return {
+      interp: {actions: [], understood: [], rejected: []}, info: false, council: false, summit: false,
+      impossible: null, designs: [], previews, complete: true,
+      answer: 'فهمت أن غايتك توثيق العلاقة مع ' + relationship.name + '. أقترح خطوات دبلوماسية حقيقية أدناه؛ اختر ما يناسبك. لا أستطيع ضمان موافقة الطرف الآخر أو رفع المودة بمجرد الأمر، لكن يمكن تحسينها بالأفعال مع الوقت.',
+    };
+  }
   const meet = wantsCouncil(text);
   const impossible = impossibility(text);
   const amb = wantsAmbition(text);
