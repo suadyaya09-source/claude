@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export type Seat = 'saud' | 'lina';
 export const SEATS: Seat[] = ['saud', 'lina'];
@@ -248,6 +248,7 @@ export interface Army {
   path: number[]; // queued provinces
   stance: 'defend' | 'siege' | 'raid' | 'hold' | 'assault';
   joint: boolean; // under the Saud–Lina joint command
+  delegated?: boolean; // the commander leads it on his own judgement (3.0)
   arrears: number; // months unpaid
   moveDays: number; // progress toward the next province on the path
   rebel?: boolean;
@@ -658,6 +659,8 @@ export interface PlayerSlot {
   ai: boolean; // controlled by AI (solo mode)
   lastSeen: number; // epoch ms (server only)
   pace: 'month' | 'fortnight';
+  /** standing royal policies: routine the court carries out every month, within limits (3.0) */
+  standing?: StandingPolicies;
 }
 
 export interface Order {
@@ -722,7 +725,19 @@ export type Action =
   | { t: 'setPace'; pace: 'month' | 'fortnight' }
   | { t: 'customFound'; spec: CustomSpec }
   | { t: 'customManage'; id: number; op: CustomOp; level?: number; name?: string; province?: number; char?: number }
-  | { t: 'customApprove'; id: number; accept: boolean };
+  | { t: 'customApprove'; id: number; accept: boolean }
+  // 3.0 — shared adventures, mysteries, ambitions, generals, routine
+  | { t: 'activityPropose'; kind: ActivityKind; place?: number; scale?: 'modest' | 'grand'; note?: string }
+  | { t: 'activityRespond'; id: number; accept: boolean }
+  | { t: 'activityChoice'; id: number; choice: string }
+  | { t: 'mysteryInvestigate'; id: number; method: MysteryMethod; suspect?: number }
+  | { t: 'mysteryAccuse'; id: number; suspect: number }
+  | { t: 'mysteryClose'; id: number }
+  | { t: 'ambitionSet'; text: string; kind: AmbitionKind; shared?: boolean }
+  | { t: 'ambitionDrop'; id: number }
+  | { t: 'delegate'; armyId: number; on: boolean }
+  | { t: 'mentor'; char: number }
+  | { t: 'setStanding'; policy: Partial<StandingPolicies> };
 
 // ------------------------------------------------------------ royal creations
 // Institutions, buildings, laws, reforms, programmes, research and cities that
@@ -873,9 +888,94 @@ export interface GameState {
   processed: string[]; // recent order ids (dedupe)
   customs: CustomEntity[];
   arcs: Arc[];
+  // 3.0
+  activities: SharedActivity[];
+  mysteries: Mystery[];
+  ambitions: Ambition[];
+  legacy: LegacyTitle[];
   invariantErrors: string[];
   demo: DemoLedger; // demographic accounting for the current turn
   transient?: Transient; // per-turn scratch, cleared before saving
+}
+
+// ------------------------------------------------------------------ 3.0: the adventure
+
+/** Routine the court carries out every month on the crown's standing instructions. 0 / false = off. */
+export interface StandingPolicies {
+  reserve: number; // keep at least this much in the treasury: discretionary routine stops below it
+  payArmy: number; // pay soldiers' arrears automatically, up to this much per month
+  foodBelow: number; // import grain when food falls below this many months…
+  foodBudget: number; // …spending up to this much per month
+  continueWorks: boolean; // keep construction at full pace even below the reserve
+  keepTreaties: boolean; // propose renewal of agreements about to lapse
+  reportSuspicious: boolean; // bring suspicious developments to the crown's attention
+}
+export const DEFAULT_STANDING: StandingPolicies = { reserve: 0, payArmy: 0, foodBelow: 0, foodBudget: 0, continueWorks: true, keepTreaties: false, reportSuspicious: true };
+
+/** Adventures Saud and Lina share: visits, journeys, festivals, inaugurations, missions… */
+export const ACTIVITY_KINDS = ['visit', 'expedition', 'hunt', 'festival', 'summit', 'inauguration', 'humanitarian', 'trade', 'gift', 'ruins'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+export interface SharedActivity {
+  id: number;
+  kind: ActivityKind;
+  by: Seat; // who proposed it
+  host: Seat | null; // whose land it takes place in (null: elsewhere)
+  place: number; // province id
+  scale: 'modest' | 'grand';
+  note: string; // the proposer's own words (plain text)
+  status: 'invited' | 'declined' | 'scheduled' | 'scene' | 'done' | 'cancelled' | 'expired';
+  created: number; // day
+  sceneDay?: number; // the day the scene opened
+  choices: Partial<Record<Seat, string>>; // each crown's own part in the scene
+  cost: Partial<Record<Seat, number>>;
+  outcome?: { text: string; effects: string[]; tone: 'good' | 'neutral' | 'bad' };
+  event?: number; // the founding event (for the story's causal links)
+}
+
+/** A real, persistent investigation: the truth is fixed when it opens and never changes. */
+export const MYSTERY_METHODS = ['audit', 'witness', 'spy', 'interrogate'] as const;
+export type MysteryMethod = (typeof MYSTERY_METHODS)[number];
+export interface Mystery {
+  id: number;
+  faction: number;
+  kind: 'missingFunds' | 'conspiracy' | 'leak' | 'disappearance';
+  title: string;
+  opened: number;
+  status: 'open' | 'solved' | 'wrong' | 'cold' | 'closed';
+  truth: { culprit: number; amount?: number; plot?: number; backer?: number }; // never sent to clients while open
+  suspects: { char: number; motive: string }[];
+  evidence: { id: number; text: string; points: number; reliable: boolean; method: MysteryMethod; found?: number }[];
+  investigations: number;
+  pending?: { method: MysteryMethod; suspect?: number }[]; // investigations ordered this month
+  accused?: number;
+  closedDay?: number;
+  event?: number;
+}
+
+/** A ruler's own ambition, measured by the simulation (never by a task list). */
+export const AMBITION_KINDS = ['learning', 'trade', 'poverty', 'navy', 'capital', 'federation', 'diplomacy', 'army', 'peace', 'wealth', 'expansion', 'faith', 'restore', 'empire'] as const;
+export type AmbitionKind = (typeof AMBITION_KINDS)[number];
+export interface Ambition {
+  id: number;
+  seat: Seat;
+  shared: boolean;
+  text: string; // the ruler's own words
+  kind: AmbitionKind;
+  milestones: { label: string; metric: string; target: number; start: number; done?: number }[];
+  created: number;
+  achieved?: number;
+  dropped?: number;
+}
+
+/** Earned historical titles (and justified shames), from real accomplishments only. */
+export interface LegacyTitle {
+  key: string;
+  seat: Seat | 'both';
+  title: string;
+  tone: 'glory' | 'shame';
+  day: number;
+  reason: string;
+  event?: number;
 }
 
 export interface Transient {

@@ -3,6 +3,12 @@
 // and then the world advances by one month (or a fortnight in emergencies).
 
 import { customStep } from './custom';
+import { activitiesStep } from './activities';
+import { mysteryStep } from './mystery';
+import { delegatedArmiesStep } from './delegation';
+import { ambitionStep } from './ambitions';
+import { legacyStep } from './legacy';
+import { standingStep } from './standing';
 import { storyStep } from './story';
 import { DAYS_PER_YEAR, DIFFICULTY, GOVERNMENTS, BUILDING_INFO } from './constants';
 import { aiTurn, DEFAULT_PROFILE, type AIProfile } from './ai';
@@ -66,6 +72,9 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
   }
   if (state.processed.length > 3000) state.processed.splice(0, state.processed.length - 3000);
 
+  // 1b. armies the crowns have entrusted to their commanders
+  delegatedArmiesStep(state, rng);
+
   // 2. AI realms (and AI-controlled crowns)
   for (const f of state.factions) {
     if (!f.alive) continue;
@@ -108,6 +117,7 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
   const figs = foodStep(state, rng, dt);
   for (const f of state.factions) if (f.alive) financeStep(state, f, figs.get(f.id)!, rng, dt);
   manpowerAndConstruction(state, dt);
+  standingStep(state, rng); // the crowns' standing routine, within their limits
   customStep(state, rng, dt);
   populationStep(state, rng, dt);
   societyStep(state, rng, dt);
@@ -125,6 +135,8 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
   checkRestorations(state);
   exileStep(state, dt);
   bilateralStep(state, rng, dt);
+  activitiesStep(state, rng);
+  mysteryStep(state, rng);
   runScheduled(state, rng);
   eventsStep(state, rng, dt);
   expireDecisions(state, rng);
@@ -158,6 +170,8 @@ export function resolveTurn(state: GameState, opts: TurnOptions = {}): { events:
 
   // 7. books, demography and sanity
   for (const f of state.factions) f.ledger.end = f.treasury;
+  ambitionStep(state);
+  legacyStep(state);
   if (!opts.skipInvariants) checkInvariants(state, popBefore);
   storyStep(state, firstEvent); // connect this month's real events into story arcs and biographies
   pruneEvents(state);

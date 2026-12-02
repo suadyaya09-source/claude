@@ -18,7 +18,18 @@ export interface AiMsg { role: 'user' | 'assistant'; text: string; at: number; s
 export interface Cine { id: number; kind: string; headline: string; text: string; tone: string }
 export type { Chapter };
 export interface Prose { text: string | null; via?: string; note?: string; pending?: boolean }
-export interface Prefs { music: boolean; sfx: boolean; motion: boolean; volume: number; musicVol: number; sfxVol: number; numerals: 'arab' | 'latn'; textScale: number }
+export type PlayStyle = 'adventure' | 'kingdom' | 'expert';
+export interface Prefs {
+  music: boolean; sfx: boolean; motion: boolean; volume: number;
+  musicVol: number; sfxVol: number; // music, interface sounds
+  ambVol: number; notifyVol: number; // ambience, announcements (3.0)
+  numerals: 'arab' | 'latn'; textScale: number;
+  /** how much of the simulation the interface shows (3.0); the simulation itself is identical */
+  style: PlayStyle;
+  /** assistance, independent of difficulty (3.0) */
+  help: { explain: boolean; suggest: boolean; simple: boolean };
+  introDone: boolean;
+}
 
 export interface AppState {
   route: Route;
@@ -52,7 +63,7 @@ export interface AppState {
 }
 
 const PREFS_KEY = 'tc.prefs';
-const DEFAULT_PREFS: Prefs = { music: true, sfx: true, motion: true, volume: 0.6, musicVol: 0.55, sfxVol: 0.8, numerals: 'arab', textScale: 1 };
+const DEFAULT_PREFS: Prefs = { music: true, sfx: true, motion: true, volume: 0.6, musicVol: 0.55, sfxVol: 0.8, ambVol: 0.45, notifyVol: 0.8, numerals: 'arab', textScale: 1, style: 'adventure', help: { explain: true, suggest: true, simple: true }, introDone: false };
 function loadPrefs(): Prefs {
   try {
     return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };

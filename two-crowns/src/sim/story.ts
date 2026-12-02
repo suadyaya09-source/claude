@@ -165,7 +165,8 @@ const SECTION_ORDER: [string, string][] = [
   ['decisions', 'ما أمر به العرش'],
   ['world', 'أخبار العالم'],
 ];
-const PEOPLE = /^(char\.|plot\.|coup\.|succession|assassination|execution|investigation|promise\.|regency|royal\.birth|ruler\.|custom\.graduate|pretender|defection)/;
+const PEOPLE = /^(char\.|plot\.|coup\.|succession|assassination|execution|investigation|promise\.|regency|royal\.birth|ruler\.|custom\.graduate|pretender|defection|mystery\.|mentor)/;
+const CROWNS = /^activity\./;
 
 /** Build one crown's chapter for the events between fromDay (inclusive) and toDay (exclusive). Pure. */
 export function buildChapter(state: GameState, seat: Seat, fromDay: number, toDay: number, number: number, turn: number): Chapter {
@@ -198,6 +199,8 @@ export function buildChapter(state: GameState, seat: Seat, fromDay: number, toDa
     else if (mine && item.because) key = 'consequences';
     else if (e.type.startsWith('custom.') && mine) key = 'creations';
     else if (mine && PEOPLE.test(e.type)) key = 'people';
+    else if (mine && CROWNS.test(e.type)) key = 'crowns';
+    else if (mine && /^standing\./.test(e.type)) key = 'decisions';
     else if (e.factions.includes(partner) && mine) key = 'crowns';
     else if (mine) key = 'realm';
     else if (n.headline) key = 'world';

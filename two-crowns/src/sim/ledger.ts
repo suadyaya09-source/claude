@@ -8,6 +8,7 @@ export const INCOME_SOURCES = new Set([
   'loan', 'seigniorage', 'tribute', 'loot', 'transfer', 'gift', 'ransom', 'reparations', 'aid', 'confiscation',
   'subsidy', 'refund', 'grainSale', 'project', 'loanReturn', 'windfall',
   'institution', 'sale', // fees and charges collected by royal creations; sale of an institution
+  'recovered', // 3.0: stolen funds recovered when a mystery is solved
 ]);
 
 export const EXPENSE_SINKS = new Set([
@@ -16,6 +17,7 @@ export const EXPENSE_SINKS = new Set([
   'reward', 'celebration', 'patronage', 'reparations', 'ransom', 'arrears', 'project', 'restoration', 'bribe', 'loanOut',
   'investigation', 'decision', 'envoy', 'relief',
   'institutionBuild', 'institutionRun', // royal creations: construction/enactment, and operation
+  'activity', // 3.0: shared adventures of the two crowns (visits, journeys, festivals, missions)
 ]);
 
 export function credit(f: Faction, cat: string, amount: number) {

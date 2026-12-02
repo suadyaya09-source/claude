@@ -27,6 +27,15 @@ export function migrateState(raw: any): GameState {
     s.arcs ??= [];
     s.version = 4;
   }
+  // v4 -> v5 (3.0): shared adventures, mysteries, ambitions, legacy and standing
+  // policies. Older campaigns start with none; their past is not rewritten.
+  if (s.version < 5) {
+    s.activities ??= [];
+    s.mysteries ??= [];
+    s.ambitions ??= [];
+    s.legacy ??= [];
+    s.version = 5;
+  }
   s.transient = undefined;
   return s as GameState;
 }

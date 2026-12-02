@@ -4,6 +4,12 @@
 
 import { BUILDING_INFO, GROUP_AR, MONTH_NAMES, PORTFOLIO_AR } from './constants';
 import { hashNoise } from './rng';
+import { narrateActivity } from './activities';
+import { narrateMystery } from './mystery';
+import { narrateCommander } from './delegation';
+import { narrateAmbition } from './ambitions';
+import { narrateLegacy } from './legacy';
+import { narrateStanding } from './standing';
 import type { GameEvent, GameState, Proposal } from './types';
 import { charById, dateStr, g, gold, num, pct, rulerTitle, yearOf } from './util';
 
@@ -333,8 +339,12 @@ export function narrate(state: GameState, ev: GameEvent, viewer: number): Narrat
       return out(`عُلّق العمل في «${d.name}».`, 'neutral');
     case 'custom.resumed':
       return out(`استُؤنف العمل في «${d.name}».`, 'neutral');
-    default:
+    default: {
+      // 3.0 modules narrate their own events
+      const x = narrateActivity(state, ev, viewer) ?? narrateMystery(state, ev, viewer) ?? narrateCommander(state, ev, viewer) ?? narrateAmbition(state, ev, viewer) ?? narrateLegacy(state, ev, viewer) ?? narrateStanding(state, ev, viewer);
+      if (x) return out(x.text, x.tone, x.headline ?? null);
       return out(`حدث: ${ev.type}`, 'neutral');
+    }
   }
 }
 

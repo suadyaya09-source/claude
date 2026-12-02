@@ -19,6 +19,11 @@ import { candidatesFor, killCharacter } from './characters';
 import { resolveDecision } from './crises';
 import { bilateralAction } from './bilateral';
 import { addBio, approveCustom, foundCustom, manageCustom } from './custom';
+import { applyActivityAction } from './activities';
+import { applyMysteryAction } from './mystery';
+import { applyDelegate } from './delegation';
+import { applyAmbitionAction } from './ambitions';
+import { applySetStanding } from './standing';
 
 export interface ActionResult {
   ok: boolean;
@@ -68,6 +73,48 @@ export function applyAction(state: GameState, rng: Rng, fid: number, a: Action, 
       return manageCustom(state, rng, fid, a, dry);
     case 'customApprove':
       return approveCustom(state, fid, a.id, a.accept, dry);
+    // ------------------------------------------------ 3.0: adventures, mysteries, ambitions, generals, routine
+    case 'activityPropose':
+    case 'activityRespond':
+    case 'activityChoice':
+      return applyActivityAction(state, rng, fid, a, dry);
+    case 'mysteryInvestigate':
+    case 'mysteryAccuse':
+    case 'mysteryClose':
+      return applyMysteryAction(state, rng, fid, a, dry);
+    case 'ambitionSet':
+    case 'ambitionDrop':
+      return applyAmbitionAction(state, rng, fid, a, dry);
+    case 'delegate':
+      return applyDelegate(state, fid, a, dry);
+    case 'setStanding':
+      return applySetStanding(state, fid, a, dry);
+    case 'mentor': {
+      // the ruler takes a promising person under the royal wing: real time, real expectations
+      const c = charById(state, a.char);
+      if (!c || !c.alive || c.faction !== fid || c.imprisonedBy >= 0) return no('هذا الشخص غير متاح');
+      if (c.id === f.ruler) return no('لا يرعى العاهل نفسه');
+      const age = ageOf(c, state.day);
+      if (age > 40) return no(`${c.name} في الـ${num(age)}: الرعاية تنفع الشباب أكثر من أهل الخبرة`);
+      const last = f.lastAction['mentor'] ?? -1e9;
+      if (state.day - last < 25) return no('يرعى العاهل واحدًا في الشهر');
+      if (state.day - (f.lastAction[`mentor_${c.id}`] ?? -1e9) < 180) return no(`${c.name} في رعاية العرش منذ وقت قريب`);
+      if (dry) return ok(`رعاية ${c.name} وتعليمه بنفسك هذا الشهر`);
+      f.lastAction['mentor'] = state.day;
+      f.lastAction[`mentor_${c.id}`] = state.day;
+      const ruler = charById(state, f.ruler);
+      const keys = ['int', 'mar', 'dip', 'ste', 'itg'] as const;
+      const teach = ruler ? keys.reduce((b, k) => (ruler.stats[k] > ruler.stats[b] ? k : b), keys[0]) : keys.reduce((b, k) => (c.stats[k] > c.stats[b] ? k : b), keys[0]);
+      const gain = (ruler ? ruler.stats[teach] : 10) > c.stats[teach] && rng.chance(0.55 + c.pers.prudence * 0.25) ? 1 : 0;
+      c.stats[teach] = Math.min(20, c.stats[teach] + gain);
+      const warm = c.pers.ambition > 0.7 && c.pers.loyalty < 0.4 ? 2 : 6;
+      addMemory(c, state.day, 'mentored', warm * 2, 0.15);
+      c.loyalty = clamp(c.loyalty + warm, 0, 100);
+      c.opinionOfRuler = clamp(c.opinionOfRuler + warm * 1.5, -100, 100);
+      const AR: Record<string, string> = { int: 'العلم', mar: 'فنون الحرب', dip: 'الدبلوماسية', ste: 'التدبير', itg: 'الدهاء' };
+      addBio(state, c.id, `رعاه العاهل بنفسه وعلّمه ${AR[teach]}${gain ? '، فظهر أثر ذلك عليه' : ''}.`);
+      return ok(`أمضى العاهل وقتًا مع ${c.name} يعلّمه ${AR[teach]}${gain ? '؛ وتحسّن فيه' : ''}.`);
+    }
     // ------------------------------------------------ economy
     case 'setTax': {
       if (!['land', 'trade', 'poll', 'nobles'].includes(a.kind) || !Number.isFinite(a.rate)) return no('نوع ضريبة غير معروف');

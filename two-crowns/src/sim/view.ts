@@ -2,9 +2,15 @@
 // hidden motivations, plots not yet discovered, AI plans, RNG state, other
 // realms' exact figures, or the other player's private papers.
 
+import { briefing, decisionBrief, type Briefing, type DecisionBrief } from './briefing';
+import { activitiesView } from './activities';
+import { mysteriesView } from './mystery';
+import { ambitionsView } from './ambitions';
+import { legacyView } from './legacy';
+import { standingOf } from './standing';
 import { BUILDING_INFO, DAYS_PER_YEAR, DIFFICULTY, GOVERNMENTS, KIND_AR, KIND_TITLE, MONTH_NAMES, TERRAIN } from './constants';
 import { hashNormal } from './rng';
-import type { Action, Building, Character, Decision, Faction, GameState, Group, Klass, Letter, Seat, Units } from './types';
+import type { StandingPolicies, Action, Building, Character, Decision, Faction, GameState, Group, Klass, Letter, Seat, Units } from './types';
 import { BUILDINGS, GROUPS, KLASSES, PORTFOLIOS, UNIT_TYPES } from './types';
 import {
   ageOf, alliesOf, armySize, charById, clamp, dateStr, debtOf, enemiesOf, factionArmy, factionPop, hasTreaty, isAtWar,
@@ -207,6 +213,14 @@ export interface PlayerView {
   chronicle: Narrated[];
   news: Narrated[];
   customs: ReturnType<typeof customsView>;
+  // 3.0
+  briefing: Briefing;
+  decisionBriefs: Record<number, DecisionBrief>;
+  activities: ReturnType<typeof activitiesView>;
+  mysteries: ReturnType<typeof mysteriesView>;
+  ambitions: ReturnType<typeof ambitionsView>;
+  legacy: ReturnType<typeof legacyView>;
+  standing: StandingPolicies;
   tradeRoutes: { id: number; name: string; path: number[]; disrupted: boolean }[];
   climate: { zone: number; rain: number; drought: number }[];
   end?: any;
@@ -607,6 +621,13 @@ export function buildView(state: GameState, seat: Seat, opts: { chronicleLimit?:
     chronicle,
     news,
     customs: customsView(state, fid),
+    briefing: briefing(state, seat),
+    decisionBriefs: Object.fromEntries(decisions.map((d) => [d.id, decisionBrief(state, d, fid)])),
+    activities: activitiesView(state, seat),
+    mysteries: mysteriesView(state, fid),
+    ambitions: ambitionsView(state, seat),
+    legacy: legacyView(state),
+    standing: standingOf(state, seat),
     tradeRoutes: state.tradeRoutes.map((r) => ({ id: r.id, name: r.name, path: r.path, disrupted: r.disrupted })),
     climate: state.climate.map((c, i) => ({ zone: i, rain: r2(c.rain), drought: c.droughtYears })),
   };

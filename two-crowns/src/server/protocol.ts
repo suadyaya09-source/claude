@@ -2,7 +2,7 @@
 // without passing these schemas (and then the simulation's own feasibility checks).
 
 import { z } from 'zod';
-import { BUILDINGS, CUSTOM_CATEGORIES, CUSTOM_KINDS, CUSTOM_OPS, CUSTOM_SCALES, EFFECT_TARGETS, GROUPS, PORTFOLIOS, UNIT_TYPES } from '../sim/types';
+import { ACTIVITY_KINDS, AMBITION_KINDS, BUILDINGS, CUSTOM_CATEGORIES, CUSTOM_KINDS, CUSTOM_OPS, CUSTOM_SCALES, EFFECT_TARGETS, GROUPS, MYSTERY_METHODS, PORTFOLIOS, UNIT_TYPES } from '../sim/types';
 
 const id = z.number().int().min(0).max(10_000_000);
 const money = z.number().finite().min(0).max(10_000_000);
@@ -107,6 +107,24 @@ export const actionSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('customFound'), spec: customSpecSchema }),
   z.object({ t: z.literal('customManage'), id, op: z.enum(CUSTOM_OPS), level: z.number().finite().min(0).max(2).optional(), name: z.string().max(60).optional(), province: id.optional(), char: id.optional() }),
   z.object({ t: z.literal('customApprove'), id, accept: z.boolean() }),
+  // 3.0: shared adventures, mysteries, ambitions, generals, standing policies
+  z.object({ t: z.literal('activityPropose'), kind: z.enum(ACTIVITY_KINDS), place: id.optional(), scale: z.enum(['modest', 'grand']).optional(), note: z.string().max(300).optional() }),
+  z.object({ t: z.literal('activityRespond'), id, accept: z.boolean() }),
+  z.object({ t: z.literal('activityChoice'), id, choice: z.string().regex(/^[a-z]{2,20}$/) }),
+  z.object({ t: z.literal('mysteryInvestigate'), id, method: z.enum(MYSTERY_METHODS), suspect: id.optional() }),
+  z.object({ t: z.literal('mysteryAccuse'), id, suspect: id }),
+  z.object({ t: z.literal('mysteryClose'), id }),
+  z.object({ t: z.literal('ambitionSet'), text: z.string().trim().min(2).max(200), kind: z.enum(AMBITION_KINDS), shared: z.boolean().optional() }),
+  z.object({ t: z.literal('ambitionDrop'), id }),
+  z.object({ t: z.literal('delegate'), armyId: id, on: z.boolean() }),
+  z.object({ t: z.literal('mentor'), char: id }),
+  z.object({
+    t: z.literal('setStanding'),
+    policy: z.object({
+      reserve: money.optional(), payArmy: money.optional(), foodBelow: z.number().finite().min(0).max(24).optional(), foodBudget: money.optional(),
+      continueWorks: z.boolean().optional(), keepTreaties: z.boolean().optional(), reportSuspicious: z.boolean().optional(),
+    }).strict(),
+  }),
 ]);
 
 const emblem = z
@@ -163,6 +181,8 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('customPlan'), rid: oid, spec: customSpecSchema }),
   z.object({ type: z.literal('chapters'), before: z.number().int().min(0).max(100_000).optional() }),
   z.object({ type: z.literal('chapterProse'), rid: oid, turn: z.number().int().min(0).max(100_000) }),
+  // 3.0: peaceful fast-forward, only with both crowns' consent
+  z.object({ type: z.literal('ff'), op: z.enum(['request', 'consent', 'cancel']), months: z.number().int().min(2).max(6).optional() }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessage>;
