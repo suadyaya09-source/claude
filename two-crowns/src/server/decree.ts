@@ -5,7 +5,7 @@
 
 import type { CustomSpec, GameState, Seat } from '../sim/types';
 import { interpretCommand, type Interpretation } from '../sim/command';
-import { designsFromText, impossibility, wantsCouncil, standingFromText, summonFromText, wantsAmbition, type DesignOutcome } from '../sim/intent';
+import { designsFromText, impossibility, wantsCouncil, standingFromText, summonFromText, wantsAmbition, budgetFromText, discussionFromText, investigationFromText, goalFromText, type DesignOutcome } from '../sim/intent';
 import { ambitionFromText, AMBITION_AR } from '../sim/ambitions';
 import { activityFromText } from '../sim/activities';
 import { describeStanding, standingOf } from '../sim/standing';
@@ -56,8 +56,21 @@ export function decreeRules(state: GameState, seat: Seat, text: string): DecreeR
   const explicitAmbition = !!ambKind && /(طموح|هدف|حلم|اطمح|أطمح|نطمح|غاي)/.test(text);
   const activity = meet.council ? null : activityFromText(state, seat, text);
   const standing = standingFromText(text);
-  const summon = meet.council ? null : summonFromText(state, seat, text);
-  const designs = meet.council || explicitAmbition ? [] : designsFromText(state, seat, text);
+  const summon = meet.council ? null : summonFromText(state, seat, text) ?? discussionFromText(state, seat, text);
+  const budget = budgetFromText(state, seat, text);
+  const probe = investigationFromText(state, seat, text);
+  const goal = budget || probe || summon ? null : goalFromText(text);
+  let designs = meet.council || explicitAmbition ? [] : designsFromText(state, seat, text);
+  // a broad goal: the realm's real levers, and one costed creation the diwan would suggest
+  const GOAL_DESIGN: Record<string, string> = {
+    poverty: 'أبي أسس برنامج رعاية لمكافحة الفقر', economy: 'أبي أبني سوق كبير للتجار', army: 'آمر ببناء أكاديمية تجنيد وتأهيل عسكري',
+    learning: 'أبي أؤسس مدرسة كبيرة للعلم', health: 'أبي أبني بيمارستان كبير', stability: 'أبي أسس ديوان مظالم ينصف الناس',
+  };
+  if (goal && !designs.length) designs = designsFromText(state, seat, GOAL_DESIGN[goal]).slice(0, 1);
+  // the same request must not be read twice: an invitation is not a building order,
+  // and «رواتب الجند… ٣٠٠» in a routine policy is not a call to recruit 300 men
+  if (activity) designs = [];
+  if (standing) interp.actions = interp.actions.filter((a) => !['recruit', 'payArrears', 'importFood', 'buyGrain'].includes(a.t));
   const dry = (a: any) => {
     const r = applyAction(state, new Rng([1, 2, 3, 4]), fid, a, true);
     return { action: a, ok: r.ok, msg: r.msg };
@@ -66,6 +79,25 @@ export function decreeRules(state: GameState, seat: Seat, text: string): DecreeR
   if (ambKind) extra.push(dry({ t: 'ambitionSet', text: text.trim().slice(0, 200), kind: ambKind, shared: amb.shared }));
   if (activity) extra.push(dry({ t: 'activityPropose', ...activity }));
   if (standing) extra.push(dry({ t: 'setStanding', policy: standing }));
+  const f = state.factions[fid];
+  if (budget) extra.push(dry({ t: 'setSpending', kind: budget.kind, level: budget.level }));
+  if (probe) for (const c of probe.chars) extra.push(dry({ t: 'investigate', char: c.id }));
+  const lever = (kind: keyof typeof f.spending, by: number) => {
+    if (f.spending[kind] < 2) extra.push(dry({ t: 'setSpending', kind, level: Math.min(2, Math.round((f.spending[kind] + by) * 100) / 100) }));
+  };
+  if (goal === 'poverty') {
+    lever('welfare', 0.3);
+    if (!f.policies.granaryRelief) extra.push(dry({ t: 'setPolicy', key: 'granaryRelief', value: true }));
+  } else if (goal === 'economy') {
+    lever('maintenance', 0.2);
+    if (!f.policies.merchantCharter) extra.push(dry({ t: 'setPolicy', key: 'merchantCharter', value: true }));
+  } else if (goal === 'army') lever('militaryPay', 0.2);
+  else if (goal === 'learning') lever('education', 0.3);
+  else if (goal === 'health') lever('welfare', 0.3);
+  else if (goal === 'stability') {
+    lever('welfare', 0.2);
+    extra.push(dry({ t: 'celebrate', kind: 'festival' }));
+  }
   const previews: Preview[] = [
     ...interp.actions.map((a) => {
       const r = applyAction(state, new Rng([1, 2, 3, 4]), fid, a, true);
@@ -82,11 +114,21 @@ export function decreeRules(state: GameState, seat: Seat, text: string): DecreeR
   if (ambKind) parts.push(`【طموح ${amb.shared ? 'مشترك ' : ''}للعهد】\nيقيسه الديوان بـ«${AMBITION_AR[ambKind]?.ar ?? ambKind}» من أحوال المملكة الفعلية، بثلاث مراحل. لا مهام مصطنعة: يتحقق حين يتحقق في العالم.`);
   if (activity) parts.push(`【مغامرة مشتركة】\nتُرسل الدعوة إلى التاج الآخر، ولا تتم إلا بموافقته؛ ثم يختار كل تاج دوره في المشهد.`);
   if (standing) parts.push(`【سياسة دائمة】\n${describeStanding({ ...standingOf(state, seat), ...standing }).join('؛ ')}.`);
-  const recognized = !!(summon || ambKind || activity || standing);
+  if (budget) parts.push(`【ميزانية】\nرفع مخصصات ${budget.label} إلى ${Math.round(budget.level * 100)}٪ من المعتاد؛ يظهر أثرها في الأشهر التالية، وكلفتها من الخزينة كل شهر.`);
+  if (probe) parts.push(probe.named ? `【تحقيق سري】\nيتحرى صاحب الخبر عن ${probe.chars[0].name} في صمت. قد يكشف شيئًا وقد لا يجد شيئًا؛ ولو عُرف الأمر غضب صاحبه.` : `【تحقيق سري】\nأي وزير تقصد؟ هؤلاء أقل رجال المجلس رضًا عن العرش فيما يعرفه الديوان: ${probe.chars.map((c) => c.name).join('، ')}. اعتمد التحقيق مع من تشاء منهم، أو سمِّ غيره.`);
+  if (goal) parts.push(`【خطة الديوان】\n${({ poverty: 'للفقر أدوات حقيقية دون رفع الضرائب: زيادة الرعاية، وفتح المخازن للمحتاجين، ومؤسسة دائمة ترعاهم. لكلٍّ كلفة من الخزينة، وأثره يظهر خلال أشهر.', economy: 'تنمية الاقتصاد دون ضرائب جديدة: طرق وأسواق، وامتيازات للتجار، ومشروع يجذب القوافل. الأثر بطيء لكنه يتراكم.', army: 'تطوير الجيش: رواتب منتظمة ترفع المعنويات، وتدريب منظم، وأكاديمية تخرّج الضباط. لكلٍّ كلفة دائمة.', learning: 'نشر العلم: مخصصات أكبر للتعليم، ومدرسة كبيرة تخرّج العلماء والكتّاب مع الوقت.', health: 'صحة الناس: رعاية أوسع، وبيمارستان يقاوم الأوبئة.', stability: 'تهدئة البلاد: رعاية أوسع، واحتفال يجمع الناس، وديوان ينصف المظلومين.' } as Record<string, string>)[goal]}\nاعتمد ما تشاء من البنود أدناه؛ لا يُنفَّذ شيء دون موافقتك.`);
+  const recognized = !!(summon || ambKind || activity || standing || budget || probe || goal);
   // what the order reader could not place is no failure when the request was understood as a 3.0 one
   if (recognized && !interp.actions.length) interp.rejected = [];
   if (meet.council) parts.push(fallbackReport(buildView(state, seat), 'مجلس وزراء نصيحه'));
-  else if (info || (!recognized && !interp.actions.length && !interp.rejected.length && !designs.length && !impossible)) parts.push(fallbackReport(buildView(state, seat), text));
+  else if (info || (!recognized && !interp.actions.length && !designs.length && !impossible)) {
+    // never a bare "not understood": the realm as it stands, and how to ask for anything
+    if (!info && interp.rejected.length) {
+      interp.rejected = [];
+      parts.push('【لم يجد الديوان أمرًا محددًا】\nهذا حال المملكة الآن. اطلب ما تشاء بكلماتك: سؤالًا، أو أمرًا، أو مشروعًا، أو مقابلة أحد رجال البلاط.');
+    }
+    parts.push(fallbackReport(buildView(state, seat), text));
+  }
   return {
     interp, info, council: meet.council, summit: meet.summit, impossible, designs, previews,
     answer: parts.join('\n\n') || undefined,

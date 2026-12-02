@@ -435,3 +435,83 @@ export function wantsAmbition(text: string): { explicit: boolean; shared: boolea
   const shared = has(t, /(لينا|سعود|الملكه|التاج الاخر|معا|مع بعض|سوا|نحن الاثنين|كلنا)/) && has(t, /(نبي|نريد|نطمح|هدفنا|طموحنا|حلمنا|نصير|نكون|معا|مع بعض|سوا)/);
   return { explicit: explicit || superlative, shared };
 }
+
+// ------------------------------------------------------------------ 3.0: budgets, discussions, goals
+
+const BUDGET_WORDS: [RegExp, keyof import('./types').Faction['spending'], string][] = [
+  [/(مدارس|المدارس|التعليم|تعليم|العلم|الكتاتيب|المعلمين)/, 'education', 'التعليم'],
+  [/(الفقرا|الفقراء|الرعايه|المحتاجين|الايتام|الصحه|المستشفيات|البيمارستان)/, 'welfare', 'الرعاية'],
+  [/(الطرق|الجسور|الصيانه|الاسوار|القنوات|البنيه)/, 'maintenance', 'الصيانة والعمران'],
+  [/(الجند|الجيش|العسكر|الجنود)/, 'militaryPay', 'رواتب الجند'],
+  [/(العيون|الجواسيس|الاستخبارات|صاحب الخبر|ديوان الخبر)/, 'intel', 'ديوان الخبر'],
+  [/(الموظفين|الكتاب|الولاه|الاداره)/, 'officialPay', 'رواتب الكتّاب والولاة'],
+];
+
+/** «خصصوا ميزانية لتطوير المدارس» → a real spending order. */
+export function budgetFromText(state: GameState, seat: Seat, text: string): { kind: keyof import('./types').Faction['spending']; level: number; label: string } | null {
+  const t = normalizeAr(text);
+  if (!has(t, /(خصص|خصصوا|زيد|زيدوا|ارفع|ارفعوا|ضاعف|ضاعفوا|ادعم|ادعموا|انفق|انفقوا|صرف|اصرفوا|ابي اصرف)/) || !has(t, /(ميزانيه|ميزانيات|انفاق|مخصص|مخصصات|اموال|فلوس|دعم|مال)/)) return null;
+  const f = state.factions[state.players[seat].faction];
+  for (const [re, kind, label] of BUDGET_WORDS) {
+    if (!has(t, re)) continue;
+    const pctM = t.match(/(\d+)\s*%/);
+    const level = pctM ? Math.min(2, Math.max(0, Number(pctM[1]) / 100)) : Math.min(2, Math.round((f.spending[kind] + 0.3) * 100) / 100);
+    return { kind, level, label };
+  }
+  return null;
+}
+
+const DISCUSS_DOMAIN: [RegExp, import('./types').Portfolio][] = [
+  [/(الجيش|الجند|العسكر|الحرب|الدفاع)/, 'military'],
+  [/(المال|الخزينه|الضرايب|الاقتصاد|التجاره)/, 'finance'],
+  [/(الجيران|السفارات|الدبلوماسيه|الممالك|الحلف)/, 'foreign'],
+  [/(الزراعه|المحاصيل|القمح|الري)/, 'agriculture'],
+  [/(البناء|العمران|الطرق|المدن)/, 'infrastructure'],
+  [/(الفقرا|الرعايه|الصحه|الناس)/, 'welfare'],
+  [/(العدل|القضاء|الفساد)/, 'justice'],
+  [/(الجواسيس|الامن|المؤامرات|المخابرات)/, 'intelligence'],
+];
+
+/** «عندي فكرة لتطوير الجيش، خلونا نناقشها» — talk it through with the minister of that field. */
+export function discussionFromText(state: GameState, seat: Seat, text: string): { char: number; name: string } | null {
+  const t = normalizeAr(text);
+  if (!has(t, /(نناقش|نتناقش|نتكلم|نتباحث|عندي فكره|عندي خطه|عندي اقتراح|ابي اشاور|ابي استشير|خلونا نشوف|ابي رايكم)/)) return null;
+  const f = state.factions[state.players[seat].faction];
+  for (const [re, port] of DISCUSS_DOMAIN) {
+    if (!has(t, re)) continue;
+    const c = state.characters.find((x) => x.id === f.council[port]);
+    if (c && c.alive && c.imprisonedBy < 0) return { char: c.id, name: c.name };
+  }
+  return null;
+}
+
+/** «أبي أحقق مع الوزير بدون ما يدري أحد» — a quiet investigation of a named or suspected minister. */
+export function investigationFromText(state: GameState, seat: Seat, text: string): { chars: { id: number; name: string }[]; named: boolean } | null {
+  const t = normalizeAr(text);
+  if (!has(t, /(احقق|حققوا|تحقيق|تحققوا|راقبوا|ابي اعرف حقيقه|تحروا|تحري)/)) return null;
+  const f = state.factions[state.players[seat].faction];
+  for (const [re, port] of OFFICE_WORDS) {
+    if (!has(t, re)) continue;
+    const c = state.characters.find((x) => x.id === f.council[port]);
+    if (c && c.alive) return { chars: [{ id: c.id, name: c.name }], named: true };
+  }
+  for (const c of state.characters) if (c.alive && c.faction === f.id && c.id !== f.ruler && c.name.length >= 3 && t.includes(normalizeAr(c.name))) return { chars: [{ id: c.id, name: c.name }], named: true };
+  if (!has(t, /(الوزير|وزير|المسوول|احد الوزرا|الوزرا)/)) return null;
+  // no name given: the ministers the crown has least reason to trust, as far as it can know
+  const ministers = Object.values(f.council).map((id) => state.characters.find((x) => x.id === id)).filter((c): c is NonNullable<typeof c> => !!c && c.alive && c.imprisonedBy < 0);
+  ministers.sort((a, b) => a.opinionOfRuler - b.opinionOfRuler);
+  return { chars: ministers.slice(0, 3).map((c) => ({ id: c.id, name: c.name })), named: false };
+}
+
+/** Broad goals («أبي أحل مشكلة الفقر بدون رفع الضرائب»): the levers the realm really has. */
+export function goalFromText(text: string): 'poverty' | 'economy' | 'army' | 'learning' | 'health' | 'stability' | null {
+  const t = normalizeAr(text);
+  if (!has(t, /(احل|حل|نحل|اعالج|نعالج|اطور|نطور|تطوير|احسن|نحسن|تحسين|ارفع مستوى|اقضي على|مشكله|ازمه|خطه)/)) return null;
+  if (has(t, /(الفقر|الفقرا|الفقراء|العوز|الجوع)/)) return 'poverty';
+  if (has(t, /(الاقتصاد|التجاره|الخزينه|الدخل|الثروه)/)) return 'economy';
+  if (has(t, /(الجيش|الجند|العسكر|الدفاع)/)) return 'army';
+  if (has(t, /(التعليم|المدارس|العلم|الجهل)/)) return 'learning';
+  if (has(t, /(الصحه|الوبا|الامراض|المستشفيات)/)) return 'health';
+  if (has(t, /(الاستقرار|الفوضى|الاضطراب|الثوره|الامن)/)) return 'stability';
+  return null;
+}
