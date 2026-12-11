@@ -183,6 +183,108 @@ test('isotope switching C-12 / C-13 updates A, neutrons and diagram', async () =
   await ctx.close();
 });
 
+// Positions of every nucleon relative to the nucleus centre, in screen px.
+const nucleusState = (page) => page.evaluate(() => {
+  const core = document.querySelector('.atom .nucleus-core').getBoundingClientRect();
+  const cx = core.left + core.width / 2;
+  const cy = core.top + core.height / 2;
+  const pos = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - cx, y: r.top + r.height / 2 - cy, rad: r.width / 2 }; };
+  return {
+    R: core.width / 2,
+    neutrons: [...document.querySelectorAll('.atom .neutron')].map(pos),
+    protons: [...document.querySelectorAll('.atom .proton')].map(pos),
+    label: document.querySelector('.atom .nucleus .nucleus-text.n').textContent,
+    running: document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('neutron')).length,
+    transforms: ['.atom', '.atom .nucleus', '.atom .nucleons', '.atom .neutrons'].map((q) => getComputedStyle(document.querySelector(q)).transform),
+  };
+});
+const samples = async (page, n = 4, gap = 400) => { const out = []; for (let i = 0; i < n; i++) { if (i) await page.waitForTimeout(gap); out.push(await nucleusState(page)); } return out; };
+const maxShift = (ss, kind, i) => Math.max(...ss.map((s) => Math.hypot(s[kind][i].x - ss[0][kind][i].x, s[kind][i].y - ss[0][kind][i].y)));
+
+async function checkDrift(page, n, tag) {
+  // let the dialog's own opening transition finish so only the diagram can move
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.target?.closest?.('.atom')));
+  const ss = await samples(page);
+  const s0 = ss[0];
+  assert.equal(s0.neutrons.length, n, `${tag}: ${n} neutrons drawn`);
+  assert.equal(s0.label, `n⁰ ${n}`, `${tag}: label`);
+  assert.equal(s0.running, n, `${tag}: one running drift per neutron`);
+  assert.deepEqual([...new Set(s0.transforms)], ['none'], `${tag}: diagram, nucleus and neutron group are not rotated/moved as a whole`);
+  const shifts = s0.neutrons.map((_, i) => maxShift(ss, 'neutrons', i));
+  assert.ok(shifts.every((d) => d > 0.2), `${tag}: every neutron moves relative to the centre (${shifts.map((d) => d.toFixed(2))})`);
+  assert.ok(shifts.every((d) => d < 6), `${tag}: gentle — small shifts, no orbiting (${shifts.map((d) => d.toFixed(2))})`);
+  for (const s of ss) for (const p of s.neutrons) assert.ok(Math.hypot(p.x, p.y) + p.rad <= s.R + 0.75, `${tag}: neutron stays inside the nucleus`);
+  // asynchronous: neutrons are displaced in different directions at the same moment
+  const last = ss[ss.length - 1];
+  const dirs = last.neutrons.map((p, i) => Math.atan2(p.y - s0.neutrons[i].y, p.x - s0.neutrons[i].x));
+  assert.ok(Math.max(...dirs) - Math.min(...dirs) > 1, `${tag}: neutrons move independently, not in unison`);
+  const pShift = s0.protons.map((_, i) => maxShift(ss, 'protons', i));
+  assert.ok(pShift.every((d) => d < 0.05), `${tag}: protons stay put (${pShift.map((d) => d.toFixed(3))})`);
+  return ss;
+}
+
+for (const [name, opts] of [['desktop', {}], ['390px', { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }]]) {
+  test(`atom diagram (${name}): neutrons drift inside the nucleus; C-12 6 vs C-13 7; H-1 has none`, async () => {
+    const { ctx, page, errors } = await open(opts, '#element/6');
+    await page.waitForSelector('dialog[open]');
+    assert.match(await page.textContent('.atom-fig figcaption'), /تمثيل تبسيطي/);
+    assert.match(await page.textContent('[data-testid="nucleus-motion-note"]'), /توضيحي فقط/);
+    assert.equal(await page.locator('.atom .proton').count(), 6);
+    await checkDrift(page, 6, `${name} C-12`);
+    await page.locator('.atom-fig').screenshot({ path: path.join(SHOTS, `${name}-atom-C12.png`) });
+    await page.click('label[for="iso-6-13"]');
+    assert.match(await page.textContent('[data-testid="counts"]'), /13 − 6 = 7/);
+    assert.equal(await page.locator('.atom .proton').count(), 6);
+    await checkDrift(page, 7, `${name} C-13`);
+    await page.locator('.atom-fig').screenshot({ path: path.join(SHOTS, `${name}-atom-C13.png`) });
+    // electron motion still works alongside the neutron drift
+    await page.click('#atom-anim');
+    assert.equal(await page.getAttribute('#atom-anim', 'aria-pressed'), 'true');
+    assert.ok(await page.evaluate(() => document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('spin'))), 'electrons spin');
+    assert.equal((await nucleusState(page)).running, 7);
+    // the neutron motion can be paused and resumed
+    await page.click('#nucleus-anim');
+    assert.equal(await page.getAttribute('#nucleus-anim', 'aria-pressed'), 'false');
+    const paused = await samples(page, 3, 300);
+    assert.equal(paused[0].running, 0);
+    assert.ok(paused[0].neutrons.every((_, i) => maxShift(paused, 'neutrons', i) < 0.01), 'paused neutrons are static');
+    await page.click('#nucleus-anim');
+    assert.equal((await nucleusState(page)).running, 7);
+    // hydrogen-1: one proton, zero neutrons, nothing to move
+    await page.goto(`${BASE}#element/1`);
+    await page.waitForSelector('dialog[open] .atom');
+    const hs = await nucleusState(page);
+    assert.equal(hs.neutrons.length, 0);
+    assert.equal(hs.protons.length, 1);
+    assert.equal(hs.label, 'n⁰ 0');
+    assert.equal(hs.running, 0);
+    assert.match(await page.textContent('[data-testid="counts"]'), /1 − 1 = 0/);
+    assert.equal(await page.locator('#nucleus-anim').count(), 0, 'no neutron control without neutrons');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('atom diagram: OS and site reduced-motion keep the nucleus static from the start', async () => {
+  for (const [tag, setup] of [['OS', { reducedMotion: 'reduce' }], ['site', {}]]) {
+    const { ctx, page } = await open(setup, '#table');
+    if (tag === 'site') await page.click('#motion-toggle');
+    await page.goto(`${BASE}#element/6`);
+    await page.waitForSelector('dialog[open] .atom');
+    const ss = await samples(page, 3, 400);
+    assert.equal(ss[0].neutrons.length, 6, `${tag}: neutrons still drawn`);
+    assert.equal(ss[0].label, 'n⁰ 6');
+    assert.equal(ss[0].running, 0, `${tag}: no neutron animation`);
+    assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.atom')).length), 0, `${tag}: nothing animates in the diagram`);
+    assert.ok(ss[0].neutrons.every((_, i) => maxShift(ss, 'neutrons', i) < 0.01), `${tag}: static`);
+    assert.equal(await page.isDisabled('#nucleus-anim'), true);
+    assert.equal(await page.isDisabled('#atom-anim'), true);
+    assert.equal(await page.locator('[data-testid="nucleus-motion-note"]').count(), 0);
+    assert.match(await page.textContent('.atom-fig figcaption'), /تمثيل تبسيطي/);
+    await ctx.close();
+  }
+});
+
 test('lab: safe reaction mass balance, excess, replay and reset', async () => {
   const { ctx, page } = await open({}, '#lab');
   await page.click('[data-preset="0"]');
@@ -219,7 +321,8 @@ test('lab: safe reaction mass balance, excess, replay and reset', async () => {
 });
 
 const beakerAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('#beaker')).length);
-const settle = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+// the atom diagram's neutron drift loops forever while a dialog is open, so it is ignored here
+const settle = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.target?.closest?.('.atom')));
 
 test('lab: «أضف» pours/drops into the beaker before «شغّل التجربة»; duplicates, full bench and blocked items do not animate', async () => {
   const { ctx, page, errors } = await open({}, '#lab');
@@ -462,7 +565,7 @@ test('mobile 390px: list view, no page overflow, full-screen dialog, usable lab'
   await page.waitForFunction(() => [...document.querySelectorAll('.elist .erow')].filter((r) => !r.hidden).length < 10);
   await page.click('.erow[data-z="26"] .erow-btn');
   await page.waitForSelector('dialog[open]');
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.target?.closest?.('.atom')));
   const d = await page.locator('#element-dialog').boundingBox();
   assert.ok(d.width >= 389 && d.x <= 1, 'dialog fills the screen width');
   await page.screenshot({ path: path.join(SHOTS, 'mobile-fe-dialog.png') });

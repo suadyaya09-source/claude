@@ -11,6 +11,7 @@ let dialog;
 let returnFocus = null;
 let hooks = {};
 let animateAtom = false;
+let animateNucleus = true; // gentle neutron drift while the dialog is open, unless reduced motion
 let current = null;
 
 /** Abundance / half-life with the numeric part isolated left-to-right. */
@@ -144,8 +145,10 @@ function render() {
 
   const atomInfo = h('p', { class: 'atom-caption', id: 'atom-caption', 'aria-live': 'polite' },
     `توزيع الإلكترونات على الأغلفة: ${e.shells.join('، ')}. مرّر أو انتقل إلى غلاف لمعرفة عدده.`);
+  const reduced = prefersReducedMotion();
+  const nucMoving = animateNucleus && !reduced && iso.n > 0;
   const diagram = atomDiagram({
-    element: e, isotope: iso, animate: animateAtom && !prefersReducedMotion(),
+    element: e, isotope: iso, animate: animateAtom && !reduced, animateNucleus: nucMoving,
     onShellFocus: (i, count) => { atomInfo.textContent = `الغلاف ${i + 1} (${SHELL_LETTERS[i]}): ${count} إلكترون.`; },
   });
   const animBtn = h('button', {
@@ -154,6 +157,10 @@ function render() {
     onclick: () => { animateAtom = !animateAtom; render(); $('#atom-anim')?.focus(); },
     id: 'atom-anim',
   }, animateAtom && !prefersReducedMotion() ? 'إيقاف الحركة' : 'تحريك الإلكترونات');
+  const nucBtn = iso.n > 0 ? h('button', {
+    type: 'button', class: 'btn btn-small', id: 'nucleus-anim', 'aria-pressed': String(nucMoving), disabled: reduced,
+    onclick: () => { animateNucleus = !animateNucleus; render(); $('#nucleus-anim')?.focus(); },
+  }, nucMoving ? 'إيقاف حركة النيوترونات' : 'تحريك النيوترونات') : null;
 
   body.append(h('section', { class: 'card atom-card' },
     h('h3', {}, 'النظير والبنية'),
@@ -172,9 +179,11 @@ function render() {
         h('figcaption', {},
           h('strong', {}, 'تمثيل تبسيطي — ليس بمقياس رسم. '),
           'الأغلفة ليست مدارات حقيقية ومواقع الإلكترونات رمزية؛ الإلكترونات في الواقع سحب احتمالية. عدد الإلكترونات في كل غلاف مأخوذ من الترتيب الإلكتروني للحالة الأرضية',
-          e.econfStatus === 'nist' ? ' (NIST ASD).' : e.econfStatus === 'theoretical' ? ' (قيمة نظرية في NIST ASD).' : ' (متوقَّع نظرياً، غير مقيس).'),
+          e.econfStatus === 'nist' ? ' (NIST ASD).' : e.econfStatus === 'theoretical' ? ' (قيمة نظرية في NIST ASD).' : ' (متوقَّع نظرياً، غير مقيس).',
+          ` النواة: ${e.z} بروتوناً و${iso.n} نيوتروناً للنظير المختار.`,
+          nucMoving ? h('span', { class: 'motion-note', 'data-testid': 'nucleus-motion-note' }, ' اهتزاز النيوترونات توضيحي فقط؛ لا يمثّل مواقع أو مسارات حقيقية داخل النواة.') : null),
         atomInfo,
-        animBtn))));
+        h('div', { class: 'atom-controls' }, animBtn, nucBtn)))));
 
   // properties
   const ie = e.ie1

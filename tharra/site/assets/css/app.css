@@ -322,9 +322,20 @@ dl { margin: 0; }
 .atom .shell:hover .ring, .atom .shell:focus .ring { stroke: var(--focus); stroke-width: 2.4; stroke-dasharray: none; }
 .atom .shell:focus-visible .ring { stroke: var(--focus); }
 .atom .shell-label { fill: var(--muted); font-size: 9px; text-anchor: middle; }
-.atom .nucleus-core { fill: #ff9b8a; stroke: #c4f59a; stroke-width: 3; stroke-dasharray: 5 3; }
-.atom .nucleus-text { fill: #1a0d0a; font-size: 11px; font-weight: 700; text-anchor: middle; direction: ltr; }
-.atom .nucleus-text.n { fill: #12340a; }
+.atom .nucleus-core { fill: rgba(255, 155, 138, 0.14); stroke: rgba(196, 245, 154, 0.7); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.atom .proton, .atom .proton-key { fill: #ff8f7a; stroke: #5c1d14; stroke-width: 0.7; }
+.atom .neutron, .atom .neutron-key { fill: #c4f59a; stroke: #24440f; stroke-width: 0.7; }
+.atom .nucleus-text { fill: #ffc2b8; font-size: 11px; font-weight: 700; text-anchor: start; direction: ltr; }
+.atom .nucleus-text.n { fill: #d6f9b8; }
+/* neutrons drift a little inside the nucleus; each has its own offsets, period and phase */
+@keyframes n-shift {
+  0%, 100% { transform: translate(0px, 0px); }
+  35% { transform: translate(var(--nx1, 0px), var(--ny1, 0px)); }
+  70% { transform: translate(var(--nx2, 0px), var(--ny2, 0px)); }
+}
+.atom.nuc-animated .neutron { animation: n-shift var(--nd, 3s) ease-in-out var(--ndl, 0s) infinite; }
+.atom-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
+.motion-note { color: var(--muted); }
 .atom .spin { transform-origin: 160px 160px; transform-box: view-box; }
 .atom.is-animated .spin { animation: spin var(--dur, 20s) linear infinite; animation-direction: var(--dir, normal); }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -476,10 +487,12 @@ table.data tr.is-left th, table.data tr.is-left td { color: #fde68a; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .atom .spin { animation: none !important; }
+  .atom .neutron { animation: none !important; }
   .tile:hover { transform: none; }
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 .reduce-motion .atom .spin { animation: none !important; }
+.reduce-motion .atom .neutron { animation: none !important; }
 .reduce-motion .tile:hover { transform: none; }
 .dialog.no-anim[open], .dialog.no-anim[open]::backdrop { animation: none; }
 
