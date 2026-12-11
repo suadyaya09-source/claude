@@ -218,6 +218,133 @@ test('lab: safe reaction mass balance, excess, replay and reset', async () => {
   await ctx.close();
 });
 
+const beakerAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('#beaker')).length);
+const settle = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+
+test('lab: «أضف» pours/drops into the beaker before «شغّل التجربة»; duplicates, full bench and blocked items do not animate', async () => {
+  const { ctx, page, errors } = await open({}, '#lab');
+  assert.equal(await page.locator('#beaker-content > *').count(), 0, 'empty beaker at start');
+  // liquid: pour stream + rising level, immediately on click
+  await page.click('[data-add="water"]');
+  assert.ok((await beakerAnims(page)) > 0, 'adding water animates the beaker at once');
+  assert.equal(await page.locator('#beaker .pour-stream').count(), 1, 'liquid gets a pour stream');
+  assert.equal(await page.locator('#beaker-content .liquid').count(), 1);
+  assert.match(await page.textContent('#beaker-caption'), /أُضيف ماء إلى الكأس.*لا خلط ولا محاكاة قبل «شغّل التجربة»/);
+  assert.equal(await page.textContent('[data-add="water"]'), '✓ أُضيف');
+  assert.match(await page.textContent('#result-body'), /لم تُشغَّل تجربة بعد/, 'no run happened');
+  assert.equal(await page.isEnabled('#replay-btn'), false);
+  assert.equal(await page.locator('[data-testid="add-cue"]').count(), 0, 'beaker in view: no inline cue needed');
+  await page.waitForTimeout(300);
+  await page.locator('.beaker-panel').screenshot({ path: path.join(SHOTS, 'desktop-add-water-pour.png') });
+  await settle(page);
+  // solid: grains drop in from above the rim
+  await page.click('[data-add="salt"]');
+  assert.ok((await beakerAnims(page)) >= 16, 'adding salt drops grains into the beaker');
+  assert.equal(await page.locator('#beaker .particle').count(), 16);
+  await page.waitForTimeout(350);
+  await page.locator('.beaker-panel').screenshot({ path: path.join(SHOTS, 'desktop-add-salt-drop.png') });
+  await settle(page);
+  // duplicate: text only, nothing moves, bench unchanged
+  await page.click('[data-add="salt"]');
+  assert.equal(await beakerAnims(page), 0, 'duplicate does not animate');
+  assert.equal(await page.locator('#bench-list li').count(), 2);
+  assert.match(await page.textContent('[data-testid="add-cue"][data-kind="note"]'), /ملح في الكأس مسبقاً/);
+  // radioactive item: blocked, no add animation, nothing reaches the bench
+  await page.click('[data-testid="locked-U"]');
+  assert.equal(await beakerAnims(page), 0, 'blocked item does not animate');
+  assert.equal(await page.locator('#bench-list li').count(), 2);
+  assert.match(await page.textContent('[data-testid="add-cue"][data-kind="blocked"]'), /مشعة/);
+  // full bench (4): fifth item refused without animation
+  await page.click('[data-add="sugar"]');
+  await page.click('[data-add="sand"]');
+  await settle(page);
+  await page.click('[data-add="chalk"]');
+  assert.equal(await beakerAnims(page), 0, 'full bench does not animate');
+  assert.equal(await page.locator('#bench-list li').count(), 4);
+  assert.match(await page.textContent('[data-testid="add-cue"][data-kind="warn"]'), /الحد الأقصى 4/);
+  // removing redraws the staged beaker statically
+  await page.click('#bench-list li[data-id="sugar"] .btn-icon');
+  assert.equal(await beakerAnims(page), 0);
+  assert.equal(await page.textContent('[data-add="sugar"]'), 'أضف');
+  // the run itself is unchanged: salt + sand + water is the physical preset
+  await page.fill('#g-salt', '5');
+  await page.fill('#g-sand', '10');
+  await page.fill('#g-water', '100');
+  await page.click('#run-btn');
+  await page.waitForSelector('[data-state="physical"]');
+  assert.equal(await page.textContent('[data-testid="total-before"]'), '115.000');
+  assert.ok((await beakerAnims(page)) > 0, 'run animates as before');
+  await page.click('#reset-btn');
+  assert.equal(await page.locator('#beaker-content > *').count(), 0);
+  assert.equal(await page.textContent('[data-add="salt"]'), 'أضف');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('lab 390px: beaker offscreen → inline pour cue at the tapped item, no forced scroll; card route animates', async () => {
+  const { ctx, page, errors } = await open({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, '#lab');
+  const item = page.locator('[data-add="sugar"]');
+  await item.evaluate((b) => b.closest('li').scrollIntoView({ block: 'center' }));
+  const before = await item.boundingBox();
+  await item.tap();
+  const after = await item.boundingBox();
+  assert.ok(Math.abs(after.y - before.y) < 2, `tapped control stays put (no forced scroll): ${before.y} → ${after.y}`);
+  const beakerBox = await page.locator('#beaker').boundingBox();
+  assert.ok(beakerBox.y + beakerBox.height <= 0, 'beaker is offscreen above');
+  const cue = page.locator('.cat-item [data-testid="add-cue"][data-kind="added"]');
+  assert.equal(await cue.isVisible(), true, 'inline cue shown next to the tapped item');
+  assert.match(await cue.textContent(), /أُضيف سكر إلى الكأس \(1\/4\).*أعلى/);
+  const cb = await cue.boundingBox();
+  assert.ok(cb.y >= 0 && cb.y + cb.height <= 844, 'cue is inside the viewport');
+  assert.ok((await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.add-cue')).length)) > 0, 'cue pours');
+  assert.ok((await beakerAnims(page)) > 0, 'beaker still animates');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-add-cue.png') });
+  await settle(page);
+  // duplicate tap on phone: static note, no animation
+  await item.tap();
+  assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('#beaker, .add-cue')).length), 0, 'duplicate does not animate');
+  assert.match(await page.textContent('[data-testid="add-cue"]'), /في الكأس مسبقاً/);
+  // element card → lab: lands at the top, Fe pours in and the bench row shows the cue
+  await page.goto(`${BASE}#element/26`);
+  await page.waitForSelector('dialog[open]');
+  await settle(page);
+  await page.click('[data-testid="add-to-lab"]');
+  await page.waitForSelector('#view-lab:not([hidden])');
+  assert.equal(await page.locator('#bench-list li[data-id="Fe"]').count(), 1);
+  assert.ok((await beakerAnims(page)) > 0, 'card route animates the beaker');
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  const benchCue = page.locator('#bench-cue-slot [data-testid="add-cue"][data-kind="added"]');
+  assert.equal(await benchCue.isVisible(), true, 'beaker below the fold → cue at the top of the bench');
+  const bc = await benchCue.boundingBox();
+  assert.ok(bc.y >= 0 && bc.y + bc.height <= 844, 'card-route cue is fully on screen');
+  assert.match(await benchCue.textContent(), /أُضيف حديد.*أسفل/);
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-card-to-lab.png') });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, `no horizontal overflow (${overflow}px)`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('lab reduced motion: «أضف» shows the final state and text at once, with no animation', async () => {
+  const { ctx, page } = await open({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } }, '#lab');
+  const addAnims = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#beaker, .add-cue')).length);
+  await page.click('[data-add="water"]');
+  assert.equal(await addAnims(), 0, 'no animations');
+  assert.equal(await page.locator('#beaker-content .liquid').count(), 1, 'final state drawn');
+  assert.equal(await page.locator('#beaker .pour-stream').count(), 0);
+  assert.match(await page.textContent('#beaker-caption'), /أُضيف ماء إلى الكأس/);
+  const salt = page.locator('[data-add="salt"]');
+  await salt.evaluate((b) => b.closest('li').scrollIntoView({ block: 'center' }));
+  await salt.click();
+  assert.equal(await addAnims(), 0, 'still no animations');
+  const cue = page.locator('[data-testid="add-cue"][data-kind="added"]');
+  assert.equal(await cue.isVisible(), true, 'immediate visible text feedback');
+  assert.match(await cue.textContent(), /أُضيف ملح إلى الكأس \(2\/4\)/);
+  assert.equal(await page.locator('.add-cue .cue-drop').count(), 0);
+  await ctx.close();
+});
+
 test('lab: input bounds and Arabic digits', async () => {
   const { ctx, page } = await open({}, '#lab');
   await page.click('[data-add="salt"]');

@@ -23,7 +23,7 @@ export function initLab(root) {
     h('h3', {}, 'مواد مشعة — للعرض فقط'),
     h('ul', { class: 'cat-list locked' }, LOCKED.map((e) => h('li', { class: 'cat-item is-locked' },
       h('span', { class: 'cat-name' }, `${e.ar} `, ltr(`(${e.sym})`, 'muted')),
-      h('button', { type: 'button', class: 'btn btn-small', 'aria-label': `${e.ar}: مقفل، للعرض فقط`, 'data-testid': `locked-${e.sym}`, onclick: () => showBlocked(e) }, '🔒 مقفل')))),
+      h('button', { type: 'button', class: 'btn btn-small', 'aria-label': `${e.ar}: مقفل، للعرض فقط`, 'data-testid': `locked-${e.sym}`, onclick: (ev) => { showBlocked(e); inlineCue(ev.currentTarget.closest('li'), { kind: 'blocked', text: `🔒 ${e.ar} مادة مشعة — للعرض فقط، لا تُضاف إلى الكأس.` }); } }, '🔒 مقفل')))),
     h('form', { class: 'other', id: 'other-form', onsubmit: onOther },
       h('label', { for: 'other-input', class: 'label' }, 'إضافة مادة أخرى'),
       h('div', { class: 'row' },
@@ -33,6 +33,7 @@ export function initLab(root) {
 
   const benchPanel = h('section', { class: 'panel bench', 'aria-labelledby': 'bench-h' },
     h('h2', { id: 'bench-h' }, 'طاولة التجربة'),
+    h('div', { id: 'bench-cue-slot' }), // inline add feedback when arriving from an element card
     h('div', { class: 'presets', role: 'group', 'aria-label': 'أمثلة جاهزة' },
       h('span', { class: 'label' }, 'أمثلة:'),
       PRESETS.map((p, i) => h('button', { type: 'button', class: 'chip', 'data-preset': String(i), onclick: () => loadPreset(p) }, p.label))),
@@ -71,34 +72,51 @@ function catItem(m) {
     h('i', { class: 'mat-dot', 'aria-hidden': 'true', vars: { '--c': m.color } }),
     h('span', { class: 'cat-name' }, m.ar,
       h('small', {}, m.substance ? [ltr(formulaOf(m.substance), 'formula'), ' · ', ltr(`M ≈ ${fmt(M, 3)} g/mol`)] : m.desc)),
-    h('button', { type: 'button', class: 'btn btn-small', 'data-add': m.id, 'aria-label': `أضف ${m.ar}`, onclick: () => addMaterial(m.id) }, 'أضف'));
+    h('button', { type: 'button', class: 'btn btn-small', 'data-add': m.id, 'aria-label': `أضف ${m.ar}`, onclick: (ev) => addMaterial(m.id, undefined, { anchor: ev.currentTarget.closest('li') }) }, 'أضف'));
 }
 
-export function addMaterial(id, grams) {
+// Returns 'added' | 'duplicate' | 'full' | null. Only a successful addition animates;
+// duplicates and a full bench get static text feedback and leave the beaker untouched.
+export function addMaterial(id, grams, { anchor = null } = {}) {
   const mat = CATALOG_BY_ID.get(id);
-  if (!mat) return false;
-  const existing = bench.find((b) => b.id === id);
-  if (existing) {
-    announce(`${mat.short} موجود على الطاولة.`);
-    $(`#g-${id}`)?.focus();
-    return true;
+  if (!mat) return null;
+  if (bench.some((b) => b.id === id)) {
+    const text = `${mat.short} في الكأس مسبقاً — عدّل كتلته في «طاولة التجربة».`;
+    announce(text);
+    inlineCue(anchor, { kind: 'note', text });
+    focusGramIfVisible(id);
+    return 'duplicate';
   }
   if (bench.length >= MAX_ITEMS) {
-    setMsg(`الحد الأقصى ${MAX_ITEMS} مواد في التجربة الواحدة.`, 'warn');
-    announce(`الحد الأقصى ${MAX_ITEMS} مواد.`);
-    return false;
+    const text = `الحد الأقصى ${MAX_ITEMS} مواد في التجربة الواحدة — أزل مادة أولاً.`;
+    setMsg(text, 'warn');
+    announce(text);
+    inlineCue(anchor, { kind: 'warn', text });
+    return 'full';
   }
   bench.push({ id, raw: grams != null ? String(grams) : '' });
   renderBench();
-  announce(`أُضيف ${mat.short} إلى الطاولة.`);
-  $(`#g-${id}`)?.focus();
-  return true;
+  drawStaged(id); // short pour (liquids) or drop (solids) into the beaker, before any run
+  const where = beakerOffscreen();
+  if (where) {
+    // beaker not in view (e.g. phone, catalog scrolled): show the pour where the user is; never scroll
+    inlineCue(anchor || $('#bench-cue-slot'), {
+      kind: 'added', color: mat.color, liquid: LIQUID_IDS.has(id),
+      text: `✓ أُضيف ${mat.short} إلى الكأس (${bench.length}/${MAX_ITEMS})${where === 'above' ? ' — الكأس أعلى الصفحة ↑' : where === 'below' ? ' — الكأس أسفل ↓' : ''}`,
+    });
+  } else {
+    clearCue();
+  }
+  focusGramIfVisible(id);
+  return 'added';
 }
 
 function removeMaterial(id) {
   const i = bench.findIndex((b) => b.id === id);
   if (i >= 0) bench.splice(i, 1);
   renderBench();
+  clearCue();
+  drawStaged(null);
   announce('أُزيلت المادة.');
 }
 
@@ -122,6 +140,26 @@ function renderBench() {
       h('p', { id: `e-${b.id}`, class: 'field-err' }, showErr ? v.error : ''));
   }));
   $('#bench-empty').hidden = bench.length > 0;
+  syncCatalogButtons();
+}
+
+// persistent "added" state on the catalog buttons
+function syncCatalogButtons() {
+  for (const btn of $$('[data-add]')) {
+    const m = CATALOG_BY_ID.get(btn.dataset.add);
+    const on = bench.some((b) => b.id === m.id);
+    btn.classList.toggle('is-added', on);
+    btn.textContent = on ? '✓ أُضيف' : 'أضف';
+    btn.setAttribute('aria-label', on ? `${m.ar}: في الكأس` : `أضف ${m.ar}`);
+  }
+}
+
+function focusGramIfVisible(id) {
+  // move focus to the grams field only when it is already on screen (no scrolling, no keyboard pop-up on touch)
+  const input = $(`#g-${id}`);
+  if (!input || !window.matchMedia('(pointer: fine)').matches) return;
+  const r = input.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) input.focus({ preventScroll: true });
 }
 
 function updateError(b) {
@@ -146,7 +184,12 @@ function onOther(ev) {
   const c = classifyFreeText(input.value);
   switch (c.kind) {
     case 'empty': setMsg('اكتب اسم مادة أولاً.', 'warn'); break;
-    case 'catalog': addMaterial(c.id); setMsg(`«${input.value}» من الكتالوج وأُضيفت.`, 'ok'); input.value = ''; break;
+    case 'catalog': {
+      const res = addMaterial(c.id, undefined, { anchor: $('#other-form') });
+      if (res === 'added') { setMsg(`«${input.value}» من الكتالوج وأُضيفت.`, 'ok'); input.value = ''; }
+      else if (res === 'duplicate') setMsg(`«${input.value}» في الكأس مسبقاً.`, 'warn');
+      break;
+    }
     case 'radioactive': setMsg(`مرفوض: ${c.element.ar} مادة مشعة. المحتوى النووي والإشعاعي للعرض فقط.`, 'danger'); showBlocked(c.element); break;
     case 'not-in-catalog': setMsg(`غير مدعوم: ${c.element.ar} ليس ضمن كتالوج المختبر. هذا لا يعني أنه آمن؛ سلامته غير مقيَّمة هنا، لذلك لا يُحاكى.`, 'warn'); break;
     default: setMsg(`مرفوض: «${input.value}» ليست ضمن الكتالوج المعتمد. مادة مجهولة — لا تُعدّ آمنة ولا تُحاكى.`, 'warn');
@@ -155,6 +198,7 @@ function onOther(ev) {
 }
 
 function loadPreset(p) {
+  clearCue();
   bench.length = 0;
   for (const [id, g] of p.items) bench.push({ id, raw: String(g) });
   renderBench();
@@ -163,6 +207,7 @@ function loadPreset(p) {
 }
 
 function reset() {
+  clearCue();
   bench.length = 0;
   lastResult = null;
   stopAnims();
@@ -245,7 +290,7 @@ function showResult(r) {
   if (r.status === 'invalid') {
     res.className = 'panel results state-invalid';
     body.append(h('p', { class: 'state-title', 'data-state': 'invalid' }, 'تحقّق من المدخلات'), h('ul', {}, r.errors.map((e) => h('li', {}, e))));
-    drawBeaker(null, { instant: true });
+    drawStaged(null);
     $('#beaker-caption').textContent = 'لم تبدأ التجربة.';
     announce(r.errors.join(' '));
     return;
@@ -466,6 +511,127 @@ function drawBeaker(r, { instant, locked, hazard } = {}) {
   const caption = `${steps.join('، ثم ')}. الكتلة في الكأس الآن ${fmt(r.inBeaker)} غ.`;
   title.textContent = caption;
   $('#beaker-caption').textContent = caption;
+}
+
+// ---------------------------------------------------------------- staged (pre-run) beaker
+// Shows what is in the beaker before «شغّل التجربة»: liquids as a body, solids resting at the
+// bottom. Nothing is mixed, dissolved or reacted here; that only happens in drawBeaker(result).
+const LIQUID_IDS = new Set(['water', 'vinegar']);
+const STAGED_LEVEL = [0, 92, 136];
+
+function stagedCaption(added) {
+  const names = bench.map((b) => CATALOG_BY_ID.get(b.id).short).join('، ');
+  const head = added ? `أُضيف ${CATALOG_BY_ID.get(added).short} إلى الكأس. ` : '';
+  const tail = bench.length < 2 ? ' — أضف مادة ثانية على الأقل.' : '.';
+  return `${head}في الكأس (${bench.length}/${MAX_ITEMS}): ${names}. لا خلط ولا محاكاة قبل «شغّل التجربة»${tail}`;
+}
+
+function drawStaged(newId = null) {
+  if (!bench.length) {
+    drawBeaker(null, { instant: true });
+    $('#beaker-caption').textContent = 'الكأس فارغة.';
+    return;
+  }
+  stopAnims();
+  const content = $('#beaker-content');
+  const overlay = $('#beaker-overlay');
+  content.replaceChildren();
+  overlay.replaceChildren();
+  const motion = Boolean(newId) && !prefersReducedMotion();
+  const liquids = bench.filter((b) => LIQUID_IDS.has(b.id));
+  const solids = bench.filter((b) => !LIQUID_IDS.has(b.id));
+  const level = STAGED_LEVEL[Math.min(liquids.length, 2)];
+  const yTop = 236 - level;
+
+  if (liquids.length) {
+    const liquid = h(`${NS}rect`, { x: 40, y: yTop, width: 160, height: level + 4, class: 'liquid', fill: CATALOG_BY_ID.get(liquids[0].id).color });
+    content.append(liquid);
+    if (motion && LIQUID_IDS.has(newId)) {
+      const rise = level - STAGED_LEVEL[Math.min(liquids.length - 1, 2)];
+      const color = CATALOG_BY_ID.get(newId).color;
+      const stream = h(`${NS}rect`, { x: 116, y: 24, width: 8, height: yTop - 18, rx: 4, class: 'pour-stream', fill: color });
+      const ripple = h(`${NS}ellipse`, { cx: 120, cy: yTop, rx: 16, ry: 4, class: 'ripple' });
+      overlay.append(stream, ripple);
+      animate(stream, [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.3 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.72 }, { transform: 'scaleY(1)', opacity: 0 }], { duration: 1100, easing: 'ease-out' });
+      animate(liquid, [{ transform: `translateY(${rise}px)` }, { transform: 'translateY(0)' }], { duration: 800, delay: 250, easing: 'ease-out' });
+      animate(ripple, [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(0.7)', opacity: 0.9, offset: 0.3 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 900, delay: 300, easing: 'ease-out' });
+    }
+  }
+
+  solids.forEach((b, si) => {
+    const mat = CATALOG_BY_ID.get(b.id);
+    const fresh = motion && b.id === newId;
+    const g = h(`${NS}g`, { class: 'particles' });
+    for (let k = 0; k < 16; k++) {
+      const x = 70 + ((k * 37 + si * 23) % 100);
+      const y = 228 - ((k * 5 + si * 3) % 10) - si * 6;
+      const p = h(`${NS}circle`, { cx: x, cy: y, r: b.id === 'Cu' ? 3.6 : 2.6, fill: mat.color, class: 'particle' });
+      g.append(p);
+      if (fresh) {
+        // grains tip in from above the rim at the centre and fall to the bottom
+        animate(p, [{ transform: `translate(${120 + ((k % 5) - 2) * 3 - x}px, ${18 - y}px)`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'translate(0px, 0px)', opacity: 1 }],
+          { duration: 700, delay: k * 35, easing: 'cubic-bezier(.45,.05,.75,.6)' });
+      }
+    }
+    (fresh ? overlay : content).append(g);
+  });
+
+  if (motion) {
+    const label = h(`${NS}text`, { x: 120, y: 16, class: 'add-label' }, `+ ${CATALOG_BY_ID.get(newId).short}`);
+    overlay.append(label);
+    animate(label, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 1600 });
+  }
+  const caption = stagedCaption(newId);
+  $('#beaker-title').textContent = caption;
+  $('#beaker-caption').textContent = caption;
+}
+
+// 'above' | 'below' | 'partial' when less than ~3/4 of the beaker is on screen, else null
+function beakerOffscreen() {
+  const el = $('#beaker');
+  const r = el?.getBoundingClientRect();
+  if (!r || !r.height) return null;
+  const vh = window.innerHeight;
+  const hdr = $('.site-header'); // sticky header covers the top of the viewport
+  const top = hdr && getComputedStyle(hdr).position !== 'static' ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0;
+  if (r.bottom <= top) return 'above';
+  if (r.top >= vh) return 'below';
+  const seen = Math.min(r.bottom, vh) - Math.max(r.top, top);
+  return seen >= r.height * 0.75 ? null : 'partial';
+}
+
+let cueTimer = 0;
+function clearCue() {
+  clearTimeout(cueTimer);
+  for (const c of $$('.add-cue')) c.remove();
+}
+
+// Inline feedback next to the control the user pressed. Only kind 'added' animates
+// (a mini pour into a small glass); notes for duplicates, full bench and blocked items are static.
+function inlineCue(anchor, { kind, text, color = '#8ecdf7', liquid = false }) {
+  clearCue();
+  if (!anchor) return;
+  const cue = h('div', { class: `add-cue is-${kind}`, 'data-testid': 'add-cue', 'data-kind': kind });
+  const motion = kind === 'added' && !prefersReducedMotion();
+  const starts = [];
+  if (kind === 'added') {
+    const svg = h(`${NS}svg`, { viewBox: '0 0 32 32', class: 'cue-beaker', 'aria-hidden': 'true', focusable: 'false' });
+    const fill = h(`${NS}rect`, { x: 9, y: 18, width: 14, height: 9, class: 'cue-fill', fill: color });
+    svg.append(fill);
+    if (motion) {
+      const drops = [0, 1, 2].map((k) => h(`${NS}circle`, { cx: 14 + k * 2, cy: 3, r: liquid ? 1.9 : 1.5, fill: color, class: 'cue-drop' }));
+      svg.append(...drops);
+      drops.forEach((d, k) => starts.push(() => d.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(17px)', opacity: 0 }],
+        { duration: 600, delay: k * 140, iterations: 2, easing: 'ease-in', fill: 'both' })));
+      starts.push(() => fill.animate([{ transform: 'scaleY(0.15)' }, { transform: 'scaleY(1)' }], { duration: 1300, easing: 'ease-out', fill: 'both' }));
+    }
+    svg.append(h(`${NS}path`, { class: 'cue-glass', d: 'M7 7 L8 8 L8 26 Q8 28 10 28 L22 28 Q24 28 24 26 L24 8 L25 7' }));
+    cue.append(svg);
+  }
+  cue.append(h('span', {}, text));
+  anchor.append(cue);
+  for (const start of starts) start();
+  cueTimer = setTimeout(() => cue.remove(), kind === 'added' ? 4500 : 6000);
 }
 
 export function _benchState() {

@@ -122,6 +122,7 @@ function main() {
     onNavigate: (z) => setHash(`#element/${z}`),
     onAddToLab: (id) => {
       navigate('#lab');
+      window.scrollTo(0, 0); // land at the top of the lab view (bench + beaker), like any page change
       addMaterial(id);
     },
     onCompare: (z) => {

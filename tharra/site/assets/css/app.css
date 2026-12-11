@@ -341,8 +341,15 @@ dl { margin: 0; }
 .lab-main { display: grid; gap: 1rem; min-width: 0; }
 .lab-out { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1rem; align-items: start; }
 .cat-list { list-style: none; padding: 0; margin: 0 0 0.8rem; display: grid; gap: 0.35rem; }
-.cat-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.cat-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
 .cat-item.is-locked { opacity: 0.85; border-style: dashed; }
+.btn.is-added { background: rgba(52, 211, 153, 0.14); border-color: rgba(110, 231, 183, 0.6); color: #bbf7d0; }
+.add-cue { flex-basis: 100%; grid-column: 1 / -1; display: flex; align-items: center; gap: 0.55rem; margin-top: 0.35rem; padding: 0.35rem 0.55rem; border-radius: 8px; font-size: 0.84rem; line-height: 1.5; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(110, 231, 183, 0.45); color: #d1fae5; }
+.add-cue.is-note, .add-cue.is-warn { background: rgba(250, 204, 21, 0.08); border-color: rgba(253, 230, 138, 0.4); color: #fde68a; }
+.add-cue.is-blocked { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+.cue-beaker { width: 40px; height: 40px; flex: none; }
+.cue-glass { fill: none; stroke: rgba(220, 235, 255, 0.9); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.cue-fill { opacity: 0.85; transform-box: fill-box; transform-origin: 50% 100%; }
 .cat-name { flex: 1; min-width: 0; font-size: 0.92rem; }
 .cat-name small { display: block; color: var(--muted); font-size: 0.76rem; }
 .formula { font-family: ui-monospace, Menlo, monospace; }
@@ -372,6 +379,9 @@ dl { margin: 0; }
 .beaker .ticks line { stroke: rgba(220, 235, 255, 0.5); stroke-width: 1.5; }
 .beaker .liquid { opacity: 0.78; }
 .beaker .bubble { fill: rgba(255, 255, 255, 0.85); stroke: rgba(160, 200, 255, 0.9); stroke-width: 0.6; }
+.beaker .pour-stream { opacity: 0.9; transform-box: fill-box; transform-origin: 50% 0; }
+.beaker .ripple { fill: none; stroke: rgba(230, 242, 255, 0.85); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+.beaker .add-label { fill: #e6f6ff; font-size: 13px; font-weight: 700; text-anchor: middle; }
 .beaker .gas-label { fill: #d6fff8; font-size: 12px; text-anchor: middle; font-weight: 600; }
 .beaker .beaker-icon { font-size: 34px; text-anchor: middle; }
 .beaker .hazard-sign { fill: #fbbf24; stroke: #7c2d12; stroke-width: 3; stroke-linejoin: round; }
