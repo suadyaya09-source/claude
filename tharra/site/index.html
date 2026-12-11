@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ذَرّة — من الجدول إلى المختبر</title>
+  <meta name="description" content="ذَرّة: جدول دوري عربي تفاعلي ببيانات موثقة من IUPAC وNIST، ونظائر ومخطط ذري تبسيطي، ومختبر افتراضي آمن لتجارب معتمدة.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a1020">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <header class="site-header">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <ellipse cx="24" cy="24" rx="20" ry="8" />
+        <ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)" />
+        <ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(120 24 24)" />
+        <circle cx="24" cy="24" r="4.5" class="core" />
+      </svg>
+      <div>
+        <p class="brand-name">ذَرّة</p>
+        <p class="tagline">من الجدول إلى المختبر</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="الأقسام">
+      <a href="#table" data-view="table">الجدول<span class="wide-only"> الدوري</span></a>
+      <a href="#lab" data-view="lab">التجارب</a>
+      <a href="#compare" data-view="compare">المقارنة</a>
+      <a href="#sources" data-view="sources">المصادر</a>
+    </nav>
+    <div class="header-tools">
+      <button type="button" id="motion-toggle" class="btn btn-small" aria-pressed="false">تقليل الحركة</button>
+      <p id="motion-note" class="motion-note" hidden>نظامك يطلب تقليل الحركة، فالحركة متوقفة.</p>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="view-table" class="view" aria-labelledby="h-table">
+      <div class="view-head">
+        <h1 id="h-table">الجدول الدوري للعناصر</h1>
+        <p class="lead">118 عنصراً ببيانات من IUPAC وNIST. اختر عنصراً لرؤية كتلته ونظائره وبنيته.</p>
+      </div>
+      <div id="table-root"></div>
+    </section>
+
+    <section id="view-lab" class="view" aria-labelledby="h-lab" hidden>
+      <div class="view-head">
+        <h1 id="h-lab">التجارب</h1>
+        <p class="lead">اخلط موادّ من كتالوج معتمد وشاهد ما يحدث للكتلة. العناصر والمركبات مختلفة: الحديد عنصر، والملح مركب.</p>
+      </div>
+      <div id="lab-root"></div>
+    </section>
+
+    <section id="view-compare" class="view" aria-labelledby="h-compare" hidden>
+      <div class="view-head">
+        <h1 id="h-compare">قارن بين عنصرين</h1>
+        <p class="lead">جنباً إلى جنب، بالقيم الموثقة نفسها.</p>
+      </div>
+      <div id="compare-root"></div>
+    </section>
+
+    <section id="view-sources" class="view" aria-labelledby="h-sources" hidden>
+      <div class="view-head">
+        <h1 id="h-sources">المصادر والمنهجية</h1>
+      </div>
+      <div id="sources-root"></div>
+    </section>
+  </main>
+
+  <dialog id="element-dialog" class="dialog" aria-labelledby="dlg-title">
+    <div class="dlg-head">
+      <h2 id="dlg-title">عنصر</h2>
+      <div class="dlg-nav">
+        <button type="button" id="dlg-prev" class="btn btn-icon" aria-label="العنصر السابق">→</button>
+        <button type="button" id="dlg-next" class="btn btn-icon" aria-label="العنصر التالي">←</button>
+        <button type="button" id="dlg-close" class="btn btn-icon" aria-label="إغلاق (Escape)">✕</button>
+      </div>
+    </div>
+    <div id="dlg-body" class="dlg-body"></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <p>«ذَرّة» تطبيق تعليمي ثابت يعمل دون خادم: لا تتبّع ولا تسجيل دخول. البيانات: IUPAC/CIAAW وNIST وAME2020 وNUBASE2020 — <a href="#sources">المصادر والمنهجية</a>.</p>
+  </footer>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <noscript><p class="noscript">يحتاج «ذَرّة» إلى JavaScript لعرض الجدول التفاعلي.</p></noscript>
+</body>
+</html>
