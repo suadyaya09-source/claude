@@ -34,15 +34,20 @@ export function initLab(root) {
   const benchPanel = h('section', { class: 'panel bench', 'aria-labelledby': 'bench-h' },
     h('h2', { id: 'bench-h' }, 'طاولة التجربة'),
     h('div', { id: 'bench-cue-slot' }), // inline add feedback when arriving from an element card
-    h('div', { class: 'presets', role: 'group', 'aria-label': 'أمثلة جاهزة' },
-      h('span', { class: 'label' }, 'أمثلة:'),
-      PRESETS.map((p, i) => h('button', { type: 'button', class: 'chip', 'data-preset': String(i), onclick: () => loadPreset(p) }, p.label))),
     h('ol', { id: 'bench-list', class: 'bench-list', 'aria-label': 'المواد على الطاولة' }),
     h('p', { id: 'bench-empty', class: 'empty' }, `أضف من مادتين إلى ${MAX_ITEMS} مواد من `, h('a', { href: '#cat-h', onclick: (ev) => { ev.preventDefault(); $('#cat-h').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); $('[data-add]')?.focus({ preventScroll: true }); } }, 'الكتالوج'), `، ثم أدخل الكتلة بالغرام (${MIN_GRAMS}–${MAX_GRAMS} غ) أو اختر مثالاً جاهزاً.`),
     h('div', { class: 'bench-actions' },
-      h('button', { type: 'button', class: 'btn btn-primary', id: 'run-btn', onclick: run }, 'شغّل التجربة'),
+      h('button', { type: 'button', class: 'btn btn-primary', id: 'run-btn', onclick: () => { clearPresetStatus(); run(); } }, 'شغّل التجربة'),
       h('button', { type: 'button', class: 'btn', id: 'replay-btn', disabled: true, onclick: replay }, 'أعد التشغيل'),
       h('button', { type: 'button', class: 'btn', id: 'reset-btn', onclick: reset }, 'تجربة جديدة')));
+
+  // one-press examples: first thing after the safety notice, before catalog and bench
+  const presetsPanel = h('section', { class: 'panel presets-panel', id: 'presets', 'aria-labelledby': 'presets-h' },
+    h('h2', { id: 'presets-h' }, 'جرّب مثالًا جاهزًا'),
+    h('p', { class: 'hint', id: 'presets-hint' }, 'ضغطة واحدة تضع المواد والكميات المعتمدة على الطاولة وتشغّل التجربة. يمكنك بعدها تعديل الغرامات وإعادة التشغيل.'),
+    h('div', { class: 'presets', role: 'group', 'aria-labelledby': 'presets-h', 'aria-describedby': 'presets-hint' },
+      PRESETS.map((p, i) => h('button', { type: 'button', class: 'chip', 'data-preset': String(i), onclick: () => loadPreset(p) }, p.label))),
+    h('div', { id: 'preset-status', class: 'preset-status', hidden: true }));
 
   const beakerPanel = h('section', { class: 'panel beaker-panel', 'aria-labelledby': 'beaker-h' },
     h('h2', { id: 'beaker-h' }, 'الكأس'),
@@ -62,7 +67,7 @@ export function initLab(root) {
     h('p', { class: 'hint' }, 'يعرض شكل حالة التحذير العامة في الواجهة دون أي مواد أو كميات أو تفاعل.'),
     h('button', { type: 'button', class: 'btn btn-danger-outline', id: 'hazard-demo-btn', onclick: showHazardDemo }, 'اعرض حالة الخطر العامة'));
 
-  root.append(safety, h('div', { class: 'lab-grid' }, catalog, h('div', { class: 'lab-main' }, benchPanel, h('div', { class: 'lab-out' }, beakerPanel, results))), demo);
+  root.append(safety, presetsPanel, h('div', { class: 'lab-grid' }, catalog, h('div', { class: 'lab-main' }, benchPanel, h('div', { class: 'lab-out' }, beakerPanel, results))), demo);
   renderBench();
 }
 
@@ -95,6 +100,7 @@ export function addMaterial(id, grams, { anchor = null } = {}) {
     return 'full';
   }
   bench.push({ id, raw: grams != null ? String(grams) : '' });
+  clearPresetStatus();
   renderBench();
   drawStaged(id); // short pour (liquids) or drop (solids) into the beaker, before any run
   const where = beakerOffscreen();
@@ -114,6 +120,7 @@ export function addMaterial(id, grams, { anchor = null } = {}) {
 function removeMaterial(id) {
   const i = bench.findIndex((b) => b.id === id);
   if (i >= 0) bench.splice(i, 1);
+  clearPresetStatus();
   renderBench();
   clearCue();
   drawStaged(null);
@@ -204,10 +211,43 @@ function loadPreset(p) {
   renderBench();
   announce(`تم تحميل المثال: ${p.label}`);
   run();
+  showPresetStatus(p);
+}
+
+function showPresetStatus(p) {
+  for (const chip of $$('[data-preset]')) {
+    if (PRESETS[Number(chip.dataset.preset)] === p) chip.setAttribute('aria-current', 'true');
+    else chip.removeAttribute('aria-current');
+  }
+  const state = $('#result-body .state-title')?.textContent || '';
+  const started = Boolean(lastResult);
+  const box = $('#preset-status');
+  box.replaceChildren(
+    h('p', {}, h('strong', {}, started ? '▶ بدأت التجربة: ' : 'لم تبدأ: '), `${p.label} — ${state}.`),
+    h('button', { type: 'button', class: 'btn btn-small', id: 'preset-jump', onclick: jumpToResult }, started ? 'اعرض الكأس والنتيجة ↓' : 'اعرض النتيجة ↓'));
+  box.hidden = false;
+}
+
+function clearPresetStatus() {
+  const box = $('#preset-status');
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  box.replaceChildren();
+  for (const chip of $$('[data-preset]')) chip.removeAttribute('aria-current');
+}
+
+// user-requested jump to the beaker and result (never automatic); focus goes to the result
+function jumpToResult() {
+  const target = $('.lab-out');
+  const header = $('.site-header')?.getBoundingClientRect().height || 0;
+  const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - header - 8);
+  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  $('#results').focus({ preventScroll: true });
 }
 
 function reset() {
   clearCue();
+  clearPresetStatus();
   bench.length = 0;
   lastResult = null;
   stopAnims();
@@ -251,6 +291,7 @@ function replay() {
 }
 
 function showBlocked(e) {
+  clearPresetStatus();
   lastResult = null;
   $('#replay-btn').disabled = true;
   stopAnims();
@@ -265,6 +306,7 @@ function showBlocked(e) {
 }
 
 function showHazardDemo() {
+  clearPresetStatus();
   lastResult = null;
   $('#replay-btn').disabled = true;
   stopAnims();

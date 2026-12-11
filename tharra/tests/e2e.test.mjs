@@ -448,6 +448,155 @@ test('lab reduced motion: «أضف» shows the final state and text at once, wit
   await ctx.close();
 });
 
+// ---------------------------------------------------------------- «جرّب مثالًا جاهزًا»
+const WIDTHS = [
+  ['390', { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }],
+  ['820', { viewport: { width: 820, height: 1180 } }],
+  ['1440', {}],
+];
+const focusWhere = (page) => page.evaluate(() => {
+  const el = document.activeElement;
+  if (el.closest('#presets')) return `preset:${el.dataset.preset ?? el.id}`;
+  if (el.closest('.catalog')) return 'catalog';
+  if (el.closest('.bench')) return 'bench';
+  return el.closest('#lab-root') ? 'lab' : 'outside';
+});
+
+// Tab from the «التجارب» nav link and list where focus lands inside the lab.
+async function labTabOrder(page, { max = 40, until = null } = {}) {
+  await page.focus('.nav a[data-view="lab"]');
+  const seq = [];
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab');
+    const w = await focusWhere(page);
+    if (w !== 'outside') seq.push(w);
+    if (until && w === until) break;
+    if (w === 'bench' && seq.includes('catalog')) break;
+  }
+  return seq;
+}
+
+for (const [w, opts] of WIDTHS) {
+  test(`presets ${w}px: «جرّب مثالًا جاهزًا» right after the safety notice, before catalog and bench (DOM, visual, keyboard)`, async () => {
+    const { ctx, page, errors } = await open(opts, '#lab');
+    const info = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s);
+      const box = (s) => { const r = q(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+      const before = (a, b) => Boolean(q(a).compareDocumentPosition(q(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return {
+        heading: q('#presets h2').textContent,
+        nextAfterSafety: q('.safety').nextElementSibling?.id,
+        dom: [before('.safety', '#presets'), before('#presets', '.catalog'), before('#presets', '.bench')],
+        safety: box('.safety'), presets: box('#presets'), catalog: box('.catalog'), bench: box('.bench'),
+        chips: document.querySelectorAll('[data-preset]').length,
+        chipsInSection: document.querySelectorAll('#presets [data-preset]').length,
+        chipsInBench: document.querySelectorAll('.bench [data-preset], .bench .presets').length,
+      };
+    });
+    assert.equal(info.heading, 'جرّب مثالًا جاهزًا');
+    assert.equal(info.nextAfterSafety, 'presets', 'DOM: the section immediately follows the safety notice');
+    assert.deepEqual(info.dom, [true, true, true], 'DOM: safety → presets → catalog and bench');
+    assert.ok(info.presets.top >= info.safety.bottom, 'visual: below the safety notice');
+    assert.ok(info.presets.bottom <= info.catalog.top, `visual: above the catalog (${info.presets.bottom} ≤ ${info.catalog.top})`);
+    assert.ok(info.presets.bottom <= info.bench.top, `visual: above the bench (${info.presets.bottom} ≤ ${info.bench.top})`);
+    assert.equal(info.chips, 6, 'one set of preset controls');
+    assert.equal(info.chipsInSection, 6);
+    assert.equal(info.chipsInBench, 0, 'no presets left in the bench');
+    const seq = await labTabOrder(page);
+    assert.deepEqual(seq.slice(0, 6), ['preset:0', 'preset:1', 'preset:2', 'preset:3', 'preset:4', 'preset:5'], `keyboard: presets first (${seq.slice(0, 8)})`);
+    assert.ok(['catalog', 'bench'].includes(seq[6]), 'keyboard: then catalog/bench');
+    assert.ok(seq.indexOf('catalog') > 5 && seq.indexOf('bench') > 5, 'keyboard: catalog and bench after the presets');
+    await page.screenshot({ path: path.join(SHOTS, `presets-order-${w}.png`) });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('presets 390px: one tap starts a supported preset, status shows it, no auto-scroll; jump to result on request', async () => {
+  const { ctx, page, errors } = await open(WIDTHS[0][1], '#lab');
+  const chip = page.locator('[data-preset="0"]');
+  const y0 = await page.evaluate(() => scrollY);
+  const b0 = await chip.boundingBox();
+  await chip.tap();
+  await page.waitForSelector('[data-state="reaction"]');
+  assert.ok((await beakerAnims(page)) > 0, 'simulation started on one tap');
+  assert.equal(await page.evaluate(() => scrollY), y0, 'no automatic scroll');
+  assert.ok(Math.abs((await chip.boundingBox()).y - b0.y) < 1, 'tapped chip stays put');
+  assert.equal(await chip.getAttribute('aria-current'), 'true');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.preset), '0', 'focus stays on the chip');
+  const status = page.locator('#preset-status');
+  assert.equal(await status.isVisible(), true);
+  const sb = await status.boundingBox();
+  assert.ok(sb.y >= 0 && sb.y + sb.height <= 844, 'status is on screen next to the presets');
+  assert.match(await status.textContent(), /بدأت التجربة: حمض الستريك \+ صودا الخبز \+ ماء — تفاعل كيميائي/);
+  // approved amounts unchanged
+  assert.deepEqual(await page.$$eval('#bench-list input', (xs) => xs.map((x) => x.value)), ['2', '2', '100']);
+  assert.equal(await page.textContent('[data-testid="total-before"]'), '104.000');
+  const bk = await page.locator('#beaker').boundingBox();
+  assert.ok(bk.y + bk.height > 844, 'beaker starts below the fold on a phone');
+  await page.screenshot({ path: path.join(SHOTS, 'presets-390-after-tap.png') });
+  await page.locator('#preset-jump').tap();
+  await page.waitForFunction(() => { const r = document.querySelector('#beaker').getBoundingClientRect(); const top = document.querySelector('.site-header').getBoundingClientRect().bottom; return r.top >= top - 1 && r.top < innerHeight - 100; });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'results', 'focus moves to the result');
+  // wait for the (user-requested) smooth scroll to finish before capturing
+  await page.waitForFunction(() => new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 200); }));
+  await page.screenshot({ path: path.join(SHOTS, 'presets-390-after-jump.png') });
+  // manual grams, replay and reset still work; the status only describes the preset run
+  await page.fill('#g-water', '50');
+  await page.click('#run-btn');
+  await page.waitForSelector('[data-state="reaction"]');
+  assert.equal(await page.textContent('[data-testid="total-before"]'), '54.000');
+  assert.equal(await status.isVisible(), false, 'status cleared after a manual run');
+  assert.equal(await chip.getAttribute('aria-current'), null);
+  assert.equal(await page.isEnabled('#replay-btn'), true);
+  await page.click('#replay-btn');
+  assert.ok((await beakerAnims(page)) > 0, 'replay');
+  await page.click('#reset-btn');
+  assert.equal(await page.locator('#bench-list li').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('presets 1440px: keyboard Enter starts a preset once; focus kept; status then jump by keyboard', async () => {
+  const { ctx, page, errors } = await open({}, '#lab');
+  const first = await labTabOrder(page, { until: 'preset:0' });
+  assert.deepEqual(first, ['preset:0'], 'first lab stop is the first preset');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.preset), '1');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-state="reaction"]');
+  assert.ok((await beakerAnims(page)) > 0, 'simulation started on one Enter');
+  assert.equal(await page.textContent('[data-testid="total-before"]'), '125.000', 'vinegar 120 g + bicarb 5 g as approved');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.preset), '1', 'focus stays on the chip');
+  assert.match(await page.textContent('#preset-status'), /بدأت التجربة: خل \+ صودا الخبز — تفاعل كيميائي/);
+  assert.equal(await page.locator('#bench-list li').count(), 2);
+  // keyboard path to the result: the status button is the next stop
+  const stops = [];
+  for (let i = 0; i < 8 && stops.at(-1) !== 'preset:preset-jump'; i++) { await page.keyboard.press('Tab'); stops.push(await focusWhere(page)); }
+  assert.deepEqual(stops, ['preset:2', 'preset:3', 'preset:4', 'preset:5', 'preset:preset-jump'], 'status button follows the presets');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'results');
+  // unsupported preset is reported as not started (validation unchanged)
+  await page.click('[data-preset="5"]');
+  await page.waitForSelector('[data-state="unavailable"]');
+  assert.match(await page.textContent('#preset-status'), /لم تبدأ: حديد \+ حمض الستريك \(غير متاحة\) — التجربة غير متاحة/);
+  assert.equal(await page.isEnabled('#replay-btn'), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('presets reduced motion: one tap shows the final state; jump is instant', async () => {
+  const { ctx, page } = await open({ ...WIDTHS[0][1], reducedMotion: 'reduce' }, '#lab');
+  await page.locator('[data-preset="3"]').tap();
+  await page.waitForSelector('[data-state="physical"]');
+  assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('#beaker')).length), 0);
+  assert.match(await page.textContent('#preset-status'), /بدأت التجربة: ملح \+ رمل \+ ماء/);
+  await page.locator('#preset-jump').tap();
+  const inView = await page.evaluate(() => { const r = document.querySelector('#beaker').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+  assert.equal(inView, true, 'no smooth scrolling under reduced motion');
+  await ctx.close();
+});
+
 test('lab: input bounds and Arabic digits', async () => {
   const { ctx, page } = await open({}, '#lab');
   await page.click('[data-add="salt"]');

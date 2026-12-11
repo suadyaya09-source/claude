@@ -371,7 +371,13 @@ dl { margin: 0; }
 .msg.ok { color: #bbf7d0; }
 .msg.warn { color: #fde68a; }
 .msg.danger { color: #fecaca; }
-.presets { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.7rem; }
+.presets-panel { margin-bottom: 1rem; }
+.presets-panel .hint { margin: 0 0 0.6rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.presets .chip[aria-current='true'] { background: rgba(94, 234, 212, 0.18); border-color: var(--accent); color: #d6fff8; }
+.preset-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin-top: 0.7rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(94, 234, 212, 0.08); border: 1px solid rgba(94, 234, 212, 0.4); }
+.preset-status[hidden] { display: none; }
+.preset-status p { margin: 0; flex: 1 1 14rem; }
 .presets .label { margin: 0; }
 .bench-list { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; gap: 0.4rem; }
 .bench-item { display: grid; grid-template-columns: auto 1fr minmax(7rem, 9rem) auto; grid-template-areas: 'dot name field rm' '. err err err'; gap: 0.2rem 0.6rem; align-items: center; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(10, 16, 32, 0.55); border: 1px solid var(--line); }
